@@ -160,19 +160,24 @@ public sealed class FrameGraphModel
         milliseconds > typical * 1.6 && milliseconds > typical + 2 ? (true, milliseconds > typical * 2.5) : (false, false);
 
     /// <summary>
-    /// How often the graph is redrawn for a display: the refresh rate, or an even fraction of it when that is over
-    /// 144 Hz (120 on a 240 Hz display), so each redraw lands on the same number of display refreshes.
+    /// How often the graph is redrawn for a display: an even fraction of the refresh rate at most 60 times a second (60 on
+    /// 120 and 240 Hz displays, 48 on 144 Hz), so each redraw lands on the same number of display refreshes. Up to 1.9.4
+    /// it was redrawn up to 144 times a second, and every redraw is a picture Windows has to blend over the game again;
+    /// 60 keeps the graph smooth at less than half the work.
     /// </summary>
     public static int RedrawRate(int refreshHz)
     {
         if (refreshHz <= 1)
         {
-            return 60;
+            return MaxRedrawRate;
         }
 
-        int divisor = (int)Math.Ceiling(refreshHz / 144.0);
+        int divisor = (int)Math.Ceiling(refreshHz / (double)MaxRedrawRate);
         return Math.Max(30, refreshHz / Math.Max(1, divisor));
     }
+
+    /// <summary>The most times a second the graph is redrawn (since 1.9.5; 144 before).</summary>
+    public const int MaxRedrawRate = 60;
 
     /// <summary>
     /// The delay follows how late the newest frame is when it is read: it rises at once to the latest batch's lateness

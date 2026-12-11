@@ -386,6 +386,9 @@
               </ItemsControl>
               <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,4,0,0" Text="Readings your PC doesn't report are left out."
                          ToolTip="Frame rates work in DirectX 9 to 12 games, and in Vulkan and OpenGL games when the graphics driver presents them through DirectX (NVIDIA's default)." />
+              <!-- Real FPS and input latency (1.9.5): where they come from (Intel PresentMon), or why they can't be measured -->
+              <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,6,0,0" Text="{Binding InsightNote}"
+                         Visibility="{Binding InsightNote, Converter={StaticResource HasValueToVisibility}}" />
 
               <Border Style="{StaticResource Divider}" Margin="0,18,0,16" />
 
@@ -497,6 +500,11 @@
               </Grid>
               <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowLabels}" Margin="0,10,0,0" HorizontalAlignment="Left">
                 <TextBlock Text="Labels (FPS, GPU, CPU, RAM)" FontSize="12.5" Foreground="{DynamicResource Brush.Text}" />
+              </CheckBox>
+              <!-- Exclusive fullscreen (1.9.5): by default the overlay steps aside, since a window over such a game can throw it out of fullscreen or crash it -->
+              <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowOverExclusiveFullscreen}" Margin="0,10,0,0" HorizontalAlignment="Left"
+                        ToolTip="Off (recommended): over a game in exclusive fullscreen the overlay steps aside and comes back when you leave it; borderless and windowed games always show it. Some games drop out of fullscreen, flicker or crash when a window covers them.">
+                <TextBlock Text="Show over exclusive-fullscreen games" FontSize="12.5" Foreground="{DynamicResource Brush.Text}" />
               </CheckBox>
 
               <Border Style="{StaticResource Divider}" Margin="0,18,0,16" />

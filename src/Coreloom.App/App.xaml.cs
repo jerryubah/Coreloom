@@ -53,6 +53,7 @@ public partial class App : Application
     private Overlay.OverlayService? _overlay;
     private WindowsDeviceService? _devices;
     private Overlay.EtwFrameRateSource? _frameRates;
+    private Overlay.PresentMonSource? _insights;
     private Services.GamingModeService? _gamingMode;
     private Services.VramWatchService? _vramWatch;
     private Services.CoreSchedulingTicker? _coreScheduling;
@@ -67,6 +68,7 @@ public partial class App : Application
     private bool _windowClosed;
     private bool _trayHintShown;
     private DateTime _lastCrashDialog = DateTime.MinValue;
+    private string? _pendingErrorNotice;
 
     /// <summary>Animation frame rate in use (the fastest attached display, 60–240 Hz).</summary>
     public static int AnimationFrameRate { get; private set; } = 60;
@@ -426,7 +428,7 @@ public partial class App : Application
         // The in-game overlay (off until turned on; its hotkey works from the start).
         try
         {
-            _overlay = new Overlay.OverlayService(shell, settingsService, Dispatcher, _frameRates!);
+            _overlay = new Overlay.OverlayService(shell, settingsService, Dispatcher, _frameRates!, _insights = new Overlay.PresentMonSource());
             _overlay.Start();
         }
         catch (Exception ex)
@@ -830,6 +832,8 @@ public partial class App : Application
             _overlay = null;
             _frameRates?.Dispose();
             _frameRates = null;
+            _insights?.Dispose();
+            _insights = null;
             _devices?.Dispose();
             _devices = null;
             _tray?.Dispose();
@@ -900,9 +904,31 @@ public partial class App : Application
             if (!_exiting && DateTime.UtcNow - _lastCrashDialog > TimeSpan.FromSeconds(30))
             {
                 _lastCrashDialog = DateTime.UtcNow;
+                string message = $"{DescribeError(e.Exception)} The error was logged; Coreloom keeps running.";
                 if (_shell is { } shell && MainWindow is { IsVisible: true })
                 {
-                    shell.ShowToast("Something went wrong in Coreloom", $"{DescribeError(e.Exception)} The error was logged; Coreloom keeps running.");
+                    shell.ShowToast("Something went wrong in Coreloom", message);
+                }
+                else if (_shell is { } hidden && _window is { } window)
+                {
+                    // Coreloom's window is closed (in the tray), so whatever is in front, often a game, is what the user
+                    // is doing: a dialog would take the focus from it (and can throw an exclusive-fullscreen game out
+                    // of fullscreen). Since 1.9.5 the note waits until Coreloom is opened.
+                    if (_pendingErrorNotice is null)
+                    {
+                        _pendingErrorNotice = message;
+                        DependencyPropertyChangedEventHandler? onShown = null;
+                        onShown = (_, _) =>
+                        {
+                            if (window.IsVisible && _pendingErrorNotice is { } pending)
+                            {
+                                window.IsVisibleChanged -= onShown;
+                                _pendingErrorNotice = null;
+                                hidden.ShowToast("Something went wrong in Coreloom", pending);
+                            }
+                        };
+                        window.IsVisibleChanged += onShown;
+                    }
                 }
                 else
                 {

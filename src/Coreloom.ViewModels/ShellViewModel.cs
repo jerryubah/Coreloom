@@ -418,7 +418,7 @@ public sealed class ShellViewModel : ObservableObject
         var s = _deps.Settings.Current;
         var engine = _deps.Monitor.Engine;
         bool lighter = _gameInFront && s.Monitoring.LighterWhileGaming;
-        bool overlayReadings = s.Overlay.Enabled && s.Overlay.Items.Any(i => !Coreloom.Core.Settings.OverlayCatalog.IsFrameRate(i));
+        bool overlayReadings = s.Overlay.Enabled && s.Overlay.Items.Any(i => !Coreloom.Core.Settings.OverlayCatalog.IsFrameRate(i) && !Coreloom.Core.Settings.OverlayCatalog.IsInsight(i));
         int ms = AdaptiveMonitoring.IntervalMs(s.Monitoring.PollingIntervalMs, _gameInFront, s.Monitoring.LighterWhileGaming, s.Monitoring.GamingIntervalMs, overlayReadings);
         engine.TemporaryInterval = ms > s.Monitoring.PollingIntervalMs ? TimeSpan.FromMilliseconds(ms) : null;
         engine.LowPriority = lighter;

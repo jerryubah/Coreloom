@@ -16,22 +16,23 @@ namespace Coreloom.App.Overlay;
 /// Vulkan and OpenGL games are counted when the graphics driver presents them through DXGI (NVIDIA's default on
 /// recent drivers). Runs only while the overlay shows a frame-rate reading.
 /// </para>
+/// <para>
+/// Since 1.9.5 it asks each provider for its present events only (<see cref="PresentEvents"/>: the analytic "Events"
+/// keyword, and an event-id filter so Windows drops the rest before writing them). Up to 1.9.4 it asked for every
+/// keyword, so the graphics runtime inside the game also wrote its object, journal and logging events on the game's own
+/// threads, every frame, only for them to be thrown away here.
+/// </para>
 /// </summary>
 internal sealed unsafe class EtwFrameRateSource : IFrameRateSource, IDisposable
 {
     private const string LogCategory = "Overlay";
     private const string SessionName = "Coreloom-FrameRate";
-    private const ushort DxgiPresentStart = 42;
-    private const ushort DxgiPresentMultiplaneOverlayStart = 55;
-    private const ushort D3D9PresentStart = 1;
     private const int PropertiesSize = 120 + 1024; // the struct plus room for the session name
-
-    private static readonly Guid DxgiProvider = new("CA11C036-0102-4A2D-A6AD-F03CFED5D3C9");
-    private static readonly Guid D3D9Provider = new("783ACA0A-790E-4D7F-8451-AA850511C6B9");
 
     private readonly FrameRateTracker _tracker = new(Stopwatch.Frequency);
     private readonly EventRecordCallback _callback;
     private ulong _session;
+    private Guid _sessionGuid;
     private ulong _trace = InvalidProcessTraceHandle;
     private IntPtr _loggerName;
     private Thread? _thread;
@@ -103,16 +104,17 @@ internal sealed unsafe class EtwFrameRateSource : IFrameRateSource, IDisposable
         try
         {
             StopSession(0, SessionName); // a session left behind by a crash would block the name
-            uint status = StartSession(out _session, millisecondFlush: true);
+            _sessionGuid = Guid.NewGuid();
+            uint status = StartSession(out _session, _sessionGuid, millisecondFlush: true);
             if (status == ErrorAlreadyExists)
             {
                 StopSession(0, SessionName);
-                status = StartSession(out _session, millisecondFlush: true);
+                status = StartSession(out _session, _sessionGuid, millisecondFlush: true);
             }
 
             if (status == ErrorInvalidParameter)
             {
-                status = StartSession(out _session, millisecondFlush: false); // Windows without millisecond flushing
+                status = StartSession(out _session, _sessionGuid, millisecondFlush: false); // Windows without millisecond flushing
             }
 
             if (status != ErrorSuccess)
@@ -123,13 +125,16 @@ internal sealed unsafe class EtwFrameRateSource : IFrameRateSource, IDisposable
                 return false;
             }
 
-            foreach (var provider in new[] { DxgiProvider, D3D9Provider })
+            foreach (var provider in PresentEvents.Providers)
             {
-                var id = provider;
-                uint enabled = EnableTraceEx2(_session, &id, EventControlCodeEnableProvider, TraceLevelInformation, ulong.MaxValue, 0, 0, IntPtr.Zero);
+                uint enabled = Enable(_session, _sessionGuid, provider, out bool filtered);
                 if (enabled != ErrorSuccess)
                 {
-                    Log.Warn(LogCategory, $"Enabling the {(provider == DxgiProvider ? "DXGI" : "Direct3D 9")} events failed: {Describe(enabled)}.");
+                    Log.Warn(LogCategory, $"Enabling the {provider.Name} events failed: {Describe(enabled)}.");
+                }
+                else if (!filtered)
+                {
+                    Log.Info(LogCategory, $"The {provider.Name} events are selected by keyword only (this Windows has no event-id filters).");
                 }
             }
 
@@ -205,7 +210,38 @@ internal sealed unsafe class EtwFrameRateSource : IFrameRateSource, IDisposable
 
     public void Dispose() => Stop();
 
-    private static uint StartSession(out ulong session, bool millisecondFlush)
+    /// <summary>
+    /// Asks <paramref name="provider"/> for its present events only: by keyword, and with an event-id filter where Windows
+    /// has them (8.1 and later; <paramref name="filtered"/> false when it only went by keyword).
+    /// </summary>
+    private static uint Enable(ulong session, Guid sessionGuid, PresentProvider provider, out bool filtered)
+    {
+        var id = provider.Provider;
+        byte[] ids = PresentEvents.EventIdFilter(provider.EventIds);
+        fixed (byte* filter = ids)
+        {
+            var descriptor = new EventFilterDescriptor { Ptr = (ulong)filter, Size = (uint)ids.Length, Type = EventFilterTypeEventId };
+            var parameters = new EnableTraceParameters
+            {
+                Version = EnableTraceParametersVersion2,
+                EnableProperty = EventEnablePropertyIgnoreKeyword0,
+                SourceId = sessionGuid,
+                EnableFilterDesc = &descriptor,
+                FilterDescCount = 1,
+            };
+            uint status = EnableTraceEx2(session, &id, EventControlCodeEnableProvider, TraceLevelInformation, provider.Keywords, provider.Keywords, 0, (IntPtr)(&parameters));
+            if (status is not (ErrorInvalidParameter or ErrorNotSupported))
+            {
+                filtered = status == ErrorSuccess;
+                return status;
+            }
+        }
+
+        filtered = false;
+        return EnableTraceEx2(session, &id, EventControlCodeEnableProvider, TraceLevelInformation, provider.Keywords, provider.Keywords, 0, IntPtr.Zero);
+    }
+
+    private static uint StartSession(out ulong session, Guid sessionGuid, bool millisecondFlush)
     {
         byte* buffer = stackalloc byte[PropertiesSize];
         new Span<byte>(buffer, PropertiesSize).Clear();
@@ -213,7 +249,7 @@ internal sealed unsafe class EtwFrameRateSource : IFrameRateSource, IDisposable
         properties->Wnode.BufferSize = PropertiesSize;
         properties->Wnode.Flags = WnodeFlagTracedGuid;
         properties->Wnode.ClientContext = 1; // performance-counter timestamps
-        properties->Wnode.Guid = Guid.NewGuid();
+        properties->Wnode.Guid = sessionGuid;
         properties->BufferSize = 64; // KB
         properties->MinimumBuffers = 4;
         properties->MaximumBuffers = 32;
@@ -262,11 +298,7 @@ internal sealed unsafe class EtwFrameRateSource : IFrameRateSource, IDisposable
         try
         {
             ref EventHeader header = ref record->EventHeader;
-            ushort id = header.EventDescriptor.Id;
-            bool present = header.ProviderId == DxgiProvider
-                ? id is DxgiPresentStart or DxgiPresentMultiplaneOverlayStart
-                : header.ProviderId == D3D9Provider && id == D3D9PresentStart;
-            if (present)
+            if (PresentEvents.IsPresent(header.ProviderId, header.EventDescriptor.Id))
             {
                 _tracker.OnPresent((int)header.ProcessId, header.TimeStamp);
                 Interlocked.Increment(ref _events);

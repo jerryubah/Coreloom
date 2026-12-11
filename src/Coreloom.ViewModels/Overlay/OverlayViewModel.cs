@@ -29,6 +29,21 @@ public interface IFrameRateSource
     int RecentFrameTimes(int processId, Span<double> buffer, out double newestAgeMilliseconds);
 }
 
+/// <summary>
+/// What PresentMon measures for a program (since 1.9.5): the frames it renders itself next to the ones frame generation
+/// adds, and input latency. The app runs it only while a reading that needs it is shown.
+/// </summary>
+public interface IFrameInsightSource
+{
+    /// <summary>False when it can't measure (see <see cref="Problem"/>).</summary>
+    bool IsAvailable { get; }
+
+    string? Problem { get; }
+
+    /// <summary>The latest sums for a process, or null while there are none (it hasn't drawn lately, or measuring has only just started).</summary>
+    FrameInsight? Get(int processId);
+}
+
 /// <summary>Frame times for the overlay's graph (milliseconds, oldest first), read each time the graph draws.</summary>
 public interface IFrameTimeFeed
 {
@@ -167,6 +182,7 @@ public sealed class OverlayViewModel : ObservableObject
     private readonly Dictionary<string, OverlayValueViewModel> _values = new(StringComparer.Ordinal);
     private readonly Dictionary<string, MetricViewModel> _metrics = new(StringComparer.Ordinal);
     private FrameRateStats? _frameRate;
+    private FrameInsight? _insight;
     private int? _processId;
     private int _pacingCap;
     private string _layoutKey = string.Empty;
@@ -378,6 +394,9 @@ public sealed class OverlayViewModel : ObservableObject
     /// <summary>Set by the app once frame rates can be measured.</summary>
     public IFrameRateSource? FrameRates { get; set; }
 
+    /// <summary>Set by the app (Windows): PresentMon's real frame rate and input latency.</summary>
+    public IFrameInsightSource? FrameInsights { get; set; }
+
     private OverlaySettings Options => _context.Settings.Current.Overlay;
 
     public ObservableCollection<OverlayGroupViewModel> Groups { get; } = [];
@@ -388,6 +407,9 @@ public sealed class OverlayViewModel : ObservableObject
 
     /// <summary>Whether the overlay needs frame rates (an FPS item is shown).</summary>
     public bool NeedsFrameRates => Options.Items.Any(OverlayCatalog.IsFrameRate);
+
+    /// <summary>Whether the overlay needs PresentMon (real FPS or input latency is shown).</summary>
+    public bool NeedsFrameInsight => Options.Items.Any(OverlayCatalog.IsInsight);
 
     /// <summary>The text size: the chosen size times the overlay's scale.</summary>
     public double FontSize => Math.Round(Options.FontSize * Factor, 1);
@@ -470,6 +492,7 @@ public sealed class OverlayViewModel : ObservableObject
     {
         _processId = foregroundProcessId;
         _frameRate = foregroundProcessId is int pid ? FrameRates?.Get(pid) : null;
+        _insight = foregroundProcessId is int id && NeedsFrameInsight ? FrameInsights?.Get(id) : null;
         ShowFrameRate();
 
         int cap = _frameRate is not null ? _context.Settings.Current.Gaming.ActiveFrameCap(executable) : 0;
@@ -501,7 +524,7 @@ public sealed class OverlayViewModel : ObservableObject
     private string LayoutKey(TelemetryFrame frame)
     {
         int slot = _context.GpuSlot;
-        var shown = Options.Items.Where(id => OverlayCatalog.IsFrameRate(id) || IsAvailable(id, frame, slot));
+        var shown = Options.Items.Where(id => OverlayCatalog.IsFrameRate(id) || OverlayCatalog.IsInsight(id) || IsAvailable(id, frame, slot));
         return $"{slot}|{Options.ShowLabels}|{string.Join(',', shown)}";
     }
 
@@ -515,7 +538,7 @@ public sealed class OverlayViewModel : ObservableObject
         _metrics.Clear();
         Groups.Clear();
 
-        var shown = Options.Items.Where(id => OverlayCatalog.IsValue(id) && (OverlayCatalog.IsFrameRate(id) || IsAvailable(id, frame, slot))).ToList();
+        var shown = Options.Items.Where(id => OverlayCatalog.IsValue(id) && (OverlayCatalog.IsFrameRate(id) || OverlayCatalog.IsInsight(id) || IsAvailable(id, frame, slot))).ToList();
         if (ShowGraph && !shown.Any(OverlayCatalog.IsFrameRate))
         {
             shown.Insert(0, OverlayCatalog.Fps); // the graph sits on the FPS line
@@ -545,6 +568,7 @@ public sealed class OverlayViewModel : ObservableObject
         ShowFrameRate();
         OnPropertyChanged(nameof(HasContent));
         OnPropertyChanged(nameof(NeedsFrameRates));
+        OnPropertyChanged(nameof(NeedsFrameInsight));
     }
 
     private void OnFrameValues(TelemetryFrame frame)
@@ -593,7 +617,30 @@ public sealed class OverlayViewModel : ObservableObject
             low.Unit = "1% low";
             low.Color = Options.TextColor;
         }
+
+        var insight = _insight;
+        if (_values.TryGetValue(OverlayCatalog.RealFps, out var real))
+        {
+            // The frames the game renders itself: "72 real · 2× FG" while frame generation adds frames between them.
+            real.Number = insight is { } i ? Math.Round(i.RenderedFps).ToString("0", CultureInfo.CurrentCulture) : "—";
+            real.Unit = insight is { FrameGenerationFactor: int factor } ? $"real · {factor.ToString(CultureInfo.CurrentCulture)}× FG" : "real";
+            real.Color = Options.TextColor;
+        }
+
+        if (_values.TryGetValue(OverlayCatalog.InputLatency, out var latency))
+        {
+            // PC Latency where the game reports it (NVIDIA Reflex), else from the last keyboard and mouse input to the screen.
+            latency.Number = insight?.Latency is double ms ? Math.Round(ms).ToString("0", CultureInfo.CurrentCulture) : "—";
+            latency.Unit = "ms lag";
+            latency.Color = !Options.ColorWarnings || insight?.Latency is not double value ? Options.TextColor
+                : value >= LatencyCritical ? CriticalColor : value >= LatencyWarning ? WarningColor : Options.TextColor;
+        }
     }
+
+    /// <summary>Input latency (ms) from which it is tinted amber, and red.</summary>
+    public const double LatencyWarning = 60;
+
+    public const double LatencyCritical = 100;
 
     private static string GroupLabel(OverlayGroup group) => group switch
     {

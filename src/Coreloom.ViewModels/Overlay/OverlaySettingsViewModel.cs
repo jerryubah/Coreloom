@@ -346,6 +346,29 @@ public sealed class OverlaySettingsViewModel : ObservableObject
         set => Save(s => s.PerGamePosition = value);
     }
 
+    /// <summary>
+    /// Show the overlay over exclusive-fullscreen games too (Windows, since 1.9.5). Off: it steps aside while such a game
+    /// is in front, because a window over it can throw it out of fullscreen or crash it.
+    /// </summary>
+    public bool ShowOverExclusiveFullscreen
+    {
+        get => Options.ShowOverExclusiveFullscreen;
+        set => Save(s => s.ShowOverExclusiveFullscreen = value);
+    }
+
+    /// <summary>Real FPS or input latency is chosen (Windows).</summary>
+    public bool ShowsInsight => !IsMac && Options.Items.Any(OverlayCatalog.IsInsight);
+
+    /// <summary>Under the readings while real FPS or input latency is chosen: where they come from, or why they can't be measured.</summary>
+    public string? InsightNote => !ShowsInsight ? null
+        : Preview.FrameInsights is { IsAvailable: false } source ? source.Problem
+        : InsightExplanation;
+
+    public const string InsightExplanation =
+        "Real FPS and input latency come from Intel's PresentMon, which Coreloom runs for the game in front only while one of them is shown. "
+        + "Real FPS counts the frames the game renders itself, told apart from generated ones by its NVIDIA Reflex markers or by what its frame generation reports (DLSS, FSR, XeSS, AFMF). "
+        + "Input latency is NVIDIA's PC Latency in Reflex games; in others it's measured from your key presses and mouse input to the screen, so it shows once you play.";
+
     /// <summary>Games with a place of their own.</summary>
     public IReadOnlyList<OverlayGamePlacementChip> GamePlacements => Options.GamePlacements
         .Select(p => new OverlayGamePlacementChip(p.Program, $"{p.Program} · {PlaceName(p.Position)}",
@@ -559,7 +582,11 @@ public sealed class OverlaySettingsViewModel : ObservableObject
     }
 
     /// <summary>Called when the frame-rate source changes (so the note under FPS updates).</summary>
-    public void RefreshFrameRateNote() => OnPropertyChanged(nameof(FrameRateNote));
+    public void RefreshFrameRateNote()
+    {
+        OnPropertyChanged(nameof(FrameRateNote));
+        OnPropertyChanged(nameof(InsightNote));
+    }
 
     private void Save(Action<OverlaySettings> change)
     {

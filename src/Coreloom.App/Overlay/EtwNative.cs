@@ -11,6 +11,7 @@ internal static unsafe partial class EtwNative
 {
     public const uint ErrorSuccess = 0;
     public const uint ErrorAccessDenied = 5;
+    public const uint ErrorNotSupported = 50;
     public const uint ErrorInvalidParameter = 87;
     public const uint ErrorAlreadyExists = 183;
     public const uint ErrorCancelled = 1223;
@@ -22,6 +23,11 @@ internal static unsafe partial class EtwNative
     public const uint EventTraceControlStop = 1;
     public const uint EventControlCodeEnableProvider = 1;
     public const byte TraceLevelInformation = 4;
+
+    // evntprov.h / evntrace.h: an event-id filter handed to EnableTraceEx2 (Windows 8.1 and later).
+    public const uint EventFilterTypeEventId = 0x80000200;
+    public const uint EnableTraceParametersVersion2 = 2;
+    public const uint EventEnablePropertyIgnoreKeyword0 = 0x00000010;
 
     public const uint ProcessTraceModeRealTime = 0x00000100;
     public const uint ProcessTraceModeRawTimestamp = 0x00001000;
@@ -37,7 +43,31 @@ internal static unsafe partial class EtwNative
         && sizeof(EventTraceLogfile) == 448
         && sizeof(EventHeader) == 80
         && Marshal.OffsetOf<EventTraceLogfile>(nameof(EventTraceLogfile.EventRecordCallback)) == 424
-        && Marshal.OffsetOf<EventHeader>(nameof(EventHeader.ProviderId)) == 24;
+        && Marshal.OffsetOf<EventHeader>(nameof(EventHeader.ProviderId)) == 24
+        && sizeof(EventFilterDescriptor) == 16
+        && sizeof(EnableTraceParameters) == 48
+        && Marshal.OffsetOf<EnableTraceParameters>(nameof(EnableTraceParameters.EnableFilterDesc)) == 32;
+
+    /// <summary>EVENT_FILTER_DESCRIPTOR.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct EventFilterDescriptor
+    {
+        public ulong Ptr;
+        public uint Size;
+        public uint Type;
+    }
+
+    /// <summary>ENABLE_TRACE_PARAMETERS (version 2).</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct EnableTraceParameters
+    {
+        public uint Version;
+        public uint EnableProperty;
+        public uint ControlFlags;
+        public Guid SourceId;
+        public EventFilterDescriptor* EnableFilterDesc;
+        public uint FilterDescCount;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     public struct WnodeHeader
@@ -219,4 +249,16 @@ internal static unsafe partial class EtwNative
 
     [LibraryImport("advapi32.dll")]
     public static partial uint CloseTrace(ulong traceHandle);
+
+    /// <summary>Stops a trace session by its name (a session left running by a program that was ended or crashed); returns the status.</summary>
+    public static uint StopSessionNamed(string name)
+    {
+        const int size = 120 + 1024;
+        byte* buffer = stackalloc byte[size];
+        new Span<byte>(buffer, size).Clear();
+        var properties = (EventTraceProperties*)buffer;
+        properties->Wnode.BufferSize = size;
+        properties->LoggerNameOffset = (uint)sizeof(EventTraceProperties);
+        return ControlTrace(0, name, properties, EventTraceControlStop);
+    }
 }

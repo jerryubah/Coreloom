@@ -72,6 +72,14 @@
     <None Include="..\..\LICENSE" Link="LICENSE.txt">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <!-- Intel PresentMon 2.6.0's console program (MIT, signed by Intel; third_party/PresentMon/README.md): the real FPS
+         with frame generation and the input latency readings (since 1.9.5). It runs only while one of them is shown. -->
+    <None Include="..\..\third_party\PresentMon\PresentMon.exe" Link="PresentMon\PresentMon.exe">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="..\..\third_party\PresentMon\LICENSE.txt" Link="PresentMon\LICENSE.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
   <ItemGroup>

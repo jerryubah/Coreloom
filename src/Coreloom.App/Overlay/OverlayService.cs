@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Threading;
 using Coreloom.App.Views;
 using Coreloom.Core.Diagnostics;
+using Coreloom.Core.Overlay;
 using Coreloom.Core.Settings;
 using Coreloom.ViewModels;
 using Coreloom.ViewModels.Overlay;
@@ -20,6 +21,13 @@ namespace Coreloom.App.Overlay;
 /// frame-time graph draws from its own low-priority thread, it only claims the top of the screen again when another
 /// window has actually covered it, and while a program other than Coreloom is in front Coreloom runs at below-normal
 /// priority, so its own work (sensors, the overlay) always gives way to the game's threads.
+/// </para>
+/// <para>
+/// Since 1.9.5 it never fights a game for the top: a window that keeps putting itself back on top gets the top twice a
+/// minute at most, then the overlay stays under it (<see cref="TopmostGuard"/>); and while a game runs in exclusive
+/// fullscreen (Windows' QUNS_RUNNING_D3D_FULL_SCREEN) the overlay steps aside, unless the user asked for it there
+/// (<see cref="OverlaySettings.ShowOverExclusiveFullscreen"/>), because a window over such a game can throw it out of
+/// fullscreen or crash it. Up to 1.9.4 it claimed the top every half second it found itself covered.
 /// </para>
 /// <para>
 /// Its place is one of nine on the screen plus a fine-tuning offset, for all games or per game; Shift + the hotkey (or
@@ -39,6 +47,7 @@ internal sealed partial class OverlayService : IDisposable
     private const uint GwHwndPrev = 3;
     private const int GwlExStyle = -20;
     private const long WsExTopmost = 0x00000008;
+    private const int QunsRunningD3DFullScreen = 3;
 
     private readonly ShellViewModel _shell;
     private readonly SettingsService _settings;
@@ -46,23 +55,31 @@ internal sealed partial class OverlayService : IDisposable
     private readonly OverlayViewModel _overlay;
     private readonly OverlaySettingsViewModel _card;
     private readonly EtwFrameRateSource _frameRates;
+    private readonly PresentMonSource _insights;
     private readonly GlobalHotkey _hotkey;
     private readonly DispatcherTimer _timer;
     private readonly int _ownProcessId = Environment.ProcessId;
+    private readonly TopmostGuard _guard = new();
     private OverlayWindow? _window;
     private int _lastProgramId;
     private string? _lastProgram;
+    private IntPtr _lastForeground;
+    private bool _hiddenForFullscreen;
+    private string? _yieldLogged;
+    private string? _fullscreenLogged;
     private bool _disposed;
 
-    public OverlayService(ShellViewModel shell, SettingsService settings, Dispatcher dispatcher, EtwFrameRateSource frameRates)
+    public OverlayService(ShellViewModel shell, SettingsService settings, Dispatcher dispatcher, EtwFrameRateSource frameRates, PresentMonSource insights)
     {
         _frameRates = frameRates;
+        _insights = insights;
         _shell = shell;
         _settings = settings;
         _dispatcher = dispatcher;
         _overlay = shell.Overlay;
         _card = shell.Gpu.OverlaySettings;
         _overlay.FrameRates = _frameRates;
+        _overlay.FrameInsights = _insights;
         _hotkey = new GlobalHotkey(() => _dispatcher.BeginInvoke(Toggle), () => _dispatcher.BeginInvoke(ToggleMoving));
         _timer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = TimeSpan.FromMilliseconds(500) };
         _timer.Tick += (_, _) => Tick();
@@ -89,6 +106,7 @@ internal sealed partial class OverlayService : IDisposable
         Yield(false);
         _hotkey.Dispose();
         _frameRates.Release(FrameRateOwner);
+        _insights.Release(FrameRateOwner);
         _window?.Close();
         _window = null;
     }
@@ -105,7 +123,7 @@ internal sealed partial class OverlayService : IDisposable
 
     private void OnOverlayChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(OverlayViewModel.HasContent) or nameof(OverlayViewModel.NeedsFrameRates))
+        if (e.PropertyName is nameof(OverlayViewModel.HasContent) or nameof(OverlayViewModel.NeedsFrameRates) or nameof(OverlayViewModel.NeedsFrameInsight))
         {
             Apply();
         }
@@ -204,6 +222,16 @@ internal sealed partial class OverlayService : IDisposable
             _frameRates.Release(FrameRateOwner);
         }
 
+        // PresentMon (real FPS, input latency): only while one of those readings is shown.
+        if (on && _overlay.NeedsFrameInsight)
+        {
+            _insights.Acquire(FrameRateOwner);
+        }
+        else
+        {
+            _insights.Release(FrameRateOwner);
+        }
+
         _card.RefreshFrameRateNote();
 
         if (on && _overlay.HasContent)
@@ -216,9 +244,16 @@ internal sealed partial class OverlayService : IDisposable
                 _window.SetMovable(_overlay.IsMoving);
             }
 
-            if (!_window.IsVisible)
+            if (StepsAsideNow())
+            {
+                // An exclusive-fullscreen game is in front: showing a window now would cover it. Tick shows the overlay
+                // once it isn't.
+                _hiddenForFullscreen = true;
+            }
+            else if (!_window.IsVisible)
             {
                 _window.Show();
+                _guard.Reset();
                 Log.Info(LogCategory, "Overlay shown.");
             }
 
@@ -228,6 +263,7 @@ internal sealed partial class OverlayService : IDisposable
         else
         {
             _timer.Stop();
+            _hiddenForFullscreen = false;
             if (_window is { IsVisible: true })
             {
                 _window.Hide();
@@ -247,6 +283,19 @@ internal sealed partial class OverlayService : IDisposable
             return;
         }
 
+        try
+        {
+            TickCore(_window);
+        }
+        catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or ExternalException)
+        {
+            // Never let the overlay's own housekeeping take Coreloom down (or put a dialog over a game).
+            Log.Warn(LogCategory, "The overlay's update failed; it tries again on the next one.", e);
+        }
+    }
+
+    private void TickCore(OverlayWindow window)
+    {
         IntPtr foreground = GetForegroundWindow();
         int? processId = null;
         if (foreground != IntPtr.Zero && GetWindowThreadProcessId(foreground, out uint pid) != 0 && pid != _ownProcessId)
@@ -254,7 +303,14 @@ internal sealed partial class OverlayService : IDisposable
             processId = (int)pid; // Coreloom itself isn't a game: no frame rate while it is in front
         }
 
+        if (foreground != _lastForeground)
+        {
+            _lastForeground = foreground;
+            _guard.Reset(); // a new window in front: it gets its own claims
+        }
+
         string? program = processId is int id ? ProgramName(id) : null;
+        _insights.Follow(processId);
         _overlay.Tick(processId, program);
         if (processId is not null)
         {
@@ -263,15 +319,75 @@ internal sealed partial class OverlayService : IDisposable
             _overlay.CurrentGame = program;
         }
 
-        Place();
         Yield(processId is not null);
 
-        // Other topmost windows (some games, launchers) can end up above it: claim the top again, but only then, so the
-        // window order the game is composed with isn't touched for nothing.
-        if (IsCovered(_window.Handle))
+        // An exclusive-fullscreen game in front: step aside (a window over it can throw it out of fullscreen or crash it),
+        // and come back once it isn't in front any more.
+        if (processId is not null && StepsAsideNow())
         {
-            SetWindowPos(_window.Handle, HwndTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
+            if (window.IsVisible)
+            {
+                window.Hide();
+            }
+
+            _hiddenForFullscreen = true;
+            if (_fullscreenLogged != program)
+            {
+                _fullscreenLogged = program;
+                Log.Info(LogCategory, $"Overlay steps aside: {program ?? "the program in front"} runs in exclusive fullscreen (it shows again over borderless and windowed games, or with \"Show over exclusive fullscreen\" on).");
+            }
+
+            return;
         }
+
+        if (_hiddenForFullscreen)
+        {
+            _hiddenForFullscreen = false;
+            if (!window.IsVisible)
+            {
+                window.Show();
+                _guard.Reset();
+            }
+        }
+
+        Place();
+
+        // Other topmost windows (some games, launchers) can end up above it: claim the top again, but only then, so the
+        // window order the game is composed with isn't touched for nothing, and never more than twice a minute against
+        // the same window, so a game that keeps itself on top isn't fought every half second.
+        IntPtr above = CoveringWindow(window.Handle);
+        if (above != IntPtr.Zero)
+        {
+            if (_guard.Covered(above, DateTimeOffset.UtcNow) == TopmostAction.Claim)
+            {
+                SetWindowPos(window.Handle, HwndTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
+            }
+            else if (_yieldLogged != program)
+            {
+                _yieldLogged = program;
+                Log.Info(LogCategory, $"Overlay stays under {program ?? "the window in front"}: it keeps putting itself on top, and taking turns with it would disturb the game.");
+            }
+        }
+    }
+
+    /// <summary>
+    /// An exclusive-fullscreen Direct3D program is in front (and the overlay isn't asked to show over one): Windows'
+    /// QUNS_RUNNING_D3D_FULL_SCREEN, the state that also holds back its notifications.
+    /// </summary>
+    private bool StepsAsideNow()
+    {
+        if (Options.ShowOverExclusiveFullscreen)
+        {
+            return false;
+        }
+
+        IntPtr foreground = GetForegroundWindow();
+        if (foreground == IntPtr.Zero || GetWindowThreadProcessId(foreground, out uint pid) == 0 || pid == _ownProcessId)
+        {
+            return false;
+        }
+
+        return SHQueryUserNotificationState(out int state) == 0 && state == QunsRunningD3DFullScreen;
     }
 
     /// <summary>
@@ -281,12 +397,12 @@ internal sealed partial class OverlayService : IDisposable
     /// </summary>
     private static void Yield(bool yield) => Coreloom.App.Services.ProcessPriority.GiveWay("overlay", yield);
 
-    /// <summary>Whether a visible topmost window of another program is above the overlay and overlaps it.</summary>
-    private bool IsCovered(IntPtr hwnd)
+    /// <summary>A visible topmost window of another program above the overlay and overlapping it, or zero.</summary>
+    private IntPtr CoveringWindow(IntPtr hwnd)
     {
         if (!GetWindowRect(hwnd, out var mine))
         {
-            return false;
+            return IntPtr.Zero;
         }
 
         IntPtr above = GetWindow(hwnd, GwHwndPrev);
@@ -305,11 +421,11 @@ internal sealed partial class OverlayService : IDisposable
             if (GetWindowRect(above, out var other)
                 && other.Left < mine.Right && mine.Left < other.Right && other.Top < mine.Bottom && mine.Top < other.Bottom)
             {
-                return true;
+                return above;
             }
         }
 
-        return false;
+        return IntPtr.Zero;
     }
 
     /// <summary>"Cyberpunk2077.exe" for a process (remembered for the last one asked about).</summary>
@@ -424,4 +540,7 @@ internal sealed partial class OverlayService : IDisposable
 
     [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
     private static partial nint GetWindowLongPtr(IntPtr hwnd, int index);
+
+    [LibraryImport("shell32.dll")]
+    private static partial int SHQueryUserNotificationState(out int state);
 }

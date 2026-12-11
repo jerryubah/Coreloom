@@ -21,12 +21,13 @@ public class FrameGraphTests
     }
 
     [Theory]
-    [InlineData(240, 120)]
-    [InlineData(144, 144)]
-    [InlineData(165, 82)]
-    [InlineData(120, 120)]
+    [InlineData(240, 60)]
+    [InlineData(144, 48)]
+    [InlineData(165, 55)]
+    [InlineData(120, 60)]
+    [InlineData(100, 50)]
     [InlineData(60, 60)]
-    [InlineData(360, 120)]
+    [InlineData(360, 60)]
     [InlineData(0, 60)]
     public void RedrawRate_IsAnEvenFractionOfTheRefreshRate(int refresh, int rate) =>
         Assert.Equal(rate, FrameGraphModel.RedrawRate(refresh));

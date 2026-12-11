@@ -77,6 +77,7 @@ public sealed class RemoteOverlay
         var f = _context.Settings.Formatter;
         var catalog = OverlayCatalog.All
             .Where(i => !mac || OverlayCatalog.OnMac(i.Id))
+            .Where(i => !OverlayCatalog.IsInsight(i.Id)) // PresentMon runs only for the in-game overlay
             .Where(i => OverlayCatalog.IsFrameRate(i.Id) ? MeasuresFrameRates : i.Id == OverlayCatalog.CpuFan ? _readings.CpuFanRpm(frame) is not null : _readings.IsAvailable(i.Id, frame, slot))
             .ToList();
 

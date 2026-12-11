@@ -12,8 +12,8 @@ namespace Coreloom.App.Overlay;
 /// The in-game overlay's frame-time graph, drawn by a thread of its own into a see-through window that sits exactly over
 /// the graph's place in the overlay (<see cref="LayeredSurface"/>). A WPF window drawn without the graphics card only
 /// redraws on the system's 15.6 ms timer tick (at most about 64 times a second, unevenly), which made the graph step;
-/// this thread wakes on a precise timer at an even fraction of the display's refresh rate (120 times a second on a 240 Hz
-/// display) while a game draws, and four times a second otherwise, however busy the app's window thread is.
+/// this thread wakes on a precise timer at an even fraction of the display's refresh rate, at most 60 times a second
+/// (since 1.9.5; up to 144 before), while a game draws, and four times a second otherwise, however busythe app's window thread is.
 /// <para>
 /// It costs the game nothing it would notice: the thread runs below normal priority, draws on the processor into a
 /// few kilobytes of pixels (<see cref="FrameGraphRaster"/>), allocates nothing per frame, and never waits on the app's

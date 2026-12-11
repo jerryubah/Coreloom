@@ -98,6 +98,13 @@ Coreloom does **not** redistribute NVML. At runtime it loads `nvml.dll` from the
 installed on the PC (from `System32` or the NVSMI folder only). NVML is © NVIDIA Corporation and is subject
 to NVIDIA's driver license.
 
+## Intel PresentMon (Windows, since 1.9.5)
+
+The Windows app ships Intel's PresentMon 2.6.0 console program, unchanged, as `PresentMon\PresentMon.exe` (MIT
+License, Copyright (C) 2017-2024 Intel Corporation; the license text ships beside it as `PresentMon\LICENSE.txt`;
+source at https://github.com/GameTechDev/PresentMon). Coreloom runs it only while the in-game overlay shows the
+real FPS (frame generation) or input latency reading. Details in `third_party/PresentMon/README.md`.
+
 ## Inno Setup
 
 The Windows installer is built with Inno Setup (© Jordan Russell and Martijn Laan,
