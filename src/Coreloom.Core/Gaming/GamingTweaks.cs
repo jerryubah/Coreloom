@@ -22,7 +22,11 @@ public enum GamingTweak
     /// <summary>Xbox Game Bar's background recording ("Record what happened") turned off.</summary>
     NoBackgroundRecording,
 
-    /// <summary>NVIDIA power management mode "Prefer maximum performance".</summary>
+    /// <summary>
+    /// Windows, until 1.9.4: NVIDIA power management mode "Prefer maximum performance". Removed from the Gaming page in
+    /// 1.9.5 (Reflex took its place; the driver's default is put back once if it was set); kept so the values after it
+    /// keep their numbers.
+    /// </summary>
     MaxGpuPerformance,
 
     /// <summary>G-SYNC for fullscreen and windowed games (NVIDIA), with Windows' variable refresh rate for games that don't ask for it.</summary>
@@ -97,6 +101,12 @@ public enum GamingTweak
 
     /// <summary>macOS (since 1.9.4): background apps reviewed and quit for a game, reopened after (see <see cref="Gaming.BackgroundGovernor"/>).</summary>
     BackgroundGovernor,
+
+    /// <summary>
+    /// Windows, NVIDIA (since 1.9.5, in place of <see cref="MaxGpuPerformance"/>): the driver's Ultra low latency mode for
+    /// games without NVIDIA Reflex, and the library's Reflex games found (see <see cref="Gaming.Reflex"/>).
+    /// </summary>
+    Reflex,
 }
 
 /// <summary>Whether a tweak can be used here, whether it is on, and whether a restart is still needed for it.</summary>

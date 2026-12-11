@@ -38,7 +38,7 @@ public class Release184ViewModelTests
         Assert.Equal(
         [
             "Hardware-accelerated GPU scheduling", "Ultimate Performance power plan", "Game Mode", "Optimizations for windowed games",
-            "No background recording", "Maximum graphics card performance", "G-SYNC & adaptive refresh", "NVIDIA shader cache",
+            "No background recording", "Reflex low latency", "G-SYNC & adaptive refresh", "NVIDIA shader cache",
             "Keep shader caches", "CPU cache optimization", "Intelligent VRAM management", "Intelligent CPU core scheduling",
         ], page.Boosts.Select(b => b.Title));
         Assert.All(page.Boosts, b => Assert.True(b.HasCategory));

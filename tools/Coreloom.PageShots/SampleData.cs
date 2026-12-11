@@ -11,6 +11,7 @@ using Coreloom.Core.Overlay;
 using Coreloom.Core.Settings;
 using Coreloom.Core.Telemetry;
 using Coreloom.ViewModels.Infrastructure;
+using Coreloom.ViewModels.Overlay;
 using Coreloom.ViewModels.Pages;
 using Coreloom.ViewModels.Services;
 
@@ -253,7 +254,7 @@ internal sealed class SampleGaming : IGamingService
         [GamingTweak.GameMode] = new(true, true),
         [GamingTweak.WindowedOptimizations] = new(true, true),
         [GamingTweak.NoBackgroundRecording] = new(true, true),
-        [GamingTweak.MaxGpuPerformance] = new(true, true),
+        [GamingTweak.Reflex] = new(true, true),
         [GamingTweak.GSync] = new(true, true),
         [GamingTweak.ShaderCache] = new(true, true),
         [GamingTweak.KeepShaderCaches] = new(true, true),
@@ -756,4 +757,45 @@ internal sealed class SampleBenchmarks : IHardwareBenchmarkService
 
         public void Dispose() => Stop();
     }
+}
+
+/// <summary>1.9.5: a game in front at 141 FPS (the overlay preview's frame rates; frame times with a little wobble).</summary>
+internal sealed class SampleFrameRates : IFrameRateSource
+{
+    public const int GameProcess = 4242;
+
+    public bool IsAvailable => true;
+
+    public string? Problem => null;
+
+    public FrameRateStats? Get(int processId) => processId == GameProcess ? new FrameRateStats(141.4, 7.07, 118.6, 141) : null;
+
+    public int RecentFrameTimes(int processId, Span<double> buffer, out double newestAgeMilliseconds)
+    {
+        newestAgeMilliseconds = 3;
+        if (processId != GameProcess)
+        {
+            return 0;
+        }
+
+        int n = Math.Min(buffer.Length, 150);
+        for (int i = 0; i < n; i++)
+        {
+            buffer[i] = 7.07 + (0.35 * Math.Sin(i * 0.7)) + (i % 37 == 0 ? 4.5 : 0);
+        }
+
+        return n;
+    }
+}
+
+/// <summary>1.9.5: PresentMon's readings for that game: 2× DLSS Frame Generation over 71 rendered frames, 36 ms PC Latency.</summary>
+internal sealed class SampleInsights : IFrameInsightSource
+{
+    public bool IsAvailable => true;
+
+    public string? Problem => null;
+
+    public FrameInsight? Get(int processId) => processId == SampleFrameRates.GameProcess
+        ? new FrameInsight(141.4, 70.7, RenderedFrameSource.ReflexMarkers, 2, 36.4, null)
+        : null;
 }

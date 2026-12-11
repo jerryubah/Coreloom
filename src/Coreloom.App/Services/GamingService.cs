@@ -724,17 +724,22 @@ internal sealed class WindowsGamingService : IGamingService
         if (nvidia)
         {
             driver = NvApi.DriverVersion();
-            uint? pstate = NvApi.GetGlobal(NvApi.PowerManagementMode, 5);
+            RetireMaxPerformance(settings);
             var cache = NvApi.GetGlobalSetting(NvApi.ShaderCacheMaxSize);
             shaderLimit = cache is { IsSet: true } set ? set.Value : null;
             frameCap = (int)(NvApi.GetGlobal(NvApi.FrameRateLimiter, 0) ?? 0);
-            tweaks[GamingTweak.MaxGpuPerformance] = pstate is null ? TweakStatus.Unsupported("The NVIDIA driver didn't answer.") : new(true, pstate == NvApi.PreferMaximumPerformance);
+            uint? lowLatency = NvApi.GetGlobal(Reflex.UltraLowLatencyCplState, Reflex.CplOff);
+            uint? ultra = NvApi.GetGlobal(Reflex.UltraLowLatencyEnabled, 0);
+            tweaks[GamingTweak.Reflex] = lowLatency is null || ultra is null
+                ? TweakStatus.Unsupported("The NVIDIA driver didn't answer.")
+                : new(true, Reflex.IsUltra(lowLatency, ultra), Label: Reflex.IsUltra(lowLatency, ultra) ? null : lowLatency == Reflex.CplOn ? "On, not Ultra" : null);
             tweaks[GamingTweak.ShaderCache] = cache is null ? TweakStatus.Unsupported("The NVIDIA driver didn't answer.") : new(true, ShaderCacheSize.IsOn(shaderLimit));
             tweaks[GamingTweak.GSync] = GSyncStatus();
         }
         else
         {
-            tweaks[GamingTweak.MaxGpuPerformance] = TweakStatus.Unsupported("Needs an NVIDIA graphics card. AMD Software sets this per game.");
+            settings.MaxGpuPerformanceRetired = true; // nothing to put back without an NVIDIA driver
+            tweaks[GamingTweak.Reflex] = TweakStatus.Unsupported("Needs an NVIDIA graphics card. On AMD graphics, Radeon Anti-Lag in AMD Software lowers latency the same way.");
             tweaks[GamingTweak.ShaderCache] = TweakStatus.Unsupported("Needs an NVIDIA graphics card. AMD Software sets the shader cache in its graphics settings.");
             tweaks[GamingTweak.GSync] = TweakStatus.Unsupported("Needs an NVIDIA graphics card. On AMD graphics, FreeSync is turned on in AMD Software.");
         }
@@ -889,7 +894,7 @@ internal sealed class WindowsGamingService : IGamingService
                 GamingTweak.GameMode => SetGameMode(on),
                 GamingTweak.WindowedOptimizations => SetWindowedOptimizations(on),
                 GamingTweak.NoBackgroundRecording => SetBackgroundRecording(!on),
-                GamingTweak.MaxGpuPerformance => SetNvidia(on ? NvApi.PreferMaximumPerformance : null, NvApi.PowerManagementMode, "Power management mode"),
+                GamingTweak.Reflex => SetReflex(on),
                 GamingTweak.ShaderCache => SetNvidia(on ? ShaderCacheSize.Normalize(settings.ShaderCacheSize) : null, NvApi.ShaderCacheMaxSize, "Shader cache size"),
                 GamingTweak.GSync => SetGSync(on),
                 GamingTweak.KeepShaderCaches => SetKeepShaderCaches(on),
@@ -1025,6 +1030,65 @@ internal sealed class WindowsGamingService : IGamingService
         }
 
         return new TweakResult(true, "G-SYNC is on for fullscreen and windowed games you start next.");
+    }
+
+    /// <summary>
+    /// The Reflex boost: the driver's Ultra low latency mode in the global profile ("Low Latency Mode: Ultra" in the NVIDIA
+    /// Control Panel: maximum pre-rendered frames 1, ultra low latency on), for games without NVIDIA Reflex of their own;
+    /// off puts the driver's defaults back.
+    /// </summary>
+    private static TweakResult SetReflex(bool on)
+    {
+        if (!NvApi.IsAvailable)
+        {
+            return new TweakResult(false, "Needs an NVIDIA graphics card and driver.");
+        }
+
+        if (!on)
+        {
+            bool restored = NvApi.RestoreGlobals(Reflex.PreRenderLimit, Reflex.UltraLowLatencyEnabled, Reflex.UltraLowLatencyCplState)
+                || NvApi.SetGlobals((Reflex.PreRenderLimit, 0), (Reflex.UltraLowLatencyEnabled, 0), (Reflex.UltraLowLatencyCplState, Reflex.CplOff));
+            return restored
+                ? new TweakResult(true, "Low latency mode is back to the driver's default (off). Reflex in games stays as you set it there.")
+                : new TweakResult(false, "The NVIDIA driver didn't accept the change.");
+        }
+
+        return NvApi.SetGlobals([.. Reflex.UltraSettings])
+            ? new TweakResult(true, "Ultra low latency is on for games you start next. In games with NVIDIA Reflex, turn Reflex on in their graphics settings.")
+            : new TweakResult(false, "The NVIDIA driver didn't accept the change.");
+    }
+
+    /// <summary>
+    /// 1.9.5 removed the "Maximum graphics card performance" switch (the driver's "Prefer maximum performance" power
+    /// mode) for Reflex. So that a setting Coreloom could switch isn't left on with no switch for it, the driver's
+    /// default power mode is put back once if that mode was set (the NVIDIA Control Panel still offers it).
+    /// </summary>
+    private static void RetireMaxPerformance(GamingSettings settings)
+    {
+        if (settings.MaxGpuPerformanceRetired)
+        {
+            return;
+        }
+
+        uint? mode = NvApi.GetGlobal(NvApi.PowerManagementMode, 5);
+        if (mode is null)
+        {
+            return; // the driver didn't answer: try again next time
+        }
+
+        if (mode == NvApi.PreferMaximumPerformance)
+        {
+            bool restored = NvApi.RestoreGlobals(NvApi.PowerManagementMode);
+            Log.Info(LogCategory, restored
+                ? "\"Prefer maximum performance\" (the removed Maximum graphics card performance switch) was on: the driver's default power mode is back."
+                : "\"Prefer maximum performance\" was on, and putting the driver's default back failed; it can be changed in the NVIDIA Control Panel.");
+            if (!restored)
+            {
+                return;
+            }
+        }
+
+        settings.MaxGpuPerformanceRetired = true;
     }
 
     private static TweakResult SetBackgroundRecording(bool record)

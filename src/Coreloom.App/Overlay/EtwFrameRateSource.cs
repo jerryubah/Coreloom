@@ -54,6 +54,9 @@ internal sealed unsafe class EtwFrameRateSource : IFrameRateSource, IDisposable
 
     public bool IsRunning => _running;
 
+    /// <summary>Present events seen since the session started (for the page-shot run's overlay check).</summary>
+    internal long EventsSeen => Interlocked.Read(ref _events);
+
     public FrameRateStats? Get(int processId) => _running ? _tracker.Get(processId, Stopwatch.GetTimestamp()) : null;
 
     public int RecentFrameTimes(int processId, Span<double> buffer, out double newestAgeMilliseconds)
@@ -156,6 +159,7 @@ internal sealed unsafe class EtwFrameRateSource : IFrameRateSource, IDisposable
 
             _running = true;
             Problem = null;
+            Interlocked.Exchange(ref _events, 0);
             _tracker.Clear();
             // Below normal: it only counts frames, and must never take a moment from the game it counts.
             _thread = new Thread(Pump) { IsBackground = true, Name = "Coreloom frame rates", Priority = ThreadPriority.BelowNormal };

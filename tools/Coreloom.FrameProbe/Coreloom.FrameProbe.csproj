@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A developer tool, not part of the app or the release (since 1.9.5): a small Direct3D 11 "game" (WARP, a DXGI flip
+       swap chain) that presents frames, optionally with NVIDIA Reflex's PC Latency markers on every frame or on every
+       other one (as a game with 2× frame generation does), and optionally keeps its window on top the way exclusive-
+       fullscreen games do. The page-shot run uses it to check the in-game overlay on Windows: what it costs a game,
+       that it doesn't fight a game for the top, and the real FPS and input latency readings. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>

@@ -69,6 +69,14 @@ internal sealed partial class OverlayService : IDisposable
     private string? _fullscreenLogged;
     private bool _disposed;
 
+    /// <summary>For the page-shot run's overlay check: times the top was claimed again, and times the overlay stayed under a window.</summary>
+    internal int Claims { get; private set; }
+
+    internal int Yields { get; private set; }
+
+    /// <summary>How the hotkey listens ("raw input", "keyboard hook" or null).</summary>
+    internal string? HotkeyMethod => _hotkey.Method;
+
     public OverlayService(ShellViewModel shell, SettingsService settings, Dispatcher dispatcher, EtwFrameRateSource frameRates, PresentMonSource insights)
     {
         _frameRates = frameRates;
@@ -360,9 +368,10 @@ internal sealed partial class OverlayService : IDisposable
         {
             if (_guard.Covered(above, DateTimeOffset.UtcNow) == TopmostAction.Claim)
             {
+                Claims++;
                 SetWindowPos(window.Handle, HwndTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
             }
-            else if (_yieldLogged != program)
+            else if (++Yields > 0 && _yieldLogged != program)
             {
                 _yieldLogged = program;
                 Log.Info(LogCategory, $"Overlay stays under {program ?? "the window in front"}: it keeps putting itself on top, and taking turns with it would disturb the game.");

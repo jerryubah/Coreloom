@@ -41,7 +41,7 @@ internal sealed class FakeGaming : IGamingService
         [GamingTweak.GameMode] = new(true, true),
         [GamingTweak.WindowedOptimizations] = new(true, false),
         [GamingTweak.NoBackgroundRecording] = new(true, true),
-        [GamingTweak.MaxGpuPerformance] = new(true, false),
+        [GamingTweak.Reflex] = new(true, false),
         [GamingTweak.GSync] = new(true, false),
         [GamingTweak.ShaderCache] = new(true, false),
         [GamingTweak.KeepShaderCaches] = new(true, false),
@@ -76,7 +76,21 @@ internal sealed class FakeGaming : IGamingService
 
     public Task<IReadOnlyList<GameEntry>> ScanLibraryAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<GameEntry>>(Games.ToList());
 
-    public Task<GamingStatus> StatusAsync(GamingSettings settings, CancellationToken cancellationToken) => Task.FromResult(new GamingStatus
+    /// <summary>The "driver" had Prefer maximum performance on: the status read puts it back once (1.9.5).</summary>
+    public bool HadMaxPerformance { get; set; }
+
+    public Task<GamingStatus> StatusAsync(GamingSettings settings, CancellationToken cancellationToken)
+    {
+        if (HadMaxPerformance && !settings.MaxGpuPerformanceRetired)
+        {
+            HadMaxPerformance = false;
+        }
+
+        settings.MaxGpuPerformanceRetired = true;
+        return Task.FromResult(StatusNow());
+    }
+
+    private GamingStatus StatusNow() => new()
     {
         Tweaks = new Dictionary<GamingTweak, TweakStatus>(Tweaks),
         HasNvidiaDriver = HasNvidia,
@@ -91,7 +105,7 @@ internal sealed class FakeGaming : IGamingService
             new ShaderCacheInfo("DirectX", @"C:\L\D3DSCache", 1L << 30, 300),
             new ShaderCacheInfo("AMD Vulkan", @"C:\L\AMD\VkCache", 0, 0),
         ],
-    });
+    };
 
     public Task<TweakResult> SetTweakAsync(GamingTweak tweak, bool on, GamingSettings settings, CancellationToken cancellationToken)
     {

@@ -67,6 +67,12 @@ public sealed class GamingSettings
     /// <summary>macOS: the Metal Performance HUD the Gaming page used to switch has been turned off once (1.9.4 removed the switch).</summary>
     public bool MetalHudRetired { get; set; }
 
+    /// <summary>
+    /// Windows: the NVIDIA "Prefer maximum performance" power mode the Gaming page used to switch has been put back to the
+    /// driver's default once if it was set (1.9.5 removed the switch for Reflex).
+    /// </summary>
+    public bool MaxGpuPerformanceRetired { get; set; }
+
     /// <summary>macOS (since 1.9.4): High Power Mode while a demanding workload runs on the charger. Off until turned on.</summary>
     public bool HighPowerAutomation { get; set; }
 

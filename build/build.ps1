@@ -185,7 +185,7 @@ if ($Publish) {
     Invoke-Native 'dotnet' (@('publish', (Join-Path $Root 'src/Coreloom.Diagnostics/Coreloom.Diagnostics.csproj')) + $publishCommon)
     Invoke-Native 'dotnet' (@('publish', (Join-Path $Root 'src/Coreloom.App/Coreloom.App.csproj'), '-p:PublishReadyToRun=true') + $publishCommon)
 
-    foreach ($required in @('Coreloom.exe', 'CoreloomDiag.exe', 'Coreloom.dll', 'Coreloom.Core.dll', 'Coreloom.Hardware.dll')) {
+    foreach ($required in @('Coreloom.exe', 'CoreloomDiag.exe', 'Coreloom.dll', 'Coreloom.Core.dll', 'Coreloom.Hardware.dll', 'PresentMon\PresentMon.exe', 'PresentMon\LICENSE.txt')) {
         if (-not (Test-Path (Join-Path $PublishDir $required))) { throw "Publish output is missing $required" }
     }
 }

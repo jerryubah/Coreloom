@@ -18,7 +18,7 @@ jobs:
   shots:
     name: Draw the pages (Windows)
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
 
@@ -26,8 +26,15 @@ jobs:
         with:
           global-json-file: global.json
 
+      # 1.9.5: a small Direct3D game for the in-game overlay check (tools/Coreloom.FrameProbe).
+      - name: Build the frame probe
+        shell: pwsh
+        run: dotnet build tools/Coreloom.FrameProbe/Coreloom.FrameProbe.csproj -c Release -o artifacts/frameprobe -nologo
+
       - name: Draw the pages
         shell: pwsh
+        env:
+          FRAMEPROBE: ${{ github.workspace }}/artifacts/frameprobe/Coreloom.FrameProbe.exe
         run: dotnet run --project tools/Coreloom.PageShots/Coreloom.PageShots.csproj -c Release -- artifacts/pageshots
 
       - name: Upload the pictures

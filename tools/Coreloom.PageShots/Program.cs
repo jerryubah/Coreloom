@@ -108,6 +108,19 @@ internal static class Program
         await ShootAsync(Path.Combine(output, "gaming-vram.png"), new GamingPage { DataContext = gaming }, 1000, () => gaming.Refresh(data));
         gaming.Details.CloseCommand.Execute(null);
 
+        // 1.9.5: Reflex low latency's details: the driver's mode and the library's games with Reflex (sample folders).
+        gaming.FindReflex = (folder, _) => folder switch
+        {
+            @"D:\Steam\steamapps\common\Cyberpunk 2077" => "DLSS Frame Generation (with Reflex)",
+            @"D:\Epic\AlanWake2" => "DLSS Frame Generation (with Reflex)",
+            @"D:\Steam\steamapps\common\Ratchet & Clank - Rift Apart" => "NVIDIA Reflex",
+            _ => null,
+        };
+        gaming.ReflexBoost.DetailsCommand!.Execute(null);
+        await gaming.ScanReflexAsync();
+        await ShootAsync(Path.Combine(output, "gaming-reflex.png"), new GamingPage { DataContext = gaming }, 1000, () => gaming.Refresh(data));
+        gaming.Details.CloseCommand.Execute(null);
+
         var memory = data.Page(c => new MemoryViewModel(c));
         await ShootAsync(Path.Combine(output, "memory.png"), new MemoryPage { DataContext = memory }, null, () => memory.Refresh(data));
 
@@ -116,6 +129,25 @@ internal static class Program
 
         var gpu = data.Page(c => new GpuViewModel(c));
         await ShootAsync(Path.Combine(output, "graphics.png"), new GpuPage { DataContext = gpu }, null, () => gpu.Refresh(data));
+
+        // 1.9.5: the overlay's settings with Real FPS (frame generation) and Input latency in its preview, over a game at
+        // 141 FPS with 2× frame generation (PresentMon's sample readings).
+        data.Settings.Update("Overlay", s => s.Overlay.Items = OverlayCatalog.Normalize([.. s.Overlay.Items, OverlayCatalog.RealFps, OverlayCatalog.InputLatency]));
+        var preview = gpu.OverlaySettings.Preview;
+        preview.FrameRates = new SampleFrameRates();
+        preview.FrameInsights = new SampleInsights();
+        preview.Tick(SampleFrameRates.GameProcess);
+        gpu.OverlaySettings.OpenCommand.Execute(null);
+        await ShootAsync(Path.Combine(output, "graphics-overlay.png"), new GpuPage { DataContext = gpu }, 1500, () =>
+        {
+            gpu.Refresh(data);
+            preview.Tick(SampleFrameRates.GameProcess);
+        });
+        gpu.OverlaySettings.CloseCommand.Execute(null);
+        data.Settings.Update("Overlay", s => s.Overlay.Items = OverlayCatalog.Defaults());
+        preview.FrameRates = null;
+        preview.FrameInsights = null;
+        preview.Tick(null);
 
         var optimize = data.Page(c => new OptimizeViewModel(c));
         await ShootAsync(Path.Combine(output, "optimize.png"), new OptimizePage { DataContext = optimize }, null, () => optimize.Refresh(data));
@@ -143,6 +175,16 @@ internal static class Program
         await ShootBenchmarkingAsync(output, data);
         await CheckBenchmarksAsync(output);
         await CheckWindowsListsAsync(output);
+
+        // 1.9.5: the in-game overlay over a small Direct3D game: its cost, the top, real FPS, latency and the hotkey.
+        try
+        {
+            await OverlayCheck.RunAsync(output);
+        }
+        catch (Exception e)
+        {
+            File.WriteAllText(Path.Combine(output, "overlay-check-error.txt"), e.ToString());
+        }
     }
 
     /// <summary>

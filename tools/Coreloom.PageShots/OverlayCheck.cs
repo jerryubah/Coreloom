@@ -1,0 +1,409 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Windows.Threading;
+using Coreloom.App.Overlay;
+using Coreloom.Core.Overlay;
+using Coreloom.Core.Settings;
+using Coreloom.ViewModels;
+using static Coreloom.App.Overlay.EtwNative;
+
+namespace Coreloom.PageShots;
+
+/// <summary>
+/// 1.9.5: the in-game overlay checked on this (real) Windows with a small Direct3D game (tools/Coreloom.FrameProbe,
+/// path in the FRAMEPROBE variable): what the frame counter costs the game with 1.9.4's event selection and with
+/// 1.9.5's, then the whole overlay (Coreloom's own overlay service, frame counter, PresentMon and hotkey) over a game
+/// with 2× frame generation that keeps putting its window on top. Written to overlay-check.md.
+/// </summary>
+internal static partial class OverlayCheck
+{
+    private const int Rounds = 3;
+    private const double CostSeconds = 6;
+
+    public static async Task RunAsync(string output)
+    {
+        string? probe = Environment.GetEnvironmentVariable("FRAMEPROBE");
+        var md = new StringBuilder();
+        md.AppendLine("# In-game overlay check (1.9.5)");
+        md.AppendLine();
+        if (probe is null || !File.Exists(probe))
+        {
+            md.AppendLine($"The frame probe wasn't found (FRAMEPROBE={probe ?? "unset"}); nothing was checked.");
+            File.WriteAllText(Path.Combine(output, "overlay-check.md"), md.ToString());
+            return;
+        }
+
+        md.AppendLine($"Windows {Environment.OSVersion.Version}, {Environment.ProcessorCount} logical processors, elevated: {IsElevated()}. "
+            + "The game is tools/Coreloom.FrameProbe: Direct3D 11 on WARP (this machine has no graphics card), a flip-model swap chain.");
+        md.AppendLine();
+        try
+        {
+            await CostAsync(probe, output, md);
+        }
+        catch (Exception e)
+        {
+            md.AppendLine($"The cost check failed: {e.Message}");
+        }
+
+        try
+        {
+            await OverlayAsync(probe, output, md);
+        }
+        catch (Exception e)
+        {
+            md.AppendLine($"The overlay check failed: {e}");
+        }
+
+        File.WriteAllText(Path.Combine(output, "overlay-check.md"), md.ToString());
+    }
+
+    // ---- 1. What the frame counter costs the game ---------------------------------------------------------------
+
+    private static async Task CostAsync(string probe, string output, StringBuilder md)
+    {
+        md.AppendLine("## What counting frames costs the game");
+        md.AppendLine();
+        md.AppendLine($"The game presents as fast as it can for {CostSeconds} s, {Rounds} rounds of each, taken in turn: no frame counter; the 1.9.4 session "
+            + "(DXGI and Direct3D 9 asked for every keyword); the 1.9.5 session (Coreloom's own EtwFrameRateSource: present events only, keyword and "
+            + "event-id filter). The game counts its own frames.");
+        md.AppendLine();
+        var results = new Dictionary<string, List<double>> { ["none"] = [], ["1.9.4"] = [], ["1.9.5"] = [] };
+        var events = new Dictionary<string, List<double>> { ["1.9.4"] = [], ["1.9.5"] = [] };
+        var presents = new Dictionary<string, List<double>> { ["1.9.4"] = [], ["1.9.5"] = [] };
+        string? problem = null;
+        for (int round = 0; round < Rounds; round++)
+        {
+            foreach (string config in new[] { "none", "1.9.4", "1.9.5" })
+            {
+                LegacyCounter? legacy = null;
+                EtwFrameRateSource? current = null;
+                if (config == "1.9.4")
+                {
+                    legacy = new LegacyCounter();
+                    problem ??= legacy.Problem;
+                }
+                else if (config == "1.9.5")
+                {
+                    current = new EtwFrameRateSource();
+                    if (!current.Acquire("check"))
+                    {
+                        problem ??= current.Problem;
+                    }
+                }
+
+                var watch = Stopwatch.StartNew();
+                var report = await RunProbeAsync(probe, $"--seconds {CostSeconds.ToString(CultureInfo.InvariantCulture)}", Path.Combine(output, $"probe-cost-{config}-{round}.txt"));
+                double elapsed = watch.Elapsed.TotalSeconds;
+                if (report.TryGetValue("fps_mean", out string? fps))
+                {
+                    results[config].Add(double.Parse(fps, CultureInfo.InvariantCulture));
+                }
+
+                if (legacy is not null)
+                {
+                    events[config].Add(legacy.Events / elapsed);
+                    presents[config].Add(legacy.Presents / elapsed);
+                    legacy.Dispose();
+                }
+
+                if (current is not null)
+                {
+                    events[config].Add(current.EventsSeen / elapsed);
+                    presents[config].Add(current.EventsSeen / elapsed);
+                    current.Dispose();
+                }
+
+                await Task.Delay(500);
+            }
+        }
+
+        if (problem is not null)
+        {
+            md.AppendLine($"Event tracing reported: {problem}");
+            md.AppendLine();
+        }
+
+        double baseline = Median(results["none"]);
+        md.AppendLine("| Frame counter | Game FPS (median) | Each round | Change | Events delivered per second | Of them presents |");
+        md.AppendLine("|---|---|---|---|---|---|");
+        foreach (var (config, list) in results)
+        {
+            double median = Median(list);
+            string change = config == "none" || baseline <= 0 ? "—" : $"{(median - baseline) / baseline * 100:+0.0;-0.0} %";
+            string ev = events.TryGetValue(config, out var e) && e.Count > 0 ? Median(e).ToString("0", CultureInfo.InvariantCulture) : "—";
+            string pr = presents.TryGetValue(config, out var p) && p.Count > 0 ? Median(p).ToString("0", CultureInfo.InvariantCulture) : "—";
+            md.AppendLine($"| {config} | {median:0.0} | {string.Join(", ", list.Select(v => v.ToString("0", CultureInfo.InvariantCulture)))} | {change} | {ev} | {pr} |");
+        }
+
+        md.AppendLine();
+    }
+
+    /// <summary>1.9.4's frame-rate session: DXGI and Direct3D 9 enabled with every keyword, counting what arrives.</summary>
+    private sealed unsafe class LegacyCounter : IDisposable
+    {
+        private const string Name = "Coreloom-Check-1.9.4";
+        private readonly EventRecordCallback _callback;
+        private readonly Thread? _thread;
+        private ulong _session;
+        private ulong _trace = InvalidProcessTraceHandle;
+        private IntPtr _name;
+        private long _events;
+        private long _presents;
+
+        [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+        private delegate void EventRecordCallback(EventRecord* record);
+
+        public LegacyCounter()
+        {
+            _callback = OnEvent;
+            StopSessionNamed(Name);
+            const int size = 120 + 1024;
+            byte* buffer = stackalloc byte[size];
+            new Span<byte>(buffer, size).Clear();
+            var properties = (EventTraceProperties*)buffer;
+            properties->Wnode.BufferSize = size;
+            properties->Wnode.Flags = WnodeFlagTracedGuid;
+            properties->Wnode.ClientContext = 1;
+            properties->Wnode.Guid = Guid.NewGuid();
+            properties->BufferSize = 64;
+            properties->MinimumBuffers = 4;
+            properties->MaximumBuffers = 32;
+            properties->LogFileMode = EventTraceRealTimeMode | EventTraceNoPerProcessorBuffering | EventTraceUseMsFlushTimer;
+            properties->FlushTimer = 50;
+            properties->LoggerNameOffset = (uint)sizeof(EventTraceProperties);
+            uint status = StartTrace(out _session, Name, properties);
+            if (status != ErrorSuccess)
+            {
+                Problem = $"the 1.9.4 session couldn't start ({status})";
+                return;
+            }
+
+            foreach (var provider in PresentEvents.Providers)
+            {
+                var id = provider.Provider;
+                EnableTraceEx2(_session, &id, EventControlCodeEnableProvider, TraceLevelInformation, ulong.MaxValue, 0, 0, IntPtr.Zero);
+            }
+
+            _name = Marshal.StringToHGlobalUni(Name);
+            var logfile = new EventTraceLogfile
+            {
+                LoggerName = _name,
+                ProcessTraceMode = ProcessTraceModeRealTime | ProcessTraceModeEventRecord | ProcessTraceModeRawTimestamp,
+                EventRecordCallback = Marshal.GetFunctionPointerForDelegate(_callback),
+            };
+            _trace = OpenTrace(&logfile);
+            _thread = new Thread(() =>
+            {
+                ulong handle = _trace;
+                ProcessTrace(&handle, 1, IntPtr.Zero, IntPtr.Zero);
+            }) { IsBackground = true, Priority = ThreadPriority.BelowNormal };
+            _thread.Start();
+        }
+
+        public string? Problem { get; }
+
+        public long Events => Interlocked.Read(ref _events);
+
+        public long Presents => Interlocked.Read(ref _presents);
+
+        private void OnEvent(EventRecord* record)
+        {
+            Interlocked.Increment(ref _events);
+            if (PresentEvents.IsPresent(record->EventHeader.ProviderId, record->EventHeader.EventDescriptor.Id))
+            {
+                Interlocked.Increment(ref _presents);
+            }
+        }
+
+        public void Dispose()
+        {
+            if (_trace != InvalidProcessTraceHandle)
+            {
+                CloseTrace(_trace);
+            }
+
+            StopSessionNamed(Name);
+            _thread?.Join(2000);
+            if (_name != IntPtr.Zero)
+            {
+                Marshal.FreeHGlobal(_name);
+            }
+        }
+    }
+
+    // ---- 2. The whole overlay over a game ------------------------------------------------------------------
+
+    private static async Task OverlayAsync(string probe, string output, StringBuilder md)
+    {
+        md.AppendLine("## The overlay over a game with 2× frame generation that keeps itself on top");
+        md.AppendLine();
+        var data = new SampleData();
+        var shell = SampleSettings.Shell(data, new SampleReleases(none: true));
+        var settings = data.Settings;
+        settings.Update("Overlay", s =>
+        {
+            s.Overlay.Enabled = true;
+            s.Overlay.HasBeenEnabled = true;
+            s.Overlay.Hotkey = OverlayHotkey.Default;
+            s.Overlay.Items = OverlayCatalog.Normalize([OverlayCatalog.Fps, OverlayCatalog.FrameTime, OverlayCatalog.RealFps, OverlayCatalog.InputLatency, OverlayCatalog.FrameGraph, OverlayCatalog.GpuLoad]);
+        });
+        using var frameRates = new EtwFrameRateSource();
+        using var insights = new PresentMonSource();
+        var service = new OverlayService(shell, settings, Dispatcher.CurrentDispatcher, frameRates, insights);
+        service.Start();
+        await Pump(shell, data, 1);
+        md.AppendLine($"- Hotkey listens with: **{service.HotkeyMethod ?? "nothing"}**; PresentMon: {(insights.IsAvailable ? "found next to the app" : insights.Problem)}");
+
+        AllowSetForegroundWindow(-1);
+        string fgReport = Path.Combine(output, "probe-overlay-fg.txt");
+        var run = RunProbeAsync(probe, "--seconds 40 --vsync --pcl fg --topmost", fgReport);
+        await Pump(shell, data, 12);
+        int pid = FindProbe();
+        int quns = SHQueryUserNotificationState(out int state) == 0 ? state : -1;
+        md.AppendLine($"- The game (process {pid}) in front; Windows' notification state: {quns} (3 would be exclusive fullscreen, when the overlay steps aside).");
+        md.AppendLine($"- After 12 s: overlay FPS line **{Line(shell)}**; PresentMon following process {insights.FollowedProcessId}.");
+        if (pid > 0 && insights.Get(pid) is { } fg)
+        {
+            md.AppendLine($"- PresentMon's sums: shown {fg.DisplayedFps:0.0} FPS, rendered {fg.RenderedFps:0.0} FPS ({fg.Source}), frame generation {(fg.FrameGenerationFactor is int f ? f + "×" : "not seen")}, PC latency {Ms(fg.PcLatency)}, input to photon {Ms(fg.InputLatency)}.");
+        }
+        else
+        {
+            md.AppendLine("- PresentMon's sums: none yet.");
+        }
+
+        // Keyboard and mouse input into the game, then the latency reading.
+        for (int i = 0; i < 12; i++)
+        {
+            SendClick();
+            SendKey(0x41);
+            await Pump(shell, data, 0.4);
+        }
+
+        await Pump(shell, data, 2);
+        md.AppendLine($"- After 12 clicks and key presses: overlay FPS line **{Line(shell)}**" + (pid > 0 && insights.Get(pid) is { } after ? $"; input to photon {Ms(after.InputLatency)}, PC latency {Ms(after.PcLatency)}." : "."));
+
+        // The hotkey (End): off, then on again, from inside the game.
+        SendKey(0x23);
+        await Pump(shell, data, 1.5);
+        bool offByHotkey = !settings.Current.Overlay.Enabled;
+        SendKey(0x23);
+        await Pump(shell, data, 1.5);
+        bool onByHotkey = settings.Current.Overlay.Enabled;
+        md.AppendLine($"- End pressed in the game: overlay off **{offByHotkey}**, pressed again: on **{onByHotkey}**.");
+
+        await run;
+        var report = ReadReport(fgReport);
+        md.AppendLine($"- The game put its window back on top {Get(report, "reasserts")} times in 40 s (it checks every 100 ms); the overlay claimed the top **{service.Claims}** times "
+            + $"and stayed under it {service.Yields} times (1.9.4 claimed it at every half-second check it found itself covered). The game measured {Get(report, "fps_mean")} FPS.");
+
+        // A Reflex game without frame generation: real FPS should equal FPS.
+        string reflexReport = Path.Combine(output, "probe-overlay-reflex.txt");
+        var reflexRun = RunProbeAsync(probe, "--seconds 14 --vsync --pcl reflex", reflexReport);
+        await Pump(shell, data, 11);
+        int reflexPid = FindProbe();
+        md.AppendLine($"- A Reflex game without frame generation, after 11 s: overlay FPS line **{Line(shell)}**"
+            + (reflexPid > 0 && insights.Get(reflexPid) is { } r ? $"; PresentMon: shown {r.DisplayedFps:0.0}, rendered {r.RenderedFps:0.0} ({r.Source}), frame generation {(r.FrameGenerationFactor is int k ? k + "×" : "not seen")}." : "."));
+        await reflexRun;
+
+        // Turning the readings off stops PresentMon and its trace session.
+        settings.Update("Overlay", s => s.Overlay.Items = [OverlayCatalog.Fps]);
+        await Pump(shell, data, 2);
+        int left = Process.GetProcessesByName("PresentMon").Length;
+        uint session = StopSessionNamed("Coreloom-PresentMon"); // 4201: no such session
+        md.AppendLine($"- Real FPS and input latency turned off: PresentMon processes left {left}; its trace session {(session == 4201 ? "gone" : $"still there (stopping it returned {session})")}.");
+        service.Dispose();
+        md.AppendLine();
+    }
+
+    private static string Line(ShellViewModel shell) =>
+        shell.Overlay.Groups.FirstOrDefault() is { } g ? string.Join("  ", g.Values.Select(v => v.HasUnit ? $"{v.Number} {v.Unit}" : v.Number)) : "(no lines)";
+
+    private static string Ms(double? value) => value is double v ? $"{v:0.0} ms" : "none";
+
+    private static async Task Pump(ShellViewModel shell, SampleData data, double seconds)
+    {
+        var watch = Stopwatch.StartNew();
+        while (watch.Elapsed.TotalSeconds < seconds)
+        {
+            shell.OnFrame(data.Poll());
+            await Task.Delay(100);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        }
+    }
+
+    private static int FindProbe() => Process.GetProcessesByName("Coreloom.FrameProbe").FirstOrDefault()?.Id ?? 0;
+
+    private static async Task<Dictionary<string, string>> RunProbeAsync(string probe, string arguments, string report)
+    {
+        File.Delete(report);
+        using var process = Process.Start(new ProcessStartInfo(probe, $"{arguments} --out \"{report}\"") { UseShellExecute = false })!;
+        await process.WaitForExitAsync();
+        return ReadReport(report);
+    }
+
+    private static Dictionary<string, string> ReadReport(string path) =>
+        File.Exists(path)
+            ? File.ReadAllLines(path).Where(l => l.Contains('=')).ToDictionary(l => l[..l.IndexOf('=')], l => l[(l.IndexOf('=') + 1)..])
+            : [];
+
+    private static string Get(Dictionary<string, string> report, string key) => report.TryGetValue(key, out string? value) ? value : "?";
+
+    private static double Median(List<double> values)
+    {
+        if (values.Count == 0)
+        {
+            return 0;
+        }
+
+        var sorted = values.OrderBy(v => v).ToList();
+        return sorted.Count % 2 == 1 ? sorted[sorted.Count / 2] : (sorted[(sorted.Count / 2) - 1] + sorted[sorted.Count / 2]) / 2;
+    }
+
+    private static bool IsElevated()
+    {
+        using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
+        return new System.Security.Principal.WindowsPrincipal(identity).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
+    }
+
+    // SendInput: INPUT is 40 bytes on x64 (type, then the union at offset 8).
+    private static unsafe void SendKey(ushort key)
+    {
+        byte* inputs = stackalloc byte[80];
+        new Span<byte>(inputs, 80).Clear();
+        *(uint*)inputs = 1; // INPUT_KEYBOARD
+        *(ushort*)(inputs + 8) = key;
+        *(uint*)(inputs + 40) = 1;
+        *(ushort*)(inputs + 48) = key;
+        *(uint*)(inputs + 52) = 2; // KEYEVENTF_KEYUP
+        SendInput(2, inputs, 40);
+    }
+
+    private static unsafe void SendClick()
+    {
+        byte* inputs = stackalloc byte[120];
+        new Span<byte>(inputs, 120).Clear();
+        // a small move, then left button down and up (MOUSEINPUT: dx, dy, mouseData, dwFlags at +8, +12, +16, +20)
+        *(uint*)inputs = 0;
+        *(int*)(inputs + 8) = 3;
+        *(int*)(inputs + 12) = 2;
+        *(uint*)(inputs + 20) = 0x0001; // MOUSEEVENTF_MOVE
+        *(uint*)(inputs + 40) = 0;
+        *(uint*)(inputs + 60) = 0x0002; // LEFTDOWN
+        *(uint*)(inputs + 80) = 0;
+        *(uint*)(inputs + 100) = 0x0004; // LEFTUP
+        SendInput(3, inputs, 40);
+    }
+
+    [LibraryImport("user32.dll")]
+    private static unsafe partial uint SendInput(uint count, byte* inputs, int size);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool AllowSetForegroundWindow(int processId);
+
+    [LibraryImport("shell32.dll")]
+    private static partial int SHQueryUserNotificationState(out int state);
+}
