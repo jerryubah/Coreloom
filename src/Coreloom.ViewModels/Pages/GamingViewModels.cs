@@ -561,8 +561,8 @@ public sealed class GamingViewModel : PageViewModel
         GamingTweakViewModel vram = new(GamingTweak.VramManagement, "Intelligent VRAM management", "Watches the graphics memory of the game you play for pressure and texture streaming that runs out of room, then recommends texture settings for that game.", "Icon.Memory", "AMD + NVIDIA", SetTweakAsync, "Frame stability",
             null, "Changes nothing in games; the recommendations are yours to apply.");
         // Since 1.9.5, in place of "Maximum graphics card performance" (the driver's Prefer maximum performance mode).
-        GamingTweakViewModel reflex = new(GamingTweak.Reflex, "Reflex low latency", "Cuts the delay between your mouse or keyboard and the picture: the driver's Ultra low latency mode for games without NVIDIA Reflex, and which of your games have Reflex to turn on.", "Icon.Mouse", "NVIDIA", SetTweakAsync, "Latency",
-            ReflexRecommendation, "Reflex is built into each game and only the game can turn it on. The driver's mode works in DirectX 11 and older games; DirectX 12 and Vulkan games set their own frame queue.");
+        GamingTweakViewModel reflex = new(GamingTweak.Reflex, "Reflex low latency", "Cuts the delay from your mouse and keyboard to the picture: the driver's Ultra low latency mode, and which of your games have Reflex to turn on.", "Icon.Mouse", "NVIDIA", SetTweakAsync, "Latency",
+            ReflexRecommendation, "The driver's mode works in DirectX 11 and older games; only a game can turn on its own Reflex.");
         GamingTweakViewModel coreScheduling = new(GamingTweak.CoreScheduling, "Intelligent CPU core scheduling", "Keeps games on the cores that suit them, such as a Ryzen X3D's 3D V-Cache cores, after checking AMD's own scheduling.", "Icon.Cpu", "Ryzen X3D", SetTweakAsync, "Frame stability",
             "Recommended: on. A per-game profile is only offered after a test in that game shows a clear gain.",
             "Chooses cores, never clocks or voltages; nothing is added to games.");
@@ -762,7 +762,7 @@ public sealed class GamingViewModel : PageViewModel
     /// <summary>The Reflex boost (Windows, NVIDIA; since 1.9.5).</summary>
     public GamingTweakViewModel ReflexBoost { get; }
 
-    internal const string ReflexRecommendation = "Recommended: on. In games with NVIDIA Reflex, also turn Reflex on (On + Boost) in the game's graphics settings; Details lists the ones Coreloom found.";
+    internal const string ReflexRecommendation = "Recommended: on, and Reflex On + Boost in the games Details lists.";
 
     private readonly Dictionary<string, string?> _reflexFound = new(StringComparer.OrdinalIgnoreCase);
     private bool _reflexScanned;

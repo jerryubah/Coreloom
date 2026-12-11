@@ -174,6 +174,21 @@ Work through each area and tick what works.
       rising into place one after another; the title types itself in; a chart draws its line in from the left when
       its page appears; an export error shows as a light pill rising from the bottom. *Settings › Appearance › Reduce
       motion* turns every one of these off.
+- [ ] (1.9.5) **The overlay in your games.** With the overlay on, play a game you know the frame rate of with the
+      overlay off (borderless or windowed): the difference should be small, much less than 1.9.4's 7–8 FPS. Then in
+      a game set to exclusive fullscreen: the overlay steps aside (no flicker, no drop to the desktop, no crash) and
+      comes back when you Alt+Tab out; *Show over exclusive-fullscreen games* brings it back over that game. The End
+      key still shows and hides it from inside games, and typing isn't slowed.
+- [ ] (1.9.5) **Real FPS and input latency.** Turn on *Real FPS (frame generation)* and *Input latency* in the
+      overlay's settings. In a game with DLSS Frame Generation (or FSR/XeSS frame generation, or AMD Fluid Motion
+      Frames), the overlay shows e.g. *72 real · 2× FG* next to about twice that FPS; with frame generation off, real
+      equals FPS. In a Reflex game the latency shows at once (NVIDIA's PC Latency; compare with NVIDIA's own overlay);
+      in other games it appears after a few key presses or mouse moves. Turn both off: no `PresentMon.exe` is left in
+      Task Manager.
+- [ ] (1.9.5) **Reflex low latency.** On an NVIDIA PC, Game Boost has *Reflex low latency* where *Maximum graphics card
+      performance* was. Turn it on: the NVIDIA Control Panel's *Low Latency Mode* reads *Ultra*; off: *Off* (the
+      driver's default). *Details* lists your games that ship Reflex. If *Power management mode* was *Prefer maximum
+      performance*, it is back to the driver's default after updating.
 - [ ] (1.9.4) The Overview's PC is a little smaller than the card is tall, with even room above, below and to its
       left, at 100–200 % scaling; the fans and the text on the pump screen and card still sit where they should.
 - [ ] (1.9.3) The Overview's PC is the new render (glass side, three fans on top and three below, the pump screen and

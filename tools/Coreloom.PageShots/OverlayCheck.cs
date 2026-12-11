@@ -50,14 +50,137 @@ internal static partial class OverlayCheck
 
         try
         {
+            await PresentMonAloneAsync(probe, output, md);
+        }
+        catch (Exception e)
+        {
+            md.AppendLine($"The PresentMon check failed: {e}");
+        }
+
+        var log = new Coreloom.Core.Diagnostics.MemoryLogSink(400);
+        Coreloom.Core.Diagnostics.Log.AddSink(log);
+        try
+        {
             await OverlayAsync(probe, output, md);
         }
         catch (Exception e)
         {
             md.AppendLine($"The overlay check failed: {e}");
         }
+        finally
+        {
+            Coreloom.Core.Diagnostics.Log.RemoveSink(log);
+        }
+
+        // What the overlay service and PresentMon logged during the overlay check (PresentMon's own messages included).
+        var lines = log.Snapshot().Where(e => e.Category is "PresentMon" or "Overlay" or "Hotkey" or "FrameRate").Select(e => e.Format()).ToList();
+        md.AppendLine("## The log during the overlay check");
+        md.AppendLine();
+        md.AppendLine("```");
+        foreach (string line in lines.Take(60))
+        {
+            md.AppendLine(line.Length > 400 ? line[..400] + "…" : line);
+        }
+
+        md.AppendLine(lines.Count == 0 ? "(nothing from the overlay, the hotkey, the frame counter or PresentMon)" : $"({lines.Count} lines)");
+        md.AppendLine("```");
+        md.AppendLine();
 
         File.WriteAllText(Path.Combine(output, "overlay-check.md"), md.ToString());
+    }
+
+    // ---- 2. PresentMon by itself, its output as it comes --------------------------------------------------------
+
+    /// <summary>
+    /// PresentMon run directly on the game for a few seconds with Coreloom's command line (and two variations), its
+    /// standard output and errors saved as they come (presentmon-raw-N.txt): what Coreloom gets to read.
+    /// </summary>
+    private static async Task PresentMonAloneAsync(string probe, string output, StringBuilder md)
+    {
+        md.AppendLine("## PresentMon by itself");
+        md.AppendLine();
+        string exe = PresentMonSource.ExecutablePath;
+        if (!File.Exists(exe))
+        {
+            md.AppendLine($"- PresentMon isn't at {exe}.");
+            md.AppendLine();
+            return;
+        }
+
+        string report = Path.Combine(output, "probe-presentmon.txt");
+        var run = RunProbeAsync(probe, "--seconds 36 --vsync --pcl fg", report);
+        await Task.Delay(2500);
+        int pid = FindProbe();
+        md.AppendLine($"- The game: process {pid}, 2× frame generation markers, vsync.");
+        string id = pid.ToString(CultureInfo.InvariantCulture);
+        var variants = new (string Name, string[] Arguments)[]
+        {
+            ("Coreloom's command line", [.. PresentMonSource.Arguments(pid)]),
+            ("Coreloom's command line with --no_track_display", [.. PresentMonSource.Arguments(pid), "--no_track_display"]),
+            ("only the game and standard output", ["--process_id", id, "--output_stdout", "--session_name", "Coreloom-PresentMon", "--stop_existing_session"]),
+        };
+        for (int n = 0; n < variants.Length; n++)
+        {
+            var (name, arguments) = variants[n];
+            var info = new ProcessStartInfo(exe)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                WorkingDirectory = Path.GetDirectoryName(exe)!,
+            };
+            foreach (string argument in arguments)
+            {
+                info.ArgumentList.Add(argument);
+            }
+
+            using var process = Process.Start(info)!;
+            var bytes = new MemoryStream();
+            var copy = process.StandardOutput.BaseStream.CopyToAsync(bytes);
+            var errors = process.StandardError.ReadToEndAsync();
+            bool exited = process.WaitForExit(8000);
+            int? code = exited ? process.ExitCode : null;
+            if (!exited)
+            {
+                process.Kill(entireProcessTree: true);
+                process.WaitForExit(3000);
+            }
+
+            await Task.WhenAny(Task.WhenAll(copy, errors), Task.Delay(3000));
+            StopSessionNamed("Coreloom-PresentMon");
+            byte[] raw = bytes.ToArray();
+            string text = Encoding.UTF8.GetString(raw);
+            var rows = text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            string stderr = errors.IsCompletedSuccessfully ? errors.Result : "(not read)";
+            int nul = raw.Count(b => b == 0);
+            File.WriteAllText(Path.Combine(output, $"presentmon-raw-{n}.txt"),
+                $"arguments: {string.Join(' ', arguments)}\nexit: {(code is int c ? c.ToString(CultureInfo.InvariantCulture) : "still running after 8 s, stopped")}\n"
+                + $"stdout bytes: {raw.Length} (NUL bytes {nul})\n--- stderr\n{stderr}\n--- stdout (first 24 KB)\n{(text.Length > 24576 ? text[..24576] : text)}");
+            var csv = new PresentMonCsv();
+            int parsed = rows.Count(r => csv.Read(r.TrimEnd('\r')) is not null);
+            md.AppendLine($"- {name}: {(code is int e ? $"ended by itself (exit code {e})" : "ran 8 s")}, {raw.Length} bytes on standard output ({nul} NUL), {rows.Length} lines, {parsed} frames Coreloom could read"
+                + (stderr.Trim().Length > 0 ? $"; errors: `{Shorten(stderr)}`" : "") + ".");
+            if (rows.Length > 0)
+            {
+                md.AppendLine($"  - first line: `{Shorten(rows[0])}`");
+                if (rows.Length > 1)
+                {
+                    md.AppendLine($"  - a frame: `{Shorten(rows[Math.Min(rows.Length - 1, 5)])}`");
+                }
+            }
+
+            await Task.Delay(500);
+        }
+
+        await run;
+        md.AppendLine();
+    }
+
+    private static string Shorten(string text)
+    {
+        string flat = text.Replace("\r", "", StringComparison.Ordinal).Replace("\n", " ⏎ ", StringComparison.Ordinal).Replace("`", "'", StringComparison.Ordinal).Trim();
+        return flat.Length > 600 ? flat[..600] + "…" : flat;
     }
 
     // ---- 1. What the frame counter costs the game ---------------------------------------------------------------
@@ -234,7 +357,7 @@ internal static partial class OverlayCheck
         }
     }
 
-    // ---- 2. The whole overlay over a game ------------------------------------------------------------------
+    // ---- 3. The whole overlay over a game ------------------------------------------------------------------
 
     private static async Task OverlayAsync(string probe, string output, StringBuilder md)
     {

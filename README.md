@@ -1,7 +1,7 @@
 # Coreloom
 
 <p align="center">
-  <img src="assets/readme/coreloom-hero.webp" width="100%" alt="Coreloom 1.8.2 on Windows and, in front, on a Mac: one background across the window, the sidebar and every card frosted glass on it, with the Overview's gauges, charts and System health">
+  <img src="assets/readme/coreloom-hero.webp" width="100%" alt="Coreloom on Windows and, in front, on a Mac: one background across the window, the sidebar and every card frosted glass on it, with the Overview's gauges, charts and System health">
 </p>
 
 A native hardware monitor for **Windows 11 and macOS** with a calm, modern dashboard: live GPU, CPU, memory,
@@ -9,7 +9,9 @@ storage and network telemetry, animated charts with up to an hour of history, a 
 clean-up, threshold alerts, a tray or menu bar icon and verified in-app updates.
 
 Coreloom only **reads** sensors. It never changes clocks, voltages, fan curves or firmware settings, never
-installs drivers or services, and never sends your data to the internet. New in 1.9.4: eight new Game Boost
+installs drivers or services, and never sends your data to the internet. New in 1.9.5: an in-game overlay that
+costs games less and never fights them for the top of the screen, a real FPS counter for frame generation, an input
+latency reading, and *Reflex low latency* in Game Boost (Windows); since 1.9.4, eight new Game Boost
 helpers on the Mac (High Power Mode that follows your games, memory, heat, the cores, MetalFX, your displays, Rosetta 2
 and background apps), a card glow that fades out, and icons centred in their tiles; since 1.9.3, a new picture of the
 PC on the Overview and a slider for the grain over the gradients; since 1.9.2, choose what
@@ -84,7 +86,8 @@ Each button downloads the newest version. Once installed, Coreloom keeps itself 
   a picture or the program's icon, and change or remove it later), which are recognised and monitored like the
   rest; twelve boosts (1.8.4): switches for hardware-accelerated GPU
   scheduling, the Ultimate Performance power plan, Game Mode, windowed-game optimizations, Game Bar background
-  recording, the NVIDIA *Prefer maximum performance* mode, G-SYNC for fullscreen and windowed games, a 10 GB / 100 GB /
+  recording, **Reflex low latency** (1.9.5: the NVIDIA driver's Ultra low latency mode for games without Reflex, and
+  which of your games ship NVIDIA Reflex; it replaced the *Prefer maximum performance* switch), G-SYNC for fullscreen and windowed games, a 10 GB / 100 GB /
   unlimited NVIDIA shader cache, **keeping shader caches** (Windows' automatic maintenance stops deleting the DirectX
   shader cache; the boost shows how much is cached and when a new driver resets it), **CPU cache optimization**
   (1.8.5: on a processor with more than one L3 cache, such as a two-CCD Ryzen, it keeps background apps like browsers,
@@ -109,7 +112,14 @@ Each button downloads the newest version. Once installed, Coreloom keeps itself 
   overclocked or changed.
 - **In-game overlay.** FPS, frame time and 1% lows with a smooth frame-time graph and GPU, CPU and RAM readings on top
   of your games, measured from Windows' graphics events (nothing is injected into games, and Coreloom gives way to the
-  game while it runs); a frame limit in the NVIDIA driver is a dashed line on the graph. Turned on
+  game while it runs); a frame limit in the NVIDIA driver is a dashed line on the graph. Since 1.9.5: **Real FPS**
+  with frame generation (the frames the game renders itself, e.g. *72 real · 2× FG* next to 144 FPS: DLSS Frame
+  Generation through the game's Reflex markers, FSR and XeSS frame generation and AMD Fluid Motion Frames through what
+  they report) and **Input latency** (NVIDIA's PC Latency in Reflex games, else from your keys and mouse to the screen),
+  both measured by Intel's PresentMon, which ships with Coreloom and runs only while one of them is shown. The frame
+  counter asks Windows for the one present event per frame it counts, the graph redraws at most 60 times a second,
+  the overlay never takes turns with a game for the top of the screen, and it steps aside over exclusive-fullscreen
+  games (unless you ask for it there), since a window over such a game can throw it out of fullscreen. Turned on
   from the Graphics page or with a hotkey (End by default); choose what it shows (each line in its own size), where
   (nine places, fine-tuned X/Y, or a place per game), its size (Compact, Standard, Expanded or your own scale, following
   your screen's resolution), and its text, colors, opacity and corners. *Move on screen* (or Shift + the hotkey) lets
@@ -302,7 +312,9 @@ How it works is in [src/Coreloom.Phone/README.md](src/Coreloom.Phone/README.md).
 | Wired devices (USB, displays, Thunderbolt) | Plug and Play device tree (configuration manager) | No |
 | Installed games and their pictures | The launchers' own files (Steam `libraryfolders.vdf`, app manifests and library picture cache; Epic manifests; GOG and Xbox game folders) and Windows' installed-apps list; for games without a picture, Epic's catalog pictures or Steam's public store | No |
 | GPU scheduling, power plan, Game Mode, windowed-game and Game Bar settings | Windows: the graphics kernel (D3DKMT), the registry values Windows Settings uses, `powercfg` | Changing GPU scheduling: **yes** |
-| NVIDIA frame limit (read only), shader cache size, power management mode, G-SYNC, driver version | **NVAPI** driver settings (the store the NVIDIA Control Panel uses) and display info | Changing them: **yes** |
+| NVIDIA frame limit (read only), shader cache size, low latency mode (Reflex boost), G-SYNC, driver version | **NVAPI** driver settings (the store the NVIDIA Control Panel uses) and display info | Changing them: **yes** |
+| Frame rates in the overlay | A real-time Event Tracing for Windows session with DXGI's and Direct3D 9's present events only (since 1.9.5) | **Yes** |
+| Real FPS with frame generation, input latency (1.9.5) | Intel PresentMon 2.6.0 (bundled, MIT), for the game in front while one of them is shown: Windows' graphics, display and input events, NVIDIA's PC Latency markers and the frame types frame generation reports | **Yes** |
 | Keeping the DirectX shader cache | The Disk Cleanup handler's `Autorun` value (`VolumeCaches\D3D Shader Cache`) | Changing it: **yes** |
 | The processor's cache layout, background apps' cores (CPU cache optimization) | `GetLogicalProcessorInformationEx` (each L3 cache and its cores); the process list by name; `SetProcessAffinityMask` on the listed background apps you run, as Task Manager's *Set affinity* | No |
 | A game's graphics memory (VRAM management) | Windows' *GPU Process Memory* performance counters (what Task Manager shows) | No |
@@ -476,8 +488,10 @@ LibreHardwareMonitor's own report. See [docs/TESTING-ON-YOUR-PC.md](docs/TESTING
   V-Cache driver and its preferences (it never changes them or restarts its service) and changes a game's cores only
   for a test you start or a profile you kept, the way Task Manager's *Set affinity* does; turning it off or closing
   Coreloom gives those games Windows' choice back. **Nothing is injected into games**: frame rates
-  come from Windows' graphics events, and games start through their own
-  launchers as you, not as administrator.
+  come from Windows' graphics events (the real FPS and input latency readings from Intel's PresentMon, which reads the
+  same kind of events and runs only while one of them is shown), and games start through their own
+  launchers as you, not as administrator. The overlay's hotkey listens with raw input (since 1.9.5), so no keyboard hook
+  sits in your games' input.
 - **The Devices page changes something only when you click.** Connect, Disconnect, the Bluetooth switch and Eject do
   what Windows' own buttons do; nothing is unpaired or reconfigured.
 - **Drivers and Applications change nothing until you choose.** Drivers installs only the updates you tick (Windows

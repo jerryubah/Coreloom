@@ -503,6 +503,49 @@ internal static class Program
             pageScroller.ScrollToVerticalOffset(0);
         }
 
+        // 1.9.5: Reflex low latency's details (the library's games with Reflex, from sample folders), the website's
+        // second "New in 1.9.5" picture.
+        shell.Gaming.FindReflex = (folder, _) => folder switch
+        {
+            @"D:\Steam\steamapps\common\Cyberpunk 2077" => "DLSS Frame Generation (with Reflex)",
+            @"D:\Epic\AlanWake2" => "DLSS Frame Generation (with Reflex)",
+            @"D:\Steam\steamapps\common\Ratchet & Clank - Rift Apart" => "NVIDIA Reflex",
+            _ => null,
+        };
+        shell.Gaming.ReflexBoost.DetailsCommand!.Execute(null);
+        await shell.Gaming.ScanReflexAsync();
+        for (int i = 0; i < 10; i++)
+        {
+            shell.OnFrame(data.Poll());
+            await Task.Delay(120);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        }
+
+        Save(root, Path.Combine(output, "windows-gaming-reflex.png"));
+        shell.Gaming.Details.CloseCommand.Execute(null);
+
+        // 1.9.5: the overlay's settings on the Graphics page, its preview over a game at 141 FPS with 2× frame
+        // generation, with Real FPS and Input latency on (the website's "New in 1.9.5" picture).
+        data.Settings.Update("Overlay", s => s.Overlay.Items = OverlayCatalog.Normalize([.. s.Overlay.Items, OverlayCatalog.RealFps, OverlayCatalog.InputLatency]));
+        shell.Overlay.FrameRates = new SampleFrameRates();
+        shell.Overlay.FrameInsights = new SampleInsights();
+        shell.Navigate(shell.Gpu);
+        shell.Gpu.OverlaySettings.OpenCommand.Execute(null);
+        for (int i = 0; i < 20; i++)
+        {
+            shell.OnFrame(data.Poll());
+            shell.Overlay.Tick(SampleFrameRates.GameProcess);
+            await Task.Delay(120);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        }
+
+        Save(root, Path.Combine(output, "windows-overlay-settings.png"));
+        shell.Gpu.OverlaySettings.CloseCommand.Execute(null);
+        data.Settings.Update("Overlay", s => s.Overlay.Items = OverlayCatalog.Defaults());
+        shell.Overlay.FrameRates = null;
+        shell.Overlay.FrameInsights = null;
+        shell.Overlay.Tick(null);
+
         // A newer version out: the sidebar's update button, the red dot on Settings and Settings › Updates.
         ThemeService.Instance?.Apply(new AppearanceSettings { Theme = ThemePreference.Dark, ReducedMotion = true });
         releases.None = false;

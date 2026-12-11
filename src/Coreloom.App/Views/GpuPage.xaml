@@ -307,7 +307,26 @@
                   </LinearGradientBrush>
                 </c:SquircleBorder.Background>
                 <Grid>
-                  <TextBlock Text="Preview" FontSize="11" Foreground="#80FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  <!-- In the bottom corner away from the overlay (since 1.9.5: with real FPS and input latency a centred
+                       label ran into it). -->
+                  <TextBlock Text="Preview" FontSize="11" Foreground="#80FFFFFF" Margin="14,0,14,10" VerticalAlignment="Bottom">
+                    <TextBlock.Style>
+                      <Style TargetType="TextBlock">
+                        <Setter Property="HorizontalAlignment" Value="Right" />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding Position}" Value="TopRight">
+                            <Setter Property="HorizontalAlignment" Value="Left" />
+                          </DataTrigger>
+                          <DataTrigger Binding="{Binding Position}" Value="MiddleRight">
+                            <Setter Property="HorizontalAlignment" Value="Left" />
+                          </DataTrigger>
+                          <DataTrigger Binding="{Binding Position}" Value="BottomRight">
+                            <Setter Property="HorizontalAlignment" Value="Left" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </TextBlock.Style>
+                  </TextBlock>
                   <ContentPresenter Content="{Binding Preview}" ContentTemplate="{StaticResource OverlayContent}" Margin="12">
                     <ContentPresenter.Style>
                       <Style TargetType="ContentPresenter">

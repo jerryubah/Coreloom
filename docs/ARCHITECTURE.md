@@ -815,17 +815,23 @@ In the app, `OverlayService` owns the pieces:
   stretched or squeezed while the resized window caught up).
 - `EtwFrameRateSource`: a real-time ETW session ("Coreloom-FrameRate", performance-counter timestamps, one set of
   buffers, 100 ms flush) with the Microsoft-Windows-DXGI (Present start, events 42 and 55) and Microsoft-Windows-D3D9
-  (event 1) providers. A background thread runs `ProcessTrace`; the callback hands each present's process id and
+  (event 1) providers. Since 1.9.5 each provider is enabled for those events only (`PresentEvents`, Core): any- and
+  all-keyword masks of the analytic channel's "Events" keyword (0x8000000000000002), `EVENT_ENABLE_PROPERTY_IGNORE_KEYWORD_0`
+  and an `EVENT_FILTER_TYPE_EVENT_ID` filter (falling back to keywords alone where Windows has no event-id filters). Up
+  to 1.9.4 they were enabled with every keyword, so the runtimes inside the game also wrote their Objects,
+  JournalEntries and logging events, on the game's threads, every frame. A background thread runs `ProcessTrace`; the callback hands each present's process id and
   timestamp to `FrameRateTracker` (Core, unit-tested), which keeps 4096 frames per process and gives FPS over the
   second up to the latest frame, the average frame time and the 1% low over ten seconds. It is shared with the
   Gaming page and runs only while someone holds a lease (`Acquire`/`Release` by owner: the overlay while it is on and
   shows a frame-rate item, the Gaming page while it is open and a library game runs); a stale session of the same
   name is stopped first. Struct layouts are
   checked against the Windows SDK sizes before starting (`EtwNative.LayoutIsValid`).
-- `GlobalHotkey`: a `WH_KEYBOARD_LL` hook on its own thread with a message loop, so a busy UI never delays typing.
-  It never swallows keys (unlike `RegisterHotKey`), ignores auto-repeat, matches modifiers exactly, pauses while the
-  settings card captures a new hotkey, and is only installed once the overlay has been turned on
-  (`OverlaySettings.ActiveHotkey`).
+- `GlobalHotkey`: since 1.9.5 raw input (a message-only `STATIC` window on its own thread, registered for the keyboard
+  with `RIDEV_INPUTSINK`; `WM_INPUT` is read in the thread's message loop and dispatched so Windows frees it), with the
+  `WH_KEYBOARD_LL` hook of 1.4.x–1.9.4 only as a fallback where raw input can't be registered. Raw input gets a copy of
+  each key press after it went to the game, so nothing sits in the keyboard's path. It never swallows keys (unlike
+  `RegisterHotKey`), ignores auto-repeat, matches modifiers exactly, pauses while the settings card captures a new
+  hotkey, and is only installed once the overlay has been turned on (`OverlaySettings.ActiveHotkey`).
 
 The foreground process comes from `GetForegroundWindow`; Coreloom itself shows no frame rate.
 
@@ -852,8 +858,8 @@ position and size it already has, which never waits on the UI thread; an update 
 shows nothing, which is why 1.4.3 and 1.4.4 showed no graph, found by `OverlayVisibilityTests` reading the screen on
 the Windows runner), woken by a `PreciseTimer` (a `CREATE_WAITABLE_TIMER_HIGH_RESOLUTION` waitable timer; where its short waits keep waking
 late on average, as on one CI runner, it holds `timeBeginPeriod(1)` while doing short waits) at
-`FrameGraphModel.RedrawRate` (the display's refresh, or an even fraction ≤ 144 Hz: 120 on 240 Hz) while frames come
-in and 4 times a second otherwise. The settings preview (not `FrameGraph.IsLive`) draws the same pixels into a
+`FrameGraphModel.RedrawRate` (an even fraction of the display's refresh at most 60 times a second since 1.9.5: 60 on
+120 and 240 Hz, 48 on 144 Hz; up to 144 before) while frames come in and 4 times a second otherwise. The settings preview (not `FrameGraph.IsLive`) draws the same pixels into a
 `WriteableBitmap`, with a still sample trace.
 
 **Where it sits and how big it is (1.4.7).** `OverlaySettings` keeps the place as one of nine anchors (`Center` added)
@@ -875,6 +881,31 @@ claims the top again only when a visible topmost window of another program overl
 `GW_HWNDPREV` walk) rather than every 2 s, and while the overlay is up and another program is in front it sets
 Coreloom's priority class to below normal (back to normal when Coreloom is in front or the overlay is off). The ETW
 consumer thread runs below normal.
+
+**Not fighting games (1.9.5).** Up to 1.9.4 the overlay claimed the top at every half-second tick it found itself
+covered, so a game that keeps its window on top (most exclusive-fullscreen games, some borderless ones) and the overlay
+took turns twice a second, which costs frames, flickers and can throw a game out of fullscreen or crash it.
+`TopmostGuard` (Core, unit-tested) allows two claims per covering window within a minute, then the overlay stays under
+that window until another comes to the front (`Reset` on a foreground change). While the program in front is in
+exclusive fullscreen (`SHQueryUserNotificationState` = `QUNS_RUNNING_D3D_FULL_SCREEN`) the overlay is hidden (and
+isn't shown by `Apply` either) unless `OverlaySettings.ShowOverExclusiveFullscreen` is on; it shows again when that
+game isn't in front. `Tick` catches its own failures, and while Coreloom's window is hidden an unhandled UI exception
+no longer opens a message box over whatever is in front: the note waits as a toast for when the window opens.
+
+**Real FPS and input latency (1.9.5).** `OverlayCatalog.RealFps` ("fps-real") and `InputLatency` ("input-latency"),
+on the FPS line, off by default, Windows only (not offered to the phone). They come from Intel PresentMon 2.6.0's
+console program, shipped unchanged as `PresentMon\PresentMon.exe` (MIT, signed by Intel; `third_party/PresentMon`)
+and checked by the build. `PresentMonSource` (App) runs it while an owner holds it (the overlay while one of the two is
+shown), for the program in front once it has been there a second (`Follow`), with `--process_id … --output_stdout
+--no_console_stats --no_track_gpu --track_frame_type --track_pc_latency --session_name Coreloom-PresentMon
+--stop_existing_session --terminate_on_proc_exit`, at below-normal priority, in a job object that ends it with Coreloom;
+stopping it also stops its trace session by name (as does Coreloom's start, for one left behind). `PresentMonCsv`
+(Core) reads its rows by column name ("NA" is missing); `FrameInsightTracker` sums the last second on PresentMon's own
+clock: frames shown (`MsBetweenDisplayChange`), frames the game rendered (`MsBetweenSimulationStart`, which only the
+game's own frames carry when it has NVIDIA's PC Latency markers, i.e. every DLSS Frame Generation game; else the frame
+types XeSS-FG, FSR FG and AFMF report; else every present), the frame-generation factor (shown ÷ rendered ≥ 1.4,
+rounded), PC Latency over two seconds and input-to-photon latency over the inputs of five seconds. Readings older than
+2.5 s are dropped. The overlay shows "72 real · 2× FG" and "36 ms lag" (amber from 60 ms, red from 100 ms).
 
 ## Gaming
 
@@ -913,8 +944,14 @@ management learned; `DownloadArtwork` and the frame limiter's fields are only ke
   `powercfg /list` parsed by GUID (language-independent), `-duplicatescheme e9a42b02-…` once, `/setactive`; the plan
   that was active is remembered and restored when it's switched off. Game Mode: `GameBar\AutoGameModeEnabled`.
   Windowed optimizations: `SwapEffectUpgradeEnable` in `DirectX\UserGpuPreferences\DirectXUserGlobalSettings`, keeping
-  the other entries (Windows 11). Background recording: `GameDVR\HistoricalCaptureEnabled`. NVIDIA power mode:
-  NVAPI. Since 1.4.3 each card has a category pill (Latency, Performance, Frame stability, Smoothness, Visual
+  the other entries (Windows 11). Background recording: `GameDVR\HistoricalCaptureEnabled`. **Reflex low latency**
+  (1.9.5, in place of the NVIDIA *Prefer maximum performance* power mode): the global profile's PRERENDERLIMIT
+  (0x007BA09E) 1, Ultra Low Latency Enabled (0x10835000) 1 and its Control Panel state (0x0005F543) 2, as *Low Latency
+  Mode: Ultra* in the NVIDIA Control Panel; off restores the driver's defaults (or writes 0s). Its Details list the
+  library's games whose folders (4 levels, 25,000 DLLs at most) hold Streamline's `sl.reflex.dll`/`sl.pcl.dll`,
+  `NvLowLatencyVk.dll` or `nvngx_dlssg.dll` (`Reflex.FindIn`). The first status read with an NVIDIA driver puts the
+  power mode's default back once if *Prefer maximum performance* was set (`GamingSettings.MaxGpuPerformanceRetired`).
+  Since 1.4.3 each card has a category pill (Latency, Performance, Frame stability, Smoothness, Visual
   fidelity) and, for the newer ones, a recommendation and what it doesn't do. **G-SYNC**: the global profile's
   `VRRFEATUREINDICATOR` (0x1094F157), `VRRREQUESTSTATE` (0x1094F1F7) and `VRR_MODE` (0x1194F158) set to 1/2/2
   (fullscreen and windowed) in one session, plus Windows 11's `VRROptimizeEnable`; off restores the driver defaults

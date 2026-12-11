@@ -7,6 +7,30 @@ into the GitHub release notes, so keep each version's heading in the form `## [x
 
 ## [Unreleased]
 
+## [1.9.5] - 2026-12-11
+
+A lighter, safer in-game overlay on Windows, a real FPS counter for frame generation, an input latency reading, and Reflex in place of the maximum-performance power mode.
+
+### Highlights
+
+- **An overlay that costs games less (Windows).** Coreloom's frame counter now asks Windows' graphics runtime for exactly the one event it counts per frame. Until now it asked for everything that runtime can report, and the extra reports were written inside the game, on the game's own threads, every frame. The frame-time graph redraws at most 60 times a second instead of up to 144.
+- **No more fighting games for the top of the screen (Windows).** Some games keep putting their own window on top. The overlay used to take the top back every half second, and that tug-of-war could make a game flicker, drop out of fullscreen or crash. Now it takes the top back at most twice, then stays under that game until you switch windows. Over a game in exclusive fullscreen the overlay steps aside and comes back when you leave the game. *Show over exclusive-fullscreen games* in the overlay's settings brings it back there if you want it.
+- **Real FPS with frame generation (Windows).** A new overlay reading, *Real FPS (frame generation)*, shows the frames the game renders itself next to the frames you see, for example *72 real · 2× FG* beside 144 FPS. It works with DLSS Frame Generation (through the game's NVIDIA Reflex markers), and with FSR and XeSS frame generation and AMD Fluid Motion Frames (through what they report).
+- **Input latency (Windows).** A new *Input latency* reading shows NVIDIA's PC Latency in games with Reflex. In other games it measures the time from your key presses and mouse input to the frame that shows them.
+- **Reflex instead of maximum performance (Windows).** *Maximum graphics card performance* is gone from Game Boost. In its place is *Reflex low latency*, which turns on the NVIDIA driver's Ultra low latency mode for games without Reflex of their own. Its *Details* list the games in your library that ship NVIDIA Reflex, so you know where to turn it on.
+
+### In detail
+
+- The two new readings come from Intel's PresentMon (open source, MIT licence, signed by Intel), which ships inside Coreloom. It runs only while one of these readings is on screen, only for the game in front, and with its GPU tracking off. It closes with Coreloom.
+- *Real FPS* counts the frames a game renders itself. Coreloom tells them apart from generated frames by the game's Reflex markers or by what the frame generation reports. A game whose frame generation reports neither shows the same number as FPS.
+- *Input latency* appears once you play: in games without Reflex it needs keyboard or mouse input to measure. It turns amber at 60 ms and red at 100 ms.
+- The hotkey no longer uses a keyboard hook that every key press had to pass through. Windows now sends Coreloom a copy of each key press after the game has it, so nothing is added to the keyboard's path.
+- While Coreloom's window is closed, an error no longer opens a dialog on top of whatever you're doing (often a game). The note waits until you open Coreloom.
+- *Reflex low latency* sets the same three driver settings as *Low Latency Mode: Ultra* in the NVIDIA Control Panel. Turning it off puts the driver's defaults back. Reflex itself is part of each game, and only the game can turn it on. The driver's mode works in DirectX 11 and older games.
+- If *Prefer maximum performance* was on in the NVIDIA driver, Coreloom puts the driver's default power mode back once, so nothing it used to switch is left on without a switch. The NVIDIA Control Panel still offers that mode.
+- Website: *New in 1.9.5* and new pictures of the app; the README has them too.
+- Have 1.9.4 or older? Choose *Check for Updates* (*Settings › Updates* on Windows, the Coreloom menu on a Mac), then *Install update*.
+
 ## [1.9.4] - 2026-11-05
 
 Eight new Game Boost helpers on the Mac, a card glow that fades out instead of stopping at an edge, icons centred in their tiles, and a PC picture with room around it on Windows.
