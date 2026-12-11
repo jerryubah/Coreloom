@@ -1,0 +1,7 @@
+fps_mean=4674.8
+fps_seconds=4421 4677 4661 4691 4670
+presents=27781
+covered_checks=0
+reasserts=0
+not_in_front_checks=0
+pid=3256

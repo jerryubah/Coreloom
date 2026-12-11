@@ -1,0 +1,16 @@
+Processor: Intel64 Family 6 Model 207 Stepping 2, GenuineIntel, 4 logical processors
+CPU File compression: single 24.631 MB/s = 1642 · multi 76.754 MB/s = 5117
+CPU Text processing: single 318.239 MB/s = 1205 · multi 853.412 MB/s = 3233
+CPU Cryptography: single 2456.16 MB/s = 3275 · multi 6177.956 MB/s = 8237
+CPU Navigation: single 375.336 routes/s = 1251 · multi 1099.795 routes/s = 3666
+CPU Ray tracing: single 14.035 Mpixels/s = 1754 · multi 31.98 Mpixels/s = 3998
+CPU Machine learning: single 25.869 GFLOPS = 1421 · multi 60.024 GFLOPS = 3298
+CPU Photo filter: single 261.184 Mpixels/s = 2106 · multi 535.342 Mpixels/s = 4317
+CPU Physics: single 284.875 M pairs/s = 1887 · multi 562.356 M pairs/s = 3724
+CPU single-core 1730 · multi-core 4247 on 4 threads · memory 47.1 GB/s, 121.2 ns
+GPU Lighting on Microsoft Basic Render Driver (WARP): 0.43 fps = 71.7
+GPU Ray marching on Microsoft Basic Render Driver (WARP): 2.318 fps = 662.4
+GPU Compute on Microsoft Basic Render Driver (WARP): 47.272 GFLOPS = 214.9
+GPU Memory bandwidth on Microsoft Basic Render Driver (WARP): 18.314 GB/s = 1744.2
+GPU Physics on Microsoft Basic Render Driver (WARP): 1.233 G pairs/s = 273.9
+GPU overall 344.8 · graphics 217.9 · compute 468.2 in 21.9 s

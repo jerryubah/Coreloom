@@ -1,0 +1,6 @@
+arguments: --process_id 8828 --output_stdout --session_name Coreloom-PresentMon --stop_existing_session
+exit: still running after 8 s, stopped
+stdout bytes: 0 (NUL bytes 0)
+--- stderr
+
+--- stdout (first 24 KB)

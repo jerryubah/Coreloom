@@ -1,0 +1,6 @@
+arguments: --process_id 8828 --output_stdout --no_console_stats --no_track_gpu --track_frame_type --track_pc_latency --session_name Coreloom-PresentMon --stop_existing_session --terminate_on_proc_exit
+exit: still running after 8 s, stopped
+stdout bytes: 0 (NUL bytes 0)
+--- stderr
+
+--- stdout (first 24 KB)
