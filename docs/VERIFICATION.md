@@ -1176,6 +1176,23 @@ changelog.
 | The Mac | Mac verify run 48878682383 (`macverify-195`, on 28704c5): Coreloom 1.9.5 on Apple silicon and Intel, 12 pages, quits cleanly, no errors or warnings in the log; tests 187 + 1 skipped (Apple silicon) and 188 (Intel) | ✅ |
 | Website | Playwright as a Mac, a Windows and a phone-sized visitor: *New in 1.9.5* with the overlay's settings picture, four points and a fifth for each system, the badge, no overflow, every picture loads (the film is copied in when the site is published); every picture on the site and in the README redrawn, and the link preview | ✅ |
 
+### The release
+
+Branch CI 48881016130 on 616551a (Linux; Windows build, tests and publish; macOS arm64 and x64) ✅. Pushed to main:
+Website 48882655491 ✅ (the live site shows *New in 1.9.5* with the overlay's settings), Release 48882655682 ✅:
+**Coreloom 1.9.5**, Latest, tag v1.9.5 → 616551a, ten assets (the Mac's dmg and zip for Apple silicon and Intel, the
+Windows installer and portable zip with PresentMon inside, the three stable names and SHA256SUMS.txt), notes from the
+changelog. Main's CI 48882656808: Linux, Windows and the Intel Mac ✅; the Apple silicon job got no runner within
+15 minutes and was cancelled before its first step (the same job passed on the branch run of the same commit, and the
+release built, signed and opened the Apple silicon app); started again, it passed, so main's CI is ✅ on all four jobs.
+
+### Updating to 1.9.5 on a Mac
+
+| Run | Result |
+|---|---|
+| The published 1.9.4 → the published 1.9.5, run 48884727547 (`macupdatetest-195`, from origin/main) | ✅ on Apple silicon and Intel, first time: found and verified in 23–26 s, replaced after quitting, 1.9.5 started with `--updated` and the *Coreloom was updated to 1.9.5* banner |
+| 0.9.0 (built from 1.9.5's code) → the published 1.9.5, same run | ✅ on Apple silicon and Intel, first time (25–33 s) |
+
 ### Not verified yet
 
 - The frame rate the overlay costs in real games on a real graphics card (1.9.4 cost 7–8 FPS on the owner's PC), and whether the games that crashed with it now run.
@@ -1183,6 +1200,7 @@ changelog.
 - Whether games running under Windows' fullscreen optimizations report exclusive fullscreen (state 3), so the overlay steps aside over them.
 - Raw input alongside anti-cheat software.
 - *Reflex low latency* on a real NVIDIA driver: the Control Panel's *Low Latency Mode* reading *Ultra* and *Off*, and *Prefer maximum performance* put back to the default once.
+- Updating from 1.9.4 to 1.9.5 inside the Windows app (*Settings › Updates*); the release carries the versioned installer and portable zip the Windows updater looks for, as every release since 1.2.0 has.
 - The 1.9.0–1.9.4 items still open.
 
 ## How to re-run the checks that can run anywhere
