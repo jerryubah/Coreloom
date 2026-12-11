@@ -1,0 +1,78 @@
+
+==> Publish for osx-arm64 (1.9.5)
+  Determining projects to restore...
+  Restored /Users/runner/work/Coreloom/Coreloom/src/Coreloom.ViewModels/Coreloom.ViewModels.csproj (in 3.92 sec).
+  Restored /Users/runner/work/Coreloom/Coreloom/src/Coreloom.Core/Coreloom.Core.csproj (in 3.92 sec).
+  Restored /Users/runner/work/Coreloom/Coreloom/src/Coreloom.Hardware.Mac/Coreloom.Hardware.Mac.csproj (in 11 ms).
+  Restored /Users/runner/work/Coreloom/Coreloom/src/Coreloom.Mac/Coreloom.Mac.csproj (in 4.49 sec).
+  Coreloom.Core -> /Users/runner/work/Coreloom/Coreloom/src/Coreloom.Core/bin/Release/net10.0/Coreloom.Core.dll
+  Coreloom.Hardware.Mac -> /Users/runner/work/Coreloom/Coreloom/src/Coreloom.Hardware.Mac/bin/Release/net10.0/Coreloom.Hardware.Mac.dll
+  Coreloom.ViewModels -> /Users/runner/work/Coreloom/Coreloom/src/Coreloom.ViewModels/bin/Release/net10.0/Coreloom.ViewModels.dll
+  Coreloom.Mac -> /Users/runner/work/Coreloom/Coreloom/src/Coreloom.Mac/bin/Release/net10.0/osx-arm64/Coreloom.dll
+  Coreloom.Mac -> /Users/runner/work/Coreloom/Coreloom/artifacts/mac/publish-arm64/
+
+==> Coreloom.app
+/Users/runner/work/Coreloom/Coreloom/artifacts/mac/stage-arm64/Coreloom.app/Contents/Info.plist: OK
+Contents/MacOS:
+total 315920
+drwxr-xr-x  6 runner  staff        192 Dec 11 21:26 .
+drwxr-xr-x  6 runner  staff        192 Dec 11 21:26 ..
+-rwxr-xr-x  1 runner  staff  142193257 Dec 11 21:26 Coreloom
+-rwxr--r--  1 runner  staff    1509776 Dec 11 21:26 libAvaloniaNative.dylib
+-rwxr--r--  1 runner  staff    2922800 Dec 11 21:26 libHarfBuzzSharp.dylib
+-rwxr--r--  1 runner  staff   15116016 Dec 11 21:26 libSkiaSharp.dylib
+Contents/Resources:
+total 1648
+drwxr-xr-x  7 runner  staff     224 Dec 11 21:26 .
+drwxr-xr-x  6 runner  staff     192 Dec 11 21:26 ..
+-rw-r--r--  1 runner  staff  809909 Dec 11 21:26 AppIcon.icns
+-rw-r--r--  1 runner  staff    4380 Dec 11 21:26 LICENSE-Inter.txt
+-rw-r--r--  1 runner  staff    4399 Dec 11 21:26 LICENSE-JetBrainsMono.txt
+-rw-r--r--  1 runner  staff    1067 Dec 11 21:26 LICENSE.txt
+-rw-r--r--  1 runner  staff    8226 Dec 11 21:26 THIRD-PARTY-NOTICES.md
+arm64
+
+==> Sign ad hoc (no Developer ID configured)
+/Users/runner/work/Coreloom/Coreloom/artifacts/mac/stage-arm64/Coreloom.app/Contents/MacOS/libAvaloniaNative.dylib: replacing existing signature
+/Users/runner/work/Coreloom/Coreloom/artifacts/mac/stage-arm64/Coreloom.app/Contents/MacOS/libHarfBuzzSharp.dylib: replacing existing signature
+/Users/runner/work/Coreloom/Coreloom/artifacts/mac/stage-arm64/Coreloom.app/Contents/MacOS/libSkiaSharp.dylib: replacing existing signature
+/Users/runner/work/Coreloom/Coreloom/artifacts/mac/stage-arm64/Coreloom.app/Contents/MacOS/Coreloom: replacing existing signature
+/Users/runner/work/Coreloom/Coreloom/artifacts/mac/stage-arm64/Coreloom.app: replacing existing signature
+--prepared:/Users/runner/work/Coreloom/Coreloom/artifacts/mac/stage-arm64/Coreloom.app/Contents/MacOS/libAvaloniaNative.dylib
+--validated:/Users/runner/work/Coreloom/Coreloom/artifacts/mac/stage-arm64/Coreloom.app/Contents/MacOS/libAvaloniaNative.dylib
+--prepared:/Users/runner/work/Coreloom/Coreloom/artifacts/mac/stage-arm64/Coreloom.app/Contents/MacOS/libHarfBuzzSharp.dylib
+--validated:/Users/runner/work/Coreloom/Coreloom/artifacts/mac/stage-arm64/Coreloom.app/Contents/MacOS/libHarfBuzzSharp.dylib
+--prepared:/Users/runner/work/Coreloom/Coreloom/artifacts/mac/stage-arm64/Coreloom.app/Contents/MacOS/libSkiaSharp.dylib
+--validated:/Users/runner/work/Coreloom/Coreloom/artifacts/mac/stage-arm64/Coreloom.app/Contents/MacOS/libSkiaSharp.dylib
+/Users/runner/work/Coreloom/Coreloom/artifacts/mac/stage-arm64/Coreloom.app: valid on disk
+/Users/runner/work/Coreloom/Coreloom/artifacts/mac/stage-arm64/Coreloom.app: satisfies its Designated Requirement
+    Executable=/Users/runner/work/Coreloom/Coreloom/artifacts/mac/stage-arm64/Coreloom.app/Contents/MacOS/Coreloom
+    Identifier=com.jerryubah.coreloom
+    Format=app bundle with Mach-O thin (arm64)
+    CodeDirectory v=20400 size=1102479 flags=0x2(adhoc) hashes=34446+3 location=embedded
+    Signature=adhoc
+    Info.plist entries=23
+    TeamIdentifier=not set
+    Sealed Resources version=2 rules=13 files=8
+    Internal requirements count=0 size=12
+
+==> Coreloom-1.9.5-macos-arm64.zip
+
+==> Coreloom-1.9.5-macos-arm64.dmg
+2 images written to /Users/runner/work/Coreloom/Coreloom/artifacts/mac/stage-arm64/background.tiff.
+/Users/runner/work/_temp/dmgbuild-env/lib/python3.15/site-packages/dmgbuild/__main__.py:62: FutureWarning: The compression_level setting is no longer supported, and will be ignored.
+  build_dmg(
+Checksumming Whole_Disk…
+                          Whole_Disk: verified   CRC32 $E17D6779
+verified   CRC32 $10CB36BA
+hdiutil: verify: checksum of "/Users/runner/work/Coreloom/Coreloom/artifacts/mac/Coreloom-1.9.5-macos-arm64.dmg" is VALID
+
+==> Done
+total 241440
+drwxr-xr-x  5 runner  staff       160 Dec 11 21:26 .
+drwxr-xr-x  3 runner  staff        96 Dec 11 21:24 ..
+-rw-r--r--@ 1 runner  staff  62130176 Dec 11 21:26 Coreloom-1.9.5-macos-arm64.dmg
+-rw-r--r--  1 runner  staff  60648934 Dec 11 21:26 Coreloom-1.9.5-macos-arm64.zip
+drwxr-xr-x  3 runner  staff        96 Dec 11 21:26 Coreloom-arm64.app
+6142bbf3065158b49ef47c3a912b397c8d02e33a82381f7d894e2c6bbb009995  /Users/runner/work/Coreloom/Coreloom/artifacts/mac/Coreloom-1.9.5-macos-arm64.zip
+74e4efe8d152ff330dcff017d739ca41f021065d7b235ba1f0711369bd158efd  /Users/runner/work/Coreloom/Coreloom/artifacts/mac/Coreloom-1.9.5-macos-arm64.dmg
