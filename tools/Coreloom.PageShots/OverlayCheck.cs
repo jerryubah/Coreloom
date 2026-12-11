@@ -387,7 +387,7 @@ internal static partial class OverlayCheck
         int pid = FindProbe();
         int quns = SHQueryUserNotificationState(out int state) == 0 ? state : -1;
         md.AppendLine($"- The game (process {pid}) in front; Windows' notification state: {quns} (3 would be exclusive fullscreen, when the overlay steps aside).");
-        md.AppendLine($"- After 12 s: overlay FPS line **{Line(shell)}**; PresentMon following process {insights.FollowedProcessId}.");
+        md.AppendLine($"- After 12 s: overlay FPS line **{Line(shell)}**; PresentMon following process {insights.FollowedProcessId}{(insights.WithoutDisplayTracking ? ", without display tracking (no display events here)" : ", with display tracking")}.");
         if (pid > 0 && insights.Get(pid) is { } fg)
         {
             md.AppendLine($"- PresentMon's sums: shown {fg.DisplayedFps:0.0} FPS, rendered {fg.RenderedFps:0.0} FPS ({fg.Source}), frame generation {(fg.FrameGenerationFactor is int f ? f + "×" : "not seen")}, PC latency {Ms(fg.PcLatency)}, input to photon {Ms(fg.InputLatency)}.");

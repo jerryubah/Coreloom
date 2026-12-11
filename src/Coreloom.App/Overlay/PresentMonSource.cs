@@ -29,6 +29,14 @@ internal sealed partial class PresentMonSource : IFrameInsightSource, IDisposabl
     /// <summary>Without new frames for this long the readings are cleared (the game paused, minimized or closed).</summary>
     private static readonly TimeSpan Stale = TimeSpan.FromSeconds(2.5);
 
+    /// <summary>
+    /// PresentMon writes a frame once it knows when it reached the screen, from the graphics kernel's display events. A
+    /// PC that doesn't send those (seen on virtual machines without a graphics card) gets no frames at all; when nothing
+    /// came this long after the start while the game was drawing, PresentMon is started again without display tracking
+    /// (<c>--no_track_display</c>): the frames as the game presents them, without the time each reached the screen.
+    /// </summary>
+    private static readonly TimeSpan NoDisplayEvents = TimeSpan.FromSeconds(4);
+
     private readonly FrameInsightTracker _tracker = new();
     private readonly HashSet<string> _owners = [];
     private readonly object _gate = new();
@@ -39,6 +47,10 @@ internal sealed partial class PresentMonSource : IFrameInsightSource, IDisposabl
     private long _wantedSince;
     private long _lastRow;
     private int _errorLines;
+    private long _started;
+    private bool _anyRow;
+    private bool _trackingDisplay;
+    private bool _noDisplayEvents;
     private IntPtr _job;
     private bool _disposed;
 
@@ -113,11 +125,24 @@ internal sealed partial class PresentMonSource : IFrameInsightSource, IDisposabl
         }
     }
 
+    /// <summary>True once PresentMon got no frames with display tracking on this PC and runs without it.</summary>
+    public bool WithoutDisplayTracking
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _noDisplayEvents;
+            }
+        }
+    }
+
     /// <summary>
     /// The program in front (null for Coreloom itself or nothing): PresentMon follows it once it has stayed in front for
-    /// a moment. Called about twice a second while someone needs the readings.
+    /// a moment. <paramref name="drawing"/> is whether Coreloom's own frame counter sees that program present frames
+    /// (null when it isn't counting). Called about twice a second while someone needs the readings.
     /// </summary>
-    public void Follow(int? processId)
+    public void Follow(int? processId, bool? drawing = null)
     {
         int wanted;
         lock (_gate)
@@ -130,23 +155,32 @@ internal sealed partial class PresentMonSource : IFrameInsightSource, IDisposabl
             if (_process is not null && pid == _processId)
             {
                 _wanted = 0;
-                return;
-            }
+                if (_anyRow || !_trackingDisplay || drawing == false || Stopwatch.GetElapsedTime(_started) < NoDisplayEvents)
+                {
+                    return;
+                }
 
-            if (pid != _wanted)
+                _noDisplayEvents = true; // remembered while Coreloom runs: this PC sends no display events
+                Log.Info(LogCategory, $"PresentMon wrote no frames in {NoDisplayEvents.TotalSeconds:0} s while the game was drawing: this PC sends no display events, so it now runs without display tracking.");
+                wanted = pid;
+            }
+            else
             {
-                _wanted = pid;
-                _wantedSince = Stopwatch.GetTimestamp();
-                return;
-            }
+                if (pid != _wanted)
+                {
+                    _wanted = pid;
+                    _wantedSince = Stopwatch.GetTimestamp();
+                    return;
+                }
 
-            if (Stopwatch.GetElapsedTime(_wantedSince) < SwitchDelay)
-            {
-                return;
-            }
+                if (Stopwatch.GetElapsedTime(_wantedSince) < SwitchDelay)
+                {
+                    return;
+                }
 
-            wanted = pid;
-            _wanted = 0;
+                wanted = pid;
+                _wanted = 0;
+            }
         }
 
         StartProcess(wanted);
@@ -187,7 +221,13 @@ internal sealed partial class PresentMonSource : IFrameInsightSource, IDisposabl
             StandardOutputEncoding = System.Text.Encoding.UTF8,
             WorkingDirectory = Path.GetDirectoryName(exe)!,
         };
-        foreach (string argument in Arguments(processId))
+        bool trackDisplay;
+        lock (_gate)
+        {
+            trackDisplay = !_noDisplayEvents;
+        }
+
+        foreach (string argument in Arguments(processId, trackDisplay))
         {
             info.ArgumentList.Add(argument);
         }
@@ -205,6 +245,9 @@ internal sealed partial class PresentMonSource : IFrameInsightSource, IDisposabl
                 _processId = processId;
                 _lastRow = Stopwatch.GetTimestamp();
                 _errorLines = 0;
+                _started = Stopwatch.GetTimestamp();
+                _anyRow = false;
+                _trackingDisplay = trackDisplay;
                 _process = process;
             }
 
@@ -222,7 +265,7 @@ internal sealed partial class PresentMonSource : IFrameInsightSource, IDisposabl
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
             Problem = null;
-            Log.Info(LogCategory, $"PresentMon started for process {processId}.");
+            Log.Info(LogCategory, $"PresentMon started for process {processId}{(trackDisplay ? "" : " (without display tracking)")}.");
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
         {
@@ -236,17 +279,29 @@ internal sealed partial class PresentMonSource : IFrameInsightSource, IDisposabl
         }
     }
 
-    /// <summary>PresentMon's command line for one program (see third_party/PresentMon/README.md).</summary>
-    public static IReadOnlyList<string> Arguments(int processId) =>
-    [
-        "--process_id", processId.ToString(System.Globalization.CultureInfo.InvariantCulture),
-        "--output_stdout", "--no_console_stats",
-        "--no_track_gpu", // the GPU's busy time per frame isn't shown, and tracking it is the costliest part
-        "--track_frame_type", // frames made by XeSS, FSR and AMD Fluid Motion frame generation
-        "--track_pc_latency", // NVIDIA Reflex games' own frame markers and PC Latency
-        "--session_name", SessionName, "--stop_existing_session",
-        "--terminate_on_proc_exit",
-    ];
+    /// <summary>
+    /// PresentMon's command line for one program (see third_party/PresentMon/README.md); without display tracking on a PC
+    /// that sends no display events (then there is no time on screen, PC Latency or input-to-photon latency).
+    /// </summary>
+    public static IReadOnlyList<string> Arguments(int processId, bool trackDisplay = true)
+    {
+        List<string> arguments =
+        [
+            "--process_id", processId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            "--output_stdout", "--no_console_stats",
+            "--no_track_gpu", // the GPU's busy time per frame isn't shown, and tracking it is the costliest part
+            "--track_frame_type", // frames made by XeSS, FSR and AMD Fluid Motion frame generation
+            "--track_pc_latency", // NVIDIA Reflex games' own frame markers and PC Latency
+            "--session_name", SessionName, "--stop_existing_session",
+            "--terminate_on_proc_exit",
+        ];
+        if (!trackDisplay)
+        {
+            arguments.Add("--no_track_display");
+        }
+
+        return arguments;
+    }
 
     private void StopProcess(string? reason)
     {
@@ -314,6 +369,7 @@ internal sealed partial class PresentMonSource : IFrameInsightSource, IDisposabl
                 {
                     _tracker.Add(frame);
                     _lastRow = Stopwatch.GetTimestamp();
+                    _anyRow = true;
                 }
             }
         }

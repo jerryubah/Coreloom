@@ -64,6 +64,7 @@ internal sealed partial class OverlayService : IDisposable
     private int _lastProgramId;
     private string? _lastProgram;
     private IntPtr _lastForeground;
+    private bool _countingFrames;
     private bool _hiddenForFullscreen;
     private string? _yieldLogged;
     private string? _fullscreenLogged;
@@ -218,9 +219,12 @@ internal sealed partial class OverlayService : IDisposable
         _hotkey.Set(hotkey.Key, hotkey.Modifiers);
 
         bool on = options.Enabled;
-        if (on && _overlay.NeedsFrameRates)
+        // Real FPS and input latency count frames too: whether the game is drawing tells PresentMon's silence apart from a
+        // paused game.
+        if (on && (_overlay.NeedsFrameRates || _overlay.NeedsFrameInsight))
         {
-            if (!_frameRates.Acquire(FrameRateOwner))
+            _countingFrames = _frameRates.Acquire(FrameRateOwner);
+            if (!_countingFrames)
             {
                 Log.Warn(LogCategory, $"Frame rates unavailable: {_frameRates.Problem}");
             }
@@ -228,6 +232,7 @@ internal sealed partial class OverlayService : IDisposable
         else
         {
             _frameRates.Release(FrameRateOwner);
+            _countingFrames = false;
         }
 
         // PresentMon (real FPS, input latency): only while one of those readings is shown.
@@ -318,7 +323,7 @@ internal sealed partial class OverlayService : IDisposable
         }
 
         string? program = processId is int id ? ProgramName(id) : null;
-        _insights.Follow(processId);
+        _insights.Follow(processId, _countingFrames && processId is int drawingId ? _frameRates.Get(drawingId) is { FramesInLastSecond: > 0 } : null);
         _overlay.Tick(processId, program);
         if (processId is not null)
         {

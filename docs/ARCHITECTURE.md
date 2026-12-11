@@ -899,7 +899,11 @@ and checked by the build. `PresentMonSource` (App) runs it while an owner holds 
 shown), for the program in front once it has been there a second (`Follow`), with `--process_id … --output_stdout
 --no_console_stats --no_track_gpu --track_frame_type --track_pc_latency --session_name Coreloom-PresentMon
 --stop_existing_session --terminate_on_proc_exit`, at below-normal priority, in a job object that ends it with Coreloom;
-stopping it also stops its trace session by name (as does Coreloom's start, for one left behind). `PresentMonCsv`
+stopping it also stops its trace session by name (as does Coreloom's start, for one left behind). PresentMon writes a
+row only once it knows when the frame reached the screen; a PC without display events (GitHub's Windows virtual
+machines) gets none, so when no row came 4 s after the start while Coreloom's own frame counter (which runs with these
+readings too) saw the game draw, it is started again with `--no_track_display` for the rest of Coreloom's run: frames as
+presented, no time on screen, PC Latency or input-to-photon latency. `PresentMonCsv`
 (Core) reads its rows by column name ("NA" is missing); `FrameInsightTracker` sums the last second on PresentMon's own
 clock: frames shown (`MsBetweenDisplayChange`), frames the game rendered (`MsBetweenSimulationStart`, which only the
 game's own frames carry when it has NVIDIA's PC Latency markers, i.e. every DLSS Frame Generation game; else the frame

@@ -16,5 +16,10 @@ PresentMon.exe --process_id <game> --output_stdout --no_console_stats --no_track
                --stop_existing_session --terminate_on_proc_exit
 ```
 
+On a PC whose graphics kernel sends no display events (seen on virtual machines without a graphics card) PresentMon
+writes no rows at all in that mode; when none come within 4 s while Coreloom's own frame counter sees the game draw,
+Coreloom starts it again with `--no_track_display` for the rest of its run (the frames as presented, without the time
+on screen, PC Latency or input-to-photon latency).
+
 Coreloom reads its CSV rows (`PresentMonCsv`, `FrameInsightTracker` in Coreloom.Core). It is kept in the repository
 rather than downloaded at build time because PresentMon's older release downloads have been withdrawn before.
