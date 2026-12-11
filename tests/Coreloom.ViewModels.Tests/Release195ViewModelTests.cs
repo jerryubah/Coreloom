@@ -24,6 +24,23 @@ public class Release195ViewModelTests
         public FrameInsight? Get(int processId) => Insights.TryGetValue(processId, out var insight) ? insight : null;
     }
 
+    private sealed class FakeRates : IFrameRateSource
+    {
+        public bool IsAvailable => true;
+
+        public string? Problem => null;
+
+        public Dictionary<int, FrameRateStats> Rates { get; } = [];
+
+        public FrameRateStats? Get(int processId) => Rates.TryGetValue(processId, out var stats) ? stats : null;
+
+        public int RecentFrameTimes(int processId, Span<double> buffer, out double newestAgeMilliseconds)
+        {
+            newestAgeMilliseconds = 0;
+            return 0;
+        }
+    }
+
     private static string Line(OverlayGroupViewModel group) =>
         group.Label + ": " + string.Join(" ", group.Values.Select(v => v.HasUnit ? $"{v.Number} {v.Unit}" : v.Number));
 
@@ -78,6 +95,30 @@ public class Release195ViewModelTests
 
         overlay.Tick(99); // not measured
         Assert.Equal("FPS: — — real — ms lag", Line(overlay.Groups[0]));
+        settings.Dispose();
+    }
+
+    [Fact]
+    public void RealFps_WithoutFrameGeneration_IsFpsItself_AndWithIt_PresentMonsCount()
+    {
+        var (monitor, settings, _) = Fixture.Create();
+        var overlay = Fixture.Context(monitor, settings).Overlay;
+        var rates = new FakeRates();
+        rates.Rates[1234] = new FrameRateStats(54.2, 18.4, 47, 54);
+        var insights = new FakeInsights();
+        insights.Insights[1234] = new FrameInsight(48.4, 47.9, RenderedFrameSource.ReflexMarkers, null, null, 20.1);
+        overlay.FrameRates = rates;
+        overlay.FrameInsights = insights;
+        settings.Update("Overlay", s => s.Overlay.Items = [OverlayCatalog.Fps, OverlayCatalog.RealFps]);
+
+        // The same frames counted twice over slightly different seconds: real FPS shows FPS's number, not 48 beside 54.
+        overlay.Tick(1234);
+        Assert.Equal("FPS: 54 54 real", Line(overlay.Groups[0]));
+
+        // With frame generation PresentMon's count of the game's own frames.
+        insights.Insights[1234] = new FrameInsight(49.4, 24.9, RenderedFrameSource.ReflexMarkers, 2, null, 19.7);
+        overlay.Tick(1234);
+        Assert.Equal("FPS: 54 25 real · 2× FG", Line(overlay.Groups[0]));
         settings.Dispose();
     }
 

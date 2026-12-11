@@ -184,7 +184,8 @@ Work through each area and tick what works.
       Frames), the overlay shows e.g. *72 real · 2× FG* next to about twice that FPS; with frame generation off, real
       equals FPS. In a Reflex game the latency shows at once (NVIDIA's PC Latency; compare with NVIDIA's own overlay);
       in other games it appears after a few key presses or mouse moves. Turn both off: no `PresentMon.exe` is left in
-      Task Manager.
+      Task Manager. *Settings › Logs* should not say PresentMon "now runs without display tracking" (that is meant for
+      virtual machines without display events; on a real PC it would mean no PC Latency).
 - [ ] (1.9.5) **Reflex low latency.** On an NVIDIA PC, Game Boost has *Reflex low latency* where *Maximum graphics card
       performance* was. Turn it on: the NVIDIA Control Panel's *Low Latency Mode* reads *Ultra*; off: *Off* (the
       driver's default). *Details* lists your games that ship Reflex. If *Power management mode* was *Prefer maximum

@@ -1160,6 +1160,31 @@ changelog.
 - The background governor quitting and reopening real apps (apps that ask to save are left to the person).
 - The 1.9.0–1.9.3 items still open.
 
+## 1.9.5: a lighter, safer overlay; real FPS with frame generation and input latency; Reflex in place of maximum performance
+
+### Verified
+
+| What | How | Result |
+|---|---|---|
+| Tests | Core (`Release195Tests`: the present events and their event-id filter's bytes; the graph's redraw rate at most 60 a second; the topmost guard claims twice per window and then stays under it until another window comes to the front; *Show over exclusive-fullscreen games* off by default; the two new readings in the catalog, not on the Mac; PresentMon's CSV read by column name, with seconds or milliseconds and "NA"; no frame generation, DLSS 2× and 4× from Reflex markers, Reflex without frame generation, AMD Fluid Motion Frames from frame types, input-to-photon latency, the tracker's windows) and view models (`Release195ViewModelTests`: the overlay's real FPS and latency readings and their amber and red, the settings card's note, real FPS is FPS's own number without frame generation, the phone leaves them out, Reflex where *Maximum graphics card performance* was, the old power mode put back once, Reflex's Details list, finding Reflex's files, the driver settings) and every earlier test | ✅ in the container (Core 811, view models 249) |
+| What counting frames costs a game | Page shots runs 48874079549, 48876480297 and 48878597812 on GitHub's Windows machines (4 cores, no graphics card): tools/Coreloom.FrameProbe, a Direct3D 11 game on WARP presenting as fast as it can, 6 s × 3 rounds each with no counter, 1.9.4's session and 1.9.5's. Events delivered per second: 23,609 / 34,854 / 18,607 with 1.9.4 (a quarter of them presents), 6,157 / 8,717 / 4,542 with 1.9.5 (all presents). The game's own frame rate: 1.9.4 −9.8 % / +0.1 % / +0.6 %, 1.9.5 −3.9 % / +0.2 % / −3.1 % against no counter, at 4,700–8,900 FPS | ✅ a quarter of the events; the frame-rate change is within these machines' noise |
+| The overlay over a game that keeps itself on top | The real `OverlayService` with the sample shell over the probe (`--topmost`: full screen, puts itself back on top every 100 ms when covered), 40 s: the game put itself back 5 times; the overlay claimed the top 4 times (twice when shown, twice after End turned it off and on) and stayed under the game 71 times; 1.9.4 claimed it at every half-second check | ✅ |
+| The hotkey | Raw input (`Overlay hotkey listening (raw input)`); End pressed with the game in front turned the overlay off, pressed again on | ✅ |
+| Real FPS and input latency | PresentMon 2.6.0 run on the probe with 2× frame-generation markers (PC Latency events on every other present): `25 real · 2× FG` beside 48–54 FPS; with markers on every present (Reflex without frame generation) no factor, and `48 real` beside 54 FPS (PresentMon's count of the same frames over a slightly different second; without frame generation real FPS now shows FPS's own number); input latency 19–20 ms after clicks and key presses. GitHub's machines send no display events, so PresentMon with display tracking wrote nothing (0 bytes in 8 s, also with only `--process_id` and `--output_stdout`) and 405 frames in 8 s with `--no_track_display`; Coreloom now switches to that after 4 s without frames while its own counter sees the game draw, and the check shows it doing so. Turning the readings off left no PresentMon process and no trace session | ✅ (without display tracking) |
+| Exclusive fullscreen | Windows' notification state read as 6 over the windowed probe (3 is exclusive fullscreen, when the overlay steps aside) | ✅ the state is read; stepping aside itself not tried |
+| Pages | Page shots run 48878597812: the overlay's settings with the new readings, the preview label in the corner away from the overlay (it ran into the wider overlay when centred), *Show over exclusive-fullscreen games*; Game Boost with *Reflex low latency* and its Details; the clip check 0 cut off on all 31 shots | ✅ |
+| The Mac | Mac verify run 48878682383 (`macverify-195`, on 28704c5): Coreloom 1.9.5 on Apple silicon and Intel, 12 pages, quits cleanly, no errors or warnings in the log; tests 187 + 1 skipped (Apple silicon) and 188 (Intel) | ✅ |
+| Website | Playwright as a Mac, a Windows and a phone-sized visitor: *New in 1.9.5* with the overlay's settings picture, four points and a fifth for each system, the badge, no overflow, every picture loads (the film is copied in when the site is published); every picture on the site and in the README redrawn, and the link preview | ✅ |
+
+### Not verified yet
+
+- The frame rate the overlay costs in real games on a real graphics card (1.9.4 cost 7–8 FPS on the owner's PC), and whether the games that crashed with it now run.
+- PresentMon with display tracking on a real PC: frames shown, PC Latency from NVIDIA Reflex, input-to-photon latency; DLSS, FSR and XeSS frame generation and AMD Fluid Motion Frames in real games.
+- Whether games running under Windows' fullscreen optimizations report exclusive fullscreen (state 3), so the overlay steps aside over them.
+- Raw input alongside anti-cheat software.
+- *Reflex low latency* on a real NVIDIA driver: the Control Panel's *Low Latency Mode* reading *Ultra* and *Off*, and *Prefer maximum performance* put back to the default once.
+- The 1.9.0–1.9.4 items still open.
+
 ## How to re-run the checks that can run anywhere
 
 ```bash

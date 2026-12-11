@@ -622,7 +622,10 @@ public sealed class OverlayViewModel : ObservableObject
         if (_values.TryGetValue(OverlayCatalog.RealFps, out var real))
         {
             // The frames the game renders itself: "72 real · 2× FG" while frame generation adds frames between them.
-            real.Number = insight is { } i ? Math.Round(i.RenderedFps).ToString("0", CultureInfo.CurrentCulture) : "—";
+            // Without frame generation every frame is the game's own, so it shows FPS's own number rather than PresentMon's
+            // count of the same frames over a slightly different second.
+            double? rendered = insight is { FrameGenerationFactor: null } && stats is { } counted ? counted.Fps : insight?.RenderedFps;
+            real.Number = rendered is double r ? Math.Round(r).ToString("0", CultureInfo.CurrentCulture) : "—";
             real.Unit = insight is { FrameGenerationFactor: int factor } ? $"real · {factor.ToString(CultureInfo.CurrentCulture)}× FG" : "real";
             real.Color = Options.TextColor;
         }
