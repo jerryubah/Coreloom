@@ -381,7 +381,7 @@ public sealed class OverlaySettingsViewModel : ObservableObject
     /// what it's doing for the game in front with <see cref="SetLiveDrawStatus"/>).
     /// </summary>
     public string DrawStatus =>
-        !Options.Enabled ? "Off: turn it on to show it over your games."
+        !Options.Enabled ? "Off. Turn it on to show it over your games."
         : IsMac ? "On: a small window over your games and apps."
         : _liveDrawStatus
           ?? (Options.DrawInsideGames
