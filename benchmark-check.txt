@@ -1,0 +1,16 @@
+Processor: AMD64 Family 25 Model 17 Stepping 1, AuthenticAMD, 4 logical processors
+CPU File compression: single 28.44 MB/s = 1896 · multi 90.245 MB/s = 6016
+CPU Text processing: single 398.291 MB/s = 1509 · multi 1076.427 MB/s = 4077
+CPU Cryptography: single 2976.995 MB/s = 3969 · multi 10041.126 MB/s = 13388
+CPU Navigation: single 533.551 routes/s = 1779 · multi 1561.051 routes/s = 5204
+CPU Ray tracing: single 15.198 Mpixels/s = 1900 · multi 35.512 Mpixels/s = 4439
+CPU Machine learning: single 47.096 GFLOPS = 2588 · multi 83.375 GFLOPS = 4581
+CPU Photo filter: single 314.105 Mpixels/s = 2533 · multi 612.514 Mpixels/s = 4940
+CPU Physics: single 238.393 M pairs/s = 1579 · multi 472.26 M pairs/s = 3128
+CPU single-core 2113 · multi-core 5203 on 4 threads · memory 53.2 GB/s, 138.1 ns
+GPU Lighting on Microsoft Basic Render Driver (WARP): 0.509 fps = 84.9
+GPU Ray marching on Microsoft Basic Render Driver (WARP): 2.821 fps = 805.9
+GPU Compute on Microsoft Basic Render Driver (WARP): 69.821 GFLOPS = 317.4
+GPU Memory bandwidth on Microsoft Basic Render Driver (WARP): 19.287 GB/s = 1836.9
+GPU Physics on Microsoft Basic Render Driver (WARP): 1.33 G pairs/s = 295.6
+GPU overall 411.4 · graphics 261.5 · compute 556.5 in 18.7 s

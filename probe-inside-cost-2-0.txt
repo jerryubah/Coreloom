@@ -1,0 +1,9 @@
+api=11
+fps_mean=4839.6
+test_presents=0
+fps_seconds=5928 5801 5870 5007 3781 3739
+presents=33875
+covered_checks=0
+reasserts=0
+not_in_front_checks=0
+pid=1336

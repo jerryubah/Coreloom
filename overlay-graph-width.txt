@@ -1,0 +1,1 @@
+Frame-time graph 202 px wide (at least 161); the overlay's lines 202 px; graph spans the width: True
