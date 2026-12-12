@@ -1,0 +1,36 @@
+2026-12-12 21:49:17.754 INF [App] Coreloom 1.9.7+70dd9cefa12ece0fc3144c49cbe0c1c4283cfed8 starting (args: ; bundle: /Applications/Coreloom.app; macOS 15.8.3, Arm64, .NET 10.0.16, PID 4327; Apple silicon: True; virtual machine: True).
+2026-12-12 21:49:17.952 INF [App] First launch: Mac defaults applied.
+2026-12-12 21:49:18.531 INF [Notifications] Notifications aren't allowed (System Settings › Notifications › Coreloom).
+2026-12-12 21:49:18.649 INF [Telemetry] Telemetry started (7 providers, interval 1000 ms).
+2026-12-12 21:49:18.659 INF [Sensors] Sensors: no hardware sensors (virtual machine).
+2026-12-12 21:49:19.636 INF [Appearance] Background: Gradient coreloom drawn at 943×634 (frost 236×159) in 54 ms.
+2026-12-12 21:49:19.652 INF [Telemetry] Coreloom process: Running in 1 ms
+2026-12-12 21:49:19.652 INF [Telemetry] Mac sensors: Running in 21 ms — Apple Virtual Machine 1 (VirtualMac2,1); no fans reported; 0 temperature groups; sensors: no hardware sensors (virtual machine)
+2026-12-12 21:49:19.652 INF [Telemetry] macOS processor counters: Running in 9 ms — Apple M1 (Virtual): 3 threads; sensors: no hardware sensors (virtual machine)
+2026-12-12 21:49:19.652 INF [Telemetry] macOS memory: Running in 9 ms — 7 GB physical memory
+2026-12-12 21:49:19.652 INF [Telemetry] macOS storage: Running in 26 ms — 1 disk(s), 1 volume(s)
+2026-12-12 21:49:19.652 INF [Telemetry] macOS network: Running in 39 ms — 2 interface(s), primary en0
+2026-12-12 21:49:19.652 INF [Telemetry] macOS graphics drivers: Running in 4 ms — Apple Paravirtual GPU
+2026-12-12 21:49:21.568 INF [Window] Title bar: glass 10,10 76×614; close 21,22 14×16; minimize 41,22 14×16; zoom 61,22 14×16; first page (48,163) → AvnView; range (784,57) → AvnView; freeze (898,57) → AvnView; glass top (48,14) → AvnView
+2026-12-12 21:49:40.877 INF [Updates] Coreloom 1.9.8 downloaded and verified (Coreloom-1.9.8-macos-arm64.zip).
+2026-12-12 21:49:48.500 INF [App] Coreloom 1.9.7+70dd9cefa12ece0fc3144c49cbe0c1c4283cfed8 starting (args: ; bundle: /Applications/Coreloom.app; macOS 15.8.3, Arm64, .NET 10.0.16, PID 4985; Apple silicon: True; virtual machine: True).
+2026-12-12 21:49:49.191 INF [Updates] Installing the downloaded update to 1.9.8 at startup.
+2026-12-12 21:49:49.256 INF [Updates] Installing Coreloom 1.9.8 from Coreloom-1.9.8-macos-arm64.zip.
+2026-12-12 21:49:50.187 INF [Updates] Replacing /Applications/Coreloom.app once Coreloom has quit.
+2026-12-12 21:49:50.187 INF [App] Quitting so the update can replace Coreloom; the new version opens when it's done.
+2026-12-12 21:49:50.280 INF [App] Quitting.
+2026-12-12 21:49:50.934 INF [App] Coreloom 1.9.8+da573e00a32199cb45baa7ac88753de72b5ce87b starting (args: --updated; bundle: /Applications/Coreloom.app; macOS 15.8.3, Arm64, .NET 10.0.16, PID 5022; Apple silicon: True; virtual machine: True).
+2026-12-12 21:49:51.662 INF [Updates] First start of 1.9.8 after an update.
+2026-12-12 21:49:51.666 INF [Updates] Update to 1.9.8 installed.
+2026-12-12 21:49:51.733 INF [Notifications] Notifications aren't allowed (System Settings › Notifications › Coreloom).
+2026-12-12 21:49:51.819 INF [Telemetry] Telemetry started (7 providers, interval 1000 ms).
+2026-12-12 21:49:51.830 INF [Sensors] Sensors: no hardware sensors (virtual machine).
+2026-12-12 21:49:52.755 INF [Appearance] Background: Gradient coreloom drawn at 943×634 (frost 236×159) in 43 ms.
+2026-12-12 21:49:52.823 INF [Telemetry] Coreloom process: Running in 0 ms
+2026-12-12 21:49:52.823 INF [Telemetry] Mac sensors: Running in 12 ms — Apple Virtual Machine 1 (VirtualMac2,1); no fans reported; 0 temperature groups; sensors: no hardware sensors (virtual machine)
+2026-12-12 21:49:52.823 INF [Telemetry] macOS processor counters: Running in 9 ms — Apple M1 (Virtual): 3 threads; sensors: no hardware sensors (virtual machine)
+2026-12-12 21:49:52.823 INF [Telemetry] macOS memory: Running in 5 ms — 7 GB physical memory
+2026-12-12 21:49:52.823 INF [Telemetry] macOS storage: Running in 26 ms — 1 disk(s), 1 volume(s)
+2026-12-12 21:49:52.823 INF [Telemetry] macOS network: Running in 20 ms — 2 interface(s), primary en0
+2026-12-12 21:49:52.823 INF [Telemetry] macOS graphics drivers: Running in 1 ms — Apple Paravirtual GPU
+2026-12-12 21:49:54.693 INF [Window] Title bar: glass 10,10 76×614; close 21,22 14×16; minimize 41,22 14×16; zoom 61,22 14×16; first page (48,163) → AvnView; range (784,57) → AvnView; freeze (898,57) → AvnView; glass top (48,14) → AvnView

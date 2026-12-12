@@ -1,0 +1,35 @@
+2026-12-12 21:48:25.156 INF [App] Coreloom 0.9.0+da573e00a32199cb45baa7ac88753de72b5ce87b starting (args: ; bundle: /Applications/Coreloom.app; macOS 15.8.3, Arm64, .NET 10.0.16, PID 3407; Apple silicon: True; virtual machine: True).
+2026-12-12 21:48:25.350 INF [App] First launch: Mac defaults applied.
+2026-12-12 21:48:26.173 INF [Telemetry] Telemetry started (7 providers, interval 1000 ms).
+2026-12-12 21:48:26.190 INF [Sensors] Sensors: no hardware sensors (virtual machine).
+2026-12-12 21:48:27.177 INF [Telemetry] Coreloom process: Running in 3 ms
+2026-12-12 21:48:27.177 INF [Telemetry] Mac sensors: Running in 34 ms — Apple Virtual Machine 1 (VirtualMac2,1); no fans reported; 0 temperature groups; sensors: no hardware sensors (virtual machine)
+2026-12-12 21:48:27.177 INF [Telemetry] macOS processor counters: Running in 15 ms — Apple M1 (Virtual): 3 threads; sensors: no hardware sensors (virtual machine)
+2026-12-12 21:48:27.177 INF [Telemetry] macOS memory: Running in 10 ms — 7 GB physical memory
+2026-12-12 21:48:27.177 INF [Telemetry] macOS storage: Running in 54 ms — 1 disk(s), 1 volume(s)
+2026-12-12 21:48:27.177 INF [Telemetry] macOS network: Running in 67 ms — 2 interface(s), primary en0
+2026-12-12 21:48:27.177 INF [Telemetry] macOS graphics drivers: Running in 4 ms — Apple Paravirtual GPU
+2026-12-12 21:48:31.315 INF [Appearance] Background: Gradient coreloom drawn at 943×631 (frost 236×158) in 68 ms.
+2026-12-12 21:48:33.173 INF [Window] Title bar: glass 10,10 76×611; close 21,22 14×16; minimize 41,22 14×16; zoom 61,22 14×16; first page (48,163) → AvnView; range (784,57) → AvnView; freeze (898,57) → AvnView; glass top (48,14) → AvnView
+2026-12-12 21:48:48.684 INF [Updates] Coreloom 1.9.8 downloaded and verified (Coreloom-1.9.8-macos-arm64.zip).
+2026-12-12 21:48:55.955 INF [App] Coreloom 0.9.0+da573e00a32199cb45baa7ac88753de72b5ce87b starting (args: ; bundle: /Applications/Coreloom.app; macOS 15.8.3, Arm64, .NET 10.0.16, PID 3936; Apple silicon: True; virtual machine: True).
+2026-12-12 21:48:56.735 INF [Updates] Installing the downloaded update to 1.9.8 at startup.
+2026-12-12 21:48:56.788 INF [Updates] Installing Coreloom 1.9.8 from Coreloom-1.9.8-macos-arm64.zip.
+2026-12-12 21:48:57.740 INF [Updates] Replacing /Applications/Coreloom.app once Coreloom has quit.
+2026-12-12 21:48:57.740 INF [App] Quitting so the update can replace Coreloom; the new version opens when it's done.
+2026-12-12 21:48:57.830 INF [App] Quitting.
+2026-12-12 21:48:58.538 INF [App] Coreloom 1.9.8+da573e00a32199cb45baa7ac88753de72b5ce87b starting (args: --updated; bundle: /Applications/Coreloom.app; macOS 15.8.3, Arm64, .NET 10.0.16, PID 3959; Apple silicon: True; virtual machine: True).
+2026-12-12 21:48:59.234 INF [Updates] First start of 1.9.8 after an update.
+2026-12-12 21:48:59.238 INF [Updates] Update to 1.9.8 installed.
+2026-12-12 21:48:59.328 INF [Notifications] Notifications aren't allowed (System Settings › Notifications › Coreloom).
+2026-12-12 21:48:59.454 INF [Telemetry] Telemetry started (7 providers, interval 1000 ms).
+2026-12-12 21:48:59.466 INF [Sensors] Sensors: no hardware sensors (virtual machine).
+2026-12-12 21:49:00.477 INF [Telemetry] Coreloom process: Running in 1 ms
+2026-12-12 21:49:00.477 INF [Telemetry] Mac sensors: Running in 16 ms — Apple Virtual Machine 1 (VirtualMac2,1); no fans reported; 0 temperature groups; sensors: no hardware sensors (virtual machine)
+2026-12-12 21:49:00.477 INF [Telemetry] macOS processor counters: Running in 12 ms — Apple M1 (Virtual): 3 threads; sensors: no hardware sensors (virtual machine)
+2026-12-12 21:49:00.477 INF [Telemetry] macOS memory: Running in 11 ms — 7 GB physical memory
+2026-12-12 21:49:00.477 INF [Telemetry] macOS storage: Running in 27 ms — 1 disk(s), 1 volume(s)
+2026-12-12 21:49:00.477 INF [Telemetry] macOS network: Running in 19 ms — 2 interface(s), primary en0
+2026-12-12 21:49:00.477 INF [Telemetry] macOS graphics drivers: Running in 2 ms — Apple Paravirtual GPU
+2026-12-12 21:49:00.481 INF [Appearance] Background: Gradient coreloom drawn at 943×634 (frost 236×159) in 48 ms.
+2026-12-12 21:49:02.412 INF [Window] Title bar: glass 10,10 76×614; close 21,22 14×16; minimize 41,22 14×16; zoom 61,22 14×16; first page (48,163) → AvnView; range (784,57) → AvnView; freeze (898,57) → AvnView; glass top (48,14) → AvnView
