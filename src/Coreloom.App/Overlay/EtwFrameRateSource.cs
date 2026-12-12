@@ -30,6 +30,13 @@ internal sealed unsafe class EtwFrameRateSource : IFrameRateSource, IDisposable
     private const int PropertiesSize = 120 + 1024; // the struct plus room for the session name
 
     private readonly FrameRateTracker _tracker = new(Stopwatch.Frequency);
+
+    // Since 1.9.6: the simulation starts in NVIDIA's Reflex (PC Latency) markers, one per frame the game makes itself,
+    // counted like presents. Listened to only while someone needs real frame rates (WatchReflexMarkers).
+    private readonly FrameRateTracker _rendered = new(Stopwatch.Frequency);
+    private volatile bool _reflexWanted;
+    private bool _reflexEnabled;
+    private long _markers;
     private readonly EventRecordCallback _callback;
     private ulong _session;
     private Guid _sessionGuid;
@@ -58,6 +65,59 @@ internal sealed unsafe class EtwFrameRateSource : IFrameRateSource, IDisposable
     internal long EventsSeen => Interlocked.Read(ref _events);
 
     public FrameRateStats? Get(int processId) => _running ? _tracker.Get(processId, Stopwatch.GetTimestamp()) : null;
+
+    /// <summary>
+    /// The rate of the frames the game makes itself, from its NVIDIA Reflex markers (simulation starts), or null when it
+    /// writes none (no Reflex, or <see cref="WatchReflexMarkers"/> is off).
+    /// </summary>
+    public FrameRateStats? GetRendered(int processId) => _running && _reflexEnabled ? _rendered.Get(processId, Stopwatch.GetTimestamp()) : null;
+
+    /// <summary>Reflex markers seen since the session started (the overlay check and the log).</summary>
+    internal long MarkersSeen => Interlocked.Read(ref _markers);
+
+    /// <summary>
+    /// Listens to NVIDIA's Reflex (PC Latency) markers too, for real frame rates with frame generation (on while the
+    /// overlay shows Real FPS or input latency). A game with Reflex writes a few small events per frame while anyone
+    /// listens, so they're asked for only then.
+    /// </summary>
+    public void WatchReflexMarkers(bool on)
+    {
+        lock (_owners)
+        {
+            _reflexWanted = on;
+            if (_running)
+            {
+                SetReflexProvider(on);
+            }
+        }
+    }
+
+    private void SetReflexProvider(bool on)
+    {
+        if (on == _reflexEnabled)
+        {
+            return;
+        }
+
+        var id = ReflexMarkers.Provider;
+        uint status = on
+            ? EnableTraceEx2(_session, &id, EventControlCodeEnableProvider, TraceLevelVerbose, 0, 0, 0, IntPtr.Zero)
+            : EnableTraceEx2(_session, &id, EventControlCodeDisableProvider, 0, 0, 0, 0, IntPtr.Zero);
+        if (status == ErrorSuccess)
+        {
+            _reflexEnabled = on;
+            if (!on)
+            {
+                _rendered.Clear();
+            }
+
+            Log.Info(LogCategory, on ? "Listening to NVIDIA Reflex markers (real frame rates)." : $"Stopped listening to NVIDIA Reflex markers ({Interlocked.Read(ref _markers)} seen).");
+        }
+        else
+        {
+            Log.Warn(LogCategory, $"{(on ? "Enabling" : "Disabling")} NVIDIA Reflex markers failed: {Describe(status)}.");
+        }
+    }
 
     public int RecentFrameTimes(int processId, Span<double> buffer, out double newestAgeMilliseconds)
     {
@@ -160,7 +220,15 @@ internal sealed unsafe class EtwFrameRateSource : IFrameRateSource, IDisposable
             _running = true;
             Problem = null;
             Interlocked.Exchange(ref _events, 0);
+            Interlocked.Exchange(ref _markers, 0);
             _tracker.Clear();
+            _rendered.Clear();
+            _reflexEnabled = false;
+            if (_reflexWanted)
+            {
+                SetReflexProvider(true);
+            }
+
             // Below normal: it only counts frames, and must never take a moment from the game it counts.
             _thread = new Thread(Pump) { IsBackground = true, Name = "Coreloom frame rates", Priority = ThreadPriority.BelowNormal };
             _thread.Start();
@@ -208,7 +276,9 @@ internal sealed unsafe class EtwFrameRateSource : IFrameRateSource, IDisposable
             }
 
             _tracker.Clear();
-            Log.Info(LogCategory, $"Frame-rate tracing stopped ({Interlocked.Read(ref _events)} frames seen).");
+            _rendered.Clear();
+            _reflexEnabled = false;
+            Log.Info(LogCategory, $"Frame-rate tracing stopped ({Interlocked.Read(ref _events)} frames, {Interlocked.Read(ref _markers)} Reflex markers seen).");
         }
     }
 
@@ -304,13 +374,63 @@ internal sealed unsafe class EtwFrameRateSource : IFrameRateSource, IDisposable
             ref EventHeader header = ref record->EventHeader;
             if (PresentEvents.IsPresent(header.ProviderId, header.EventDescriptor.Id))
             {
-                _tracker.OnPresent((int)header.ProcessId, header.TimeStamp);
+                // The swap chain is the events' first field (a pointer: 4 bytes from 32-bit games).
+                ulong swapChain = 0;
+                if (record->UserData != IntPtr.Zero)
+                {
+                    bool narrow = (header.Flags & EventHeaderFlag32Bit) != 0;
+                    if (narrow && record->UserDataLength >= 4)
+                    {
+                        swapChain = *(uint*)record->UserData;
+                    }
+                    else if (!narrow && record->UserDataLength >= 8)
+                    {
+                        swapChain = *(ulong*)record->UserData;
+                    }
+                }
+
+                _tracker.OnPresent((int)header.ProcessId, header.TimeStamp, swapChain);
                 Interlocked.Increment(ref _events);
+            }
+            else if (header.ProviderId == ReflexMarkers.Provider)
+            {
+                OnReflexMarker(record);
             }
         }
         catch
         {
             // Never let an exception unwind into the event-tracing thread.
+        }
+    }
+
+    /// <summary>A Reflex (PCLStats) event: its simulation starts are the frames the game makes itself.</summary>
+    private void OnReflexMarker(EventRecord* record)
+    {
+        if (record->UserData == IntPtr.Zero || record->UserDataLength < 12)
+        {
+            return; // init, input, flags and shutdown events carry no marker
+        }
+
+        string? name = null;
+        var items = (EventExtendedItem*)record->ExtendedData;
+        for (int i = 0; items != null && i < record->ExtendedDataCount; i++)
+        {
+            if (items[i].ExtType == ExtTypeEventSchemaTl && items[i].DataPtr != 0)
+            {
+                name = ReflexMarkers.EventName(new ReadOnlySpan<byte>((void*)items[i].DataPtr, items[i].DataSize));
+                break;
+            }
+        }
+
+        if (name is not null && !ReflexMarkers.IsMarkerEvent(name))
+        {
+            return;
+        }
+
+        if (ReflexMarkers.Read(new ReadOnlySpan<byte>((void*)record->UserData, record->UserDataLength)) is { Marker: ReflexMarkers.SimulationStart })
+        {
+            _rendered.OnPresent((int)record->EventHeader.ProcessId, record->EventHeader.TimeStamp);
+            Interlocked.Increment(ref _markers);
         }
     }
 

@@ -407,9 +407,10 @@ public sealed class OverlaySettingsViewModel : ObservableObject
         : InsightExplanation;
 
     public const string InsightExplanation =
-        "Real FPS and input latency come from Intel's PresentMon, which Coreloom runs for the game in front only while one of them is shown. "
-        + "Real FPS counts the frames the game renders itself, told apart from generated ones by its NVIDIA Reflex markers or by what its frame generation reports (DLSS, FSR, XeSS, AFMF). "
-        + "Input latency is NVIDIA's PC Latency in Reflex games; in others it's measured from your key presses and mouse input to the screen, so it shows once you play.";
+        "Real FPS counts the frames the game makes itself: FPS counts every frame shown, so with 2× frame generation at 120 FPS it reads 60 real. "
+        + "Coreloom tells the game's own frames apart by its NVIDIA Reflex markers (every DLSS Frame Generation game has them), and by what FSR, XeSS and AMD Fluid Motion Frames report through Intel's PresentMon. "
+        + "Input latency is NVIDIA's PC Latency in Reflex games; in others it's measured from your key presses and mouse input to the screen, so it shows once you play. "
+        + "Both are measured only while one of them is shown.";
 
     /// <summary>Games with a place of their own.</summary>
     public IReadOnlyList<OverlayGamePlacementChip> GamePlacements => Options.GamePlacements

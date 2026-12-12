@@ -250,7 +250,8 @@ public sealed class OverlaySettings
 
         WindowOnlyGames = (WindowOnlyGames ?? [])
             .Where(p => !string.IsNullOrWhiteSpace(p))
-            .Select(p => Path.GetFileName(p.Trim()))
+            .Select(p => p.Trim().Split('\\', '/')[^1])
+            .Where(p => p.Length > 0)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Take(200)
             .ToList();

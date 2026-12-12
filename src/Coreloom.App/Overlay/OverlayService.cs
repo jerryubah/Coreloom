@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -235,7 +236,9 @@ internal sealed partial class OverlayService : IDisposable
             _countingFrames = false;
         }
 
-        // PresentMon (real FPS, input latency): only while one of those readings is shown.
+        // Real FPS and input latency: the game's Reflex markers in Coreloom's own session, and PresentMon (frame types for
+        // FSR, XeSS and AFMF, PC Latency, input to photon), only while one of those readings is shown.
+        _frameRates.WatchReflexMarkers(on && _overlay.NeedsFrameInsight);
         if (on && _overlay.NeedsFrameInsight)
         {
             _insights.Acquire(FrameRateOwner);
@@ -325,6 +328,7 @@ internal sealed partial class OverlayService : IDisposable
         string? program = processId is int id ? ProgramName(id) : null;
         _insights.Follow(processId, _countingFrames && processId is int drawingId ? _frameRates.Get(drawingId) is { FramesInLastSecond: > 0 } : null);
         _overlay.Tick(processId, program);
+        LogRealFrameRate(processId, program);
         if (processId is not null)
         {
             // The program the overlay is over: its own place is used when places are kept per game. With Coreloom itself in
@@ -443,6 +447,36 @@ internal sealed partial class OverlayService : IDisposable
     }
 
     /// <summary>"Cyberpunk2077.exe" for a process (remembered for the last one asked about).</summary>
+    private long _realLoggedAt;
+
+    /// <summary>
+    /// While Real FPS or input latency is shown, every 15 s: what each source sees for the game in front (Coreloom's
+    /// present count, the game's Reflex markers, PresentMon's sums) and what the overlay made of it, so a wrong reading can
+    /// be traced from the log.
+    /// </summary>
+    private void LogRealFrameRate(int? processId, string? program)
+    {
+        if (processId is not int id || !_overlay.NeedsFrameInsight || Stopwatch.GetElapsedTime(_realLoggedAt) < TimeSpan.FromSeconds(15))
+        {
+            return;
+        }
+
+        var shown = _frameRates.Get(id);
+        if (shown is null)
+        {
+            return; // not drawing
+        }
+
+        _realLoggedAt = Stopwatch.GetTimestamp();
+        var reflex = _frameRates.GetRendered(id);
+        var insight = _insights.Get(id);
+        var real = _overlay.LastRealFrameRate;
+        Log.Info(LogCategory, string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"Real FPS in {program ?? "the program in front"}: shown {shown.Value.Fps:0.0} FPS (main swap chain), Reflex markers {(reflex is { } r ? $"{r.Fps:0.0}/s" : "none")}, "
+            + $"PresentMon {(insight is { } i ? $"shown {i.DisplayedFps:0.0}, rendered {i.RenderedFps:0.0} by {i.Source}{(i.FrameGenerationFactor is int f ? $", {f}x" : "")}" : "no sums")}; "
+            + $"overlay: {(real.Fps is double fps ? $"{fps:0}" : "-")} real{(real.Factor is int g ? $" {g}x FG" : "")} from {real.Source}."));
+    }
+
     private string? ProgramName(int processId)
     {
         if (processId == _lastProgramId)

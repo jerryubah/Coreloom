@@ -42,6 +42,9 @@ internal static unsafe partial class EtwNative
         && sizeof(EventTraceProperties) == 120
         && sizeof(EventTraceLogfile) == 448
         && sizeof(EventHeader) == 80
+        && sizeof(EventRecord) == 112
+        && Marshal.OffsetOf<EventRecord>(nameof(EventRecord.UserData)) == 96
+        && sizeof(EventExtendedItem) == 16
         && Marshal.OffsetOf<EventTraceLogfile>(nameof(EventTraceLogfile.EventRecordCallback)) == 424
         && Marshal.OffsetOf<EventHeader>(nameof(EventHeader.ProviderId)) == 24
         && sizeof(EventFilterDescriptor) == 16
@@ -224,12 +227,39 @@ internal static unsafe partial class EtwNative
         public Guid ActivityId;
     }
 
-    /// <summary>The start of an EVENT_RECORD (the header is all the frame counter reads).</summary>
+    /// <summary>An EVENT_RECORD: the header, then where the event's data and its extended items are (since 1.9.6 the
+    /// counter reads the present's swap chain and NVIDIA's latency markers from them).</summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct EventRecord
     {
         public EventHeader EventHeader;
+        public uint BufferContext;
+        public ushort ExtendedDataCount;
+        public ushort UserDataLength;
+        public IntPtr ExtendedData;
+        public IntPtr UserData;
+        public IntPtr UserContext;
     }
+
+    /// <summary>EVENT_HEADER_EXTENDED_DATA_ITEM.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct EventExtendedItem
+    {
+        public ushort Reserved1;
+        public ushort ExtType;
+        public ushort Reserved2;
+        public ushort DataSize;
+        public ulong DataPtr;
+    }
+
+    /// <summary>EVENT_HEADER_EXT_TYPE_EVENT_SCHEMA_TL: a TraceLogging event's own metadata (its name and fields).</summary>
+    public const ushort ExtTypeEventSchemaTl = 11;
+
+    /// <summary>EVENT_HEADER_FLAG_32_BIT_HEADER: the event came from a 32-bit process (pointers are 4 bytes).</summary>
+    public const ushort EventHeaderFlag32Bit = 0x0020;
+
+    public const uint EventControlCodeDisableProvider = 0;
+    public const byte TraceLevelVerbose = 5;
 
     [LibraryImport("advapi32.dll", EntryPoint = "StartTraceW", StringMarshalling = StringMarshalling.Utf16)]
     public static partial uint StartTrace(out ulong sessionHandle, string sessionName, EventTraceProperties* properties);

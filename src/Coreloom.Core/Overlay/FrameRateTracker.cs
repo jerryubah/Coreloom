@@ -39,8 +39,13 @@ public sealed class FrameRateTracker
         }
     }
 
-    /// <summary>Records that a process showed a frame.</summary>
-    public void OnPresent(int processId, long timestamp)
+    /// <summary>
+    /// Records that a process showed a frame on <paramref name="swapChain"/> (the present event's swap chain; 0 when
+    /// unknown). Since 1.9.6 only the process's main swap chain counts: the one that showed the most frames over the last
+    /// second, so a launcher window, a video or a second swap chain in the same process doesn't add its frames to the
+    /// game's.
+    /// </summary>
+    public void OnPresent(int processId, long timestamp, ulong swapChain = 0)
     {
         lock (_gate)
         {
@@ -50,7 +55,10 @@ public sealed class FrameRateTracker
                 _processes[processId] = frames;
             }
 
-            frames.Add(timestamp);
+            if (frames.Follows(swapChain, timestamp, _ticksPerSecond))
+            {
+                frames.Add(timestamp);
+            }
         }
     }
 
@@ -194,7 +202,41 @@ public sealed class FrameRateTracker
     private sealed class Frames
     {
         private readonly long[] _items = new long[Capacity];
+        private readonly Dictionary<ulong, int> _chainCounts = [];
+        private long _windowStart;
+        private ulong _main;
         private int _start;
+
+        /// <summary>
+        /// Whether a frame on <paramref name="swapChain"/> counts: the swap chain with the most frames in the last whole
+        /// second becomes the main one (the first one seen until then); frames of unknown swap chains always count.
+        /// </summary>
+        public bool Follows(ulong swapChain, long timestamp, long ticksPerSecond)
+        {
+            if (swapChain == 0)
+            {
+                return true;
+            }
+
+            if (_windowStart == 0 || timestamp - _windowStart >= ticksPerSecond || timestamp < _windowStart)
+            {
+                if (_chainCounts.Count > 0)
+                {
+                    _main = _chainCounts.MaxBy(c => c.Value).Key;
+                    _chainCounts.Clear();
+                }
+
+                _windowStart = timestamp;
+            }
+
+            _chainCounts[swapChain] = _chainCounts.GetValueOrDefault(swapChain) + 1;
+            if (_main == 0)
+            {
+                _main = swapChain;
+            }
+
+            return swapChain == _main;
+        }
 
         public int Count { get; private set; }
 
