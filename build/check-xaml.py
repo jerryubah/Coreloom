@@ -318,7 +318,8 @@ def main() -> int:
     access = property_access()
     page_models = {"OverviewPage": "OverviewViewModel", "GpuPage": "GpuViewModel", "CpuPage": "CpuViewModel",
                    "MemoryPage": "MemoryViewModel", "StoragePage": "StorageViewModel", "NetworkPage": "NetworkViewModel",
-                   "HistoryPage": "HistoryViewModel", "SettingsPage": "SettingsViewModel", "MainWindow": "ShellViewModel"}
+                   "HistoryPage": "HistoryViewModel", "SettingsPage": "SettingsViewModel", "MainWindow": "ShellViewModel",
+                   "GamingPage": "GamingViewModel", "TuningEditorCard": "TuningViewModel", "OverlaySettingsCard": "OverlaySettingsViewModel"}
 
     def resolve(owner: str | None, dotted: str) -> tuple[str | None, str]:
         """Walk a dotted path through known property types (best effort)."""
@@ -358,6 +359,9 @@ def main() -> int:
                     ctx_match = re.match(r"\{Binding\s+([\w.]+)\}", context)
                     if ctx_match:
                         owner = resolve(owner, ctx_match.group(1) + ".x")[0]
+                        break
+                    if context:
+                        owner = None  # a context the check can't follow (RelativeSource, a converter): judged by name only
                         break
                 cls, prop = resolve(owner, bound)
                 known = access.get(cls or "", {})
