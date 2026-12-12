@@ -966,6 +966,20 @@ count itself now follows only each process's busiest swap chain over a second (t
 present event's user data), so a game's extra swap chains (a launcher overlay, a video) don't inflate it. Every 15 s
 while Real FPS shows, the log has what each source saw.
 
+**One frame per frame, and no Real FPS (1.9.8).** Jerry saw *208* where the game (and ReShade's own counter) showed
+*104*. The counter counted every DXGI present start, and two kinds of present aren't frames: a `DXGI_PRESENT_TEST`
+present (flag 0x1 in the start event's second field, after the swap-chain pointer), which only asks whether the window
+can be shown and which some engines make before every frame; and a present that starts while another one is still
+running on the same thread (a layer such as ReShade or an interop runtime handing the frame on, Direct3D 9 calling into
+DXGI, DXGI's multiplane-overlay path). PresentMon leaves both out. `PresentEvents` now also asks for the stops (DXGI 43
+and 56, Direct3D 9 2), and `PresentCalls` (Core, unit-tested) keeps each thread's present depth: a start counts only at
+depth 0 and when it isn't a test present; a call running over 250 ms lost its stop; if no stop has arrived after 120
+starts, every non-test start counts again. Every 15 s while frames are counted the log says the game's FPS and the
+present calls counted and left out. Real FPS (`fps-real`, the Reflex marker listening, `RealFrameRate`,
+`ReflexMarkers`) is gone at Jerry's request; saved settings drop the id (`OverlayCatalog.RemovedRealFps`) because
+`Normalize` keeps known ids only. The probe's `--present-test` makes a test present before every frame, and the
+overlay check compares the overlay's FPS with the probe's own count.
+
 ## Gaming
 
 `GamingViewModel` (the *Gaming* page, above Graphics) has four parts; everything Windows-specific is behind

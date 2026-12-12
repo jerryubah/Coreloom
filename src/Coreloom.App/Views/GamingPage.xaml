@@ -328,11 +328,13 @@
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
           <Path Style="{StaticResource IconPath}" Width="15" Height="15" Data="{Binding IconKey, Converter={StaticResource IconKeyToGeometry}}" Stroke="{DynamicResource Brush.Accent}" VerticalAlignment="Center" />
-          <StackPanel Grid.Column="1" Margin="10,0,10,0" VerticalAlignment="Center">
-            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource Brush.Text}" TextTrimming="CharacterEllipsis" />
+          <StackPanel Grid.Column="1" Grid.ColumnSpan="2" Margin="10,0,10,0" VerticalAlignment="Center">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Right" Text="{Binding KindText}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="10,0,0,0" />
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource Brush.Text}" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
             <TextBlock Text="{Binding Values}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
           </StackPanel>
-          <TextBlock Grid.Column="2" Text="{Binding KindText}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,10,0" />
           <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
             <Button x:Name="Apply" Style="{StaticResource Button.Secondary}" Padding="12,4" Command="{Binding ApplyCommand}" Content="Apply" />
             <StackPanel x:Name="Applied" Orientation="Horizontal" Visibility="Collapsed" VerticalAlignment="Center" Margin="4,0,6,0">

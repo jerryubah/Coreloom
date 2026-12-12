@@ -174,6 +174,14 @@ Work through each area and tick what works.
       rising into place one after another; the title types itself in; a chart draws its line in from the left when
       its page appears; an export error shows as a light pill rising from the bottom. *Settings › Appearance › Reduce
       motion* turns every one of these off.
+- [ ] (1.9.8) **FPS matches the game.** With the overlay on in Shadow of the Tomb Raider (with ReShade/RenoDX) and in
+      another game or two, the overlay's FPS is the number the game's or ReShade's own counter shows (e.g. 104, not
+      208). *Settings › Logs* (Overlay) has a line every 15 s with the present calls counted and left out; please send it
+      if the numbers differ. *Real FPS* is no longer offered.
+- [ ] (1.9.8) **Gaming page layout.** The *In-game overlay* row sits in the Game Boost banner under the four tiles, and
+      the banner's two halves are the same height. Overclocking & Undervolting: the card beside *Automatic*, the presets
+      as compact rows beside the *Stabilizer*, which shows only its latest activity; *Check activity log* opens the list.
+      The card's voltage reads around 0.9–1.1 V under load, not 0.001 V.
 - [ ] (1.9.7) **Games open and run with the overlay on.** After updating, *Customize › Draw inside games
       (experimental)* is off; start the games that crashed with 1.9.6 with the overlay on: they open and run, and the
       overlay shows as its own window over them.

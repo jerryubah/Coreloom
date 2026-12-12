@@ -626,6 +626,11 @@ internal sealed partial class OverlayService : IDisposable
         _realLoggedAt = Stopwatch.GetTimestamp();
         long calls = _frameRates.StartsSeen, frames = _frameRates.EventsSeen;
         var (tests, nested, stops) = _frameRates.LeftOut;
+        if (calls < _loggedCalls || frames < _loggedFrames || tests < _loggedTests || nested < _loggedNested)
+        {
+            (_loggedCalls, _loggedFrames, _loggedTests, _loggedNested) = (0, 0, 0, 0); // the session started again
+        }
+
         string ending = stops ? "." : "; no present stops seen, so presents inside others can't be told apart.";
         Log.Info(LogCategory, FormattableString.Invariant(
             $"FPS in {program ?? "the program in front"}: {shown.Value.Fps:0.0} ({shown.Value.FrameTimeMilliseconds:0.0} ms), main swap chain. Since the last line, all programs: {frames - _loggedFrames} frames from {calls - _loggedCalls} present calls; {tests - _loggedTests} test presents and {nested - _loggedNested} presents inside other presents left out{ending}"));

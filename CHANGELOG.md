@@ -7,6 +7,24 @@ into the GitHub release notes, so keep each version's heading in the form `## [x
 
 ## [Unreleased]
 
+## [1.9.8] - 2026-12-12
+
+FPS counts each frame once, Real FPS is gone, and the Gaming page is rearranged: the overlay sits in the Game Boost banner, and the tuning section is two rows of two.
+
+### Highlights
+
+- **FPS counts each frame once (Windows).** Some games and add-ons make an extra "test" present before every frame (it only asks Windows whether the window can be shown), and a layer such as ReShade can present inside the game's own present. Coreloom counted both, so FPS could read twice the real number, like *208* where the game showed *104*. It now leaves out test presents and presents made inside another one, the way Intel's PresentMon counts.
+- ***Real FPS* is gone.** The overlay shows one frame rate, *FPS*. If you had *Real FPS* on, it's simply left out. *Input latency* stays.
+- **The overlay in the banner.** The *In-game overlay* row (its hotkey, what it's doing, *Customize* and its switch) is now in the Game Boost banner, under the four tiles, on Windows and on a Mac.
+- **Overclocking & Undervolting in two rows (Windows).** Your card and what's applied now sits beside *Automatic*. Below that, the presets are compact rows, with what each one does in its tooltip, beside the *Stabilizer*. The Stabilizer shows only its latest activity; *Check activity log* opens the full list.
+- **The card's voltage reads right.** The status line showed *0.001 V*, because Coreloom passed the voltage on in volts where it expected millivolts. It now shows e.g. *0.940 V*.
+
+### In detail
+
+- Every 15 seconds while the overlay counts frames, the log (*Settings › Logs*, Overlay) says the game's FPS and how many present calls were counted, left out as test presents, or left out as presents inside another one. If a reading ever looks wrong, that line shows why.
+- If your game crashed several times after you applied a preset, the Stabilizer has stepped it back, and *Check activity log* lists each step. *Reset to stock* undoes any tuning at once.
+- Have 1.9.7 or older? Choose *Check for Updates* (*Settings › Updates* on Windows, the Coreloom menu on a Mac), then *Install update*.
+
 ## [1.9.7] - 2026-12-12
 
 A fix for games crashing with 1.9.6: the in-game overlay is back in its own window, and drawing it inside games is now an experimental switch that's off.

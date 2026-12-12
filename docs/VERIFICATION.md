@@ -1203,6 +1203,29 @@ release built, signed and opened the Apple silicon app); started again, it passe
 - Updating from 1.9.4 to 1.9.5 inside the Windows app (*Settings › Updates*); the release carries the versioned installer and portable zip the Windows updater looks for, as every release since 1.2.0 has.
 - The 1.9.0–1.9.4 items still open.
 
+## 1.9.8: FPS counted once per frame, no Real FPS, the Gaming page rearranged
+
+Jerry's screenshot (2026-12-12): the overlay read *208 FPS · 208 real* in Shadow of the Tomb Raider while ReShade's own
+counter showed *104 fps*.
+
+### Verified
+
+| What | How | Result |
+|---|---|---|
+| Tests | Core (`Release198Tests`: a test present before every frame leaves 104 of 208 starts as frames, a present inside another on the same thread is the same frame, another thread's present is its own, a lost stop doesn't swallow later frames, without stop events every non-test start counts, the test flag is DXGI's only; the catalog without Real FPS and saved settings dropping it) and view models (FPS from Coreloom's count with input latency beside it, the Stabilizer's latest entry and the activity log) | ✅ Core 860, view models 257 |
+| Test presents leave the count | Page shots run 49020720436 on GitHub's Windows machines: the probe made a `DXGI_PRESENT_TEST` present before each of its frames (`--present-test`, 737 of them). Windows wrote a present event for every one: 2,184 present calls, of which 737 were the test presents, left out, and 1,447 counted as frames. The overlay read *52* while the game measured *52.7* FPS. Counting every present, as 1.9.7 did, would have read about 105 | ✅ the doubling reproduced and fixed |
+| Present stops | Same run: the stop events arrive, so presents inside other presents can be told apart (none happened in the probe) | ✅ |
+| The Gaming page | Same run's pictures: the *In-game overlay* row in the Game Boost banner under the four tiles, the dial tile and the right side the same height; Overclocking & Undervolting with the card beside *Automatic*, compact presets beside the *Stabilizer* with its latest activity, the activity log; the overlay's settings without Real FPS; 31 pages checked, no icon button cut off. A preset's values were cut short by its kind label, so the kind moved beside the name (checked again in RUNB) | ✅ pictures reviewed |
+| The Mac | MacShots (headless) of every page, 0 binding errors: the overlay row in the Mac's Game Boost banner | ✅ |
+
+### Not verified yet
+
+- The FPS in Shadow of the Tomb Raider with ReShade/RenoDX on Jerry's PC. The test-present doubling is reproduced and
+  fixed, but whether that game makes test presents, presents inside presents, or both isn't known until he looks; the
+  log's FPS line every 15 s says which were left out. With frame generation on, FPS counts every frame shown,
+  generated ones too, as other overlays do.
+- The card's voltage on a real card (the units fix is from the code: the reading is in volts).
+
 ## 1.9.7: the overlay back in its own window
 
 Jerry reported on 2026-12-12, a few hours after 1.9.6, that with the in-game overlay on, games crashed or didn't open at

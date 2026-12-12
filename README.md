@@ -10,11 +10,13 @@ clean-up, threshold alerts, a tray or menu bar icon and verified in-app updates.
 
 Coreloom **reads** your sensors and changes nothing on its own: your graphics card's clocks, power limit and fans
 change only when you pick a tuning, it never sets a voltage or touches firmware, never installs drivers or services,
-and never sends your data to the internet. New in 1.9.7: the in-game overlay back in its own window, because drawing it inside
-games made some games crash in 1.9.6 (drawing inside is now an experimental switch, off). New in 1.9.6:
-**Overclocking & Undervolting** on the Gaming page (presets for your NVIDIA card, an automatic overclock and
-undervolt, a voltage/frequency curve you drag, a fan curve and a stabilizer that steps back after a crash), a Real FPS
-that counts the frames the game renders, and *Maximum graphics card performance* back in Game Boost (Windows); since 1.9.5, a real FPS counter for frame generation and an input latency reading; since 1.9.4, eight new Game Boost
+and never sends your data to the internet. New in 1.9.8: FPS counts each frame once (test presents and presents made
+inside another present are left out), the in-game overlay in the Game Boost banner, and the tuning section in two rows
+with an activity log. Since 1.9.7: the in-game overlay back in its own window, because drawing it inside games made some
+games crash in 1.9.6 (drawing inside is now an experimental switch, off). Since 1.9.6: **Overclocking & Undervolting**
+on the Gaming page (presets for your NVIDIA card, an automatic overclock and undervolt, a voltage/frequency curve you
+drag, a fan curve and a stabilizer that steps back after a crash), and *Maximum graphics card performance* back in Game
+Boost (Windows); since 1.9.5, an input latency reading; since 1.9.4, eight new Game Boost
 helpers on the Mac (High Power Mode that follows your games, memory, heat, the cores, MetalFX, your displays, Rosetta 2
 and background apps), a card glow that fades out, and icons centred in their tiles; since 1.9.3, a new picture of the
 PC on the Overview and a slider for the grain over the gradients; since 1.9.2, choose what
@@ -132,12 +134,12 @@ Each button downloads the newest version. Once installed, Coreloom keeps itself 
   of your games, measured from Windows' graphics events, in a click-through window. *Draw inside games* (1.9.6,
   experimental and off since 1.9.7 because some games crashed with it) draws it inside 64-bit DirectX 11 and 12 games
   without anti-cheat instead, a minute after they start, as Steam's and MSI Afterburner's overlays do; any game closing
-  unexpectedly with it inside turns it off again. A frame limit in the NVIDIA driver is a dashed line on the graph. Since 1.9.5: **Real FPS**
-  with frame generation (the frames the game renders itself, e.g. *72 real · 2× FG* next to 144 FPS: DLSS Frame
-  Generation through the game's Reflex markers, FSR and XeSS frame generation and AMD Fluid Motion Frames through what
-  they report) and **Input latency** (NVIDIA's PC Latency in Reflex games, else from your keys and mouse to the screen),
-  both measured by Intel's PresentMon, which ships with Coreloom and runs only while one of them is shown. The frame
-  counter asks Windows for the one present event per frame it counts, the graph redraws at most 60 times a second,
+  unexpectedly with it inside turns it off again. A frame limit in the NVIDIA driver is a dashed line on the graph. FPS counts each frame once:
+  since 1.9.8 a "test" present (which only asks whether the window can be shown) and a present made inside another one
+  (a layer such as ReShade handing the frame on) aren't counted again, the way Intel's PresentMon counts. Since 1.9.5:
+  **Input latency** (NVIDIA's PC Latency in Reflex games, else from your keys and mouse to the screen), measured by
+  Intel's PresentMon, which ships with Coreloom and runs only while it's shown (*Real FPS*, 1.9.5–1.9.7, was removed in
+  1.9.8). The frame counter asks Windows only for the present events, the graph redraws at most 60 times a second,
   the overlay never takes turns with a game for the top of the screen, and it steps aside over exclusive-fullscreen
   games (unless you ask for it there), since a window over such a game can throw it out of fullscreen. Turned on
   from the Gaming page (since 1.9.6; the Graphics page before) or with a hotkey (End by default); choose what it shows (each line in its own size), where
@@ -334,9 +336,9 @@ How it works is in [src/Coreloom.Phone/README.md](src/Coreloom.Phone/README.md).
 | GPU scheduling, power plan, Game Mode, windowed-game and Game Bar settings | Windows: the graphics kernel (D3DKMT), the registry values Windows Settings uses, `powercfg` | Changing GPU scheduling: **yes** |
 | NVIDIA frame limit (read only), shader cache size, power management mode (maximum performance), G-SYNC, driver version | **NVAPI** driver settings (the store the NVIDIA Control Panel uses) and display info | Changing them: **yes** |
 | Overclocking & Undervolting (1.9.6): clock offsets, clock cap, power limit, fans | **NVML**: `nvmlDeviceSetClockOffsets` (or `SetGpcClkVfOffset`/`SetMemClkVfOffset`), `SetGpuLockedClocks`, `SetPowerManagementLimit` inside its constraints, `SetFanSpeed_v2`/`SetDefaultFanSpeed_v2`; the voltage/frequency curve read through NVAPI; driver resets and game crashes from the System and Application event logs | **Yes** |
-| Frame rates in the overlay | A real-time Event Tracing for Windows session with DXGI's and Direct3D 9's present events only (since 1.9.5), and the game's NVIDIA Reflex (PC Latency) markers for Real FPS (since 1.9.6) | **Yes** |
+| Frame rates in the overlay | A real-time Event Tracing for Windows session with DXGI's and Direct3D 9's present start and stop events only (since 1.9.5; stops since 1.9.8, to leave out presents made inside another present) | **Yes** |
 | The overlay drawn inside games (1.9.6) | Coreloom's overlay DLL (`native/overlay`, MinHook), loaded with a window hook into eligible 64-bit DirectX 11 and 12 games; it draws the overlay's picture from shared memory into each frame before it's presented | **Yes** |
-| Real FPS with frame generation, input latency (1.9.5) | Intel PresentMon 2.6.0 (bundled, MIT), for the game in front while one of them is shown: Windows' graphics, display and input events, NVIDIA's PC Latency markers and the frame types frame generation reports | **Yes** |
+| Input latency (1.9.5) | Intel PresentMon 2.6.0 (bundled, MIT), for the game in front while it's shown: Windows' graphics, display and input events and NVIDIA's PC Latency markers | **Yes** |
 | Keeping the DirectX shader cache | The Disk Cleanup handler's `Autorun` value (`VolumeCaches\D3D Shader Cache`) | Changing it: **yes** |
 | The processor's cache layout, background apps' cores (CPU cache optimization) | `GetLogicalProcessorInformationEx` (each L3 cache and its cores); the process list by name; `SetProcessAffinityMask` on the listed background apps you run, as Task Manager's *Set affinity* | No |
 | A game's graphics memory (VRAM management) | Windows' *GPU Process Memory* performance counters (what Task Manager shows) | No |
@@ -519,8 +521,7 @@ LibreHardwareMonitor's own report. See [docs/TESTING-ON-YOUR-PC.md](docs/TESTING
   12 games from your library or a game store's folder that ship no anti-cheat (Easy Anti-Cheat, BattlEye, Riot
   Vanguard, FACEIT and others are never touched), a minute after they start, and draws only the overlay's picture into
   the game's frames; a game closing unexpectedly with it inside turns the switch off again. Frame rates come
-  from Windows' graphics events (the real FPS and input latency readings also from Intel's PresentMon, which runs only
-  while one of them is shown), and games start through their own launchers as you, not as administrator. The overlay's hotkey listens with raw input (since 1.9.5), so no keyboard hook
+  from Windows' graphics events (the input latency reading from Intel's PresentMon, which runs only while it's shown), and games start through their own launchers as you, not as administrator. The overlay's hotkey listens with raw input (since 1.9.5), so no keyboard hook
   sits in your games' input.
 - **The Devices page changes something only when you click.** Connect, Disconnect, the Bluetooth switch and Eject do
   what Windows' own buttons do; nothing is unpaired or reconfigured.
