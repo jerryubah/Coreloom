@@ -1216,7 +1216,9 @@ game closes unexpectedly with the overlay inside it.
 | What | How | Result |
 |---|---|---|
 | Tests | Core: settings from 1.9.6 (revision 1, drawing inside on) come out off at revision 2; turned on again at revision 2 it stays on; off by default; the judge with the switch on as before | ✅ Core 864, view models 258 |
-| The window overlay | The 1.9.5 window overlay with 1.9.6's Real FPS and graph, as checked in the 1.9.6 runs | ✅ (no change to it) |
+| The window overlay | The 1.9.5 window overlay with 1.9.6's Real FPS and graph: overlay check run 49010991698 (shots-overlay-197) read *49 · 25 real · 2× FG · 20 ms lag* over the probe; with the switch turned on (the check waits 3 s instead of 60) drawing inside still worked in Direct3D 11 and 12 | ✅ |
+| Released | Release 49014017140 on 70dd9ce (the first, 49010988521 on 557bdc7, stopped on a Mac governor test reading its app list while it was rebuilt, fixed in 70dd9ce): **Coreloom 1.9.7**, Latest, 10 assets; CI 49014016973 ✅; website from 557bdc7 (New in 1.9.7) | ✅ |
+| Mac update test | macupdatetest-197 (run 49015566605, from origin/main 70dd9ce): 0.9.0 and the published 1.9.6 → 1.9.7 on Apple silicon and Intel | ✅ both, first time |
 
 ### Not verified yet
 
