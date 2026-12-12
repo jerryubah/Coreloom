@@ -529,13 +529,23 @@ internal sealed partial class OverlayService : IDisposable
         .OfType<string>();
 
     /// <summary>A game closed unexpectedly with the overlay drawn inside it: it gets the overlay's own window from now on.</summary>
-    private void RememberCrash(string program) => _dispatcher.BeginInvoke(() => _settings.Update("Overlay", s =>
+    /// <summary>
+    /// A game closed unexpectedly with the overlay inside it: that game gets the window from now on, and drawing inside
+    /// games is turned off altogether (1.9.7), so one crash never becomes a second one in another game.
+    /// </summary>
+    private void RememberCrash(string program) => _dispatcher.BeginInvoke(() =>
     {
-        if (!s.Overlay.WindowOnlyGames.Contains(program, StringComparer.OrdinalIgnoreCase))
+        Log.Warn(LogCategory, $"{program} closed unexpectedly with the overlay drawn inside it: drawing inside games is now off (Customize › Draw inside games), and {program} always gets the overlay's own window.");
+        _settings.Update("Overlay", s =>
         {
-            s.Overlay.WindowOnlyGames.Add(program);
-        }
-    }));
+            if (!s.Overlay.WindowOnlyGames.Contains(program, StringComparer.OrdinalIgnoreCase))
+            {
+                s.Overlay.WindowOnlyGames.Add(program);
+            }
+
+            s.Overlay.DrawInsideGames = false;
+        });
+    });
 
     /// <summary>
     /// An exclusive-fullscreen Direct3D program is in front (and the overlay isn't asked to show over one): Windows'

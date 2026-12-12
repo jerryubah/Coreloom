@@ -153,6 +153,14 @@ internal sealed unsafe class InGameDrawer : IDisposable
             return cached.Verdict;
         }
 
+        // Never while a game starts (1.9.7): its launcher, splash and first graphics set-up come and go then, and some
+        // anti-cheat loads late. Judged, and loaded into, only once the process has run for a minute.
+        if (!HasRunLongEnough(pid))
+        {
+            Activate(null);
+            return InGameVerdict.Starting;
+        }
+
         var (path, is64, modules, beside) = Inspect(pid);
         var judged = InGameOverlay.Judge(path, is64, modules, beside, SafeLibraryFolders(), options);
         _verdicts[pid] = (judged, Stopwatch.GetTimestamp());
@@ -172,6 +180,37 @@ internal sealed unsafe class InGameDrawer : IDisposable
         _loading[pid] = Task.Run(() => Load(pid, program, window));
         Activate(null);
         return InGameVerdict.Starting; // the overlay's window stays until the DLL says it draws
+    }
+
+    /// <summary>How long a game runs before the overlay may go inside it (1.9.7; the Windows check shortens it).</summary>
+    public static TimeSpan SettleTime { get; set; } = TimeSpan.FromSeconds(60);
+
+    private readonly Dictionary<int, DateTime> _started = [];
+
+    /// <summary>Whether the process has run for <see cref="SettleTime"/> (false when its start can't be read).</summary>
+    private bool HasRunLongEnough(int pid)
+    {
+        if (!_started.TryGetValue(pid, out var started))
+        {
+            try
+            {
+                using var process = Process.GetProcessById(pid);
+                started = process.StartTime.ToUniversalTime();
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+            {
+                return false;
+            }
+
+            if (_started.Count > 256)
+            {
+                _started.Clear();
+            }
+
+            _started[pid] = started;
+        }
+
+        return DateTime.UtcNow - started >= SettleTime;
     }
 
     /// <summary>The overlay's picture for the active game, where it goes in the game's frame, and whether it shows.</summary>

@@ -7,6 +7,22 @@ into the GitHub release notes, so keep each version's heading in the form `## [x
 
 ## [Unreleased]
 
+## [1.9.7] - 2026-12-12
+
+A fix for games crashing with 1.9.6: the in-game overlay is back in its own window, and drawing it inside games is now an experimental switch that's off.
+
+### Highlights
+
+- **Games no longer crash with the overlay (Windows).** In 1.9.6, Coreloom drew the overlay inside DirectX 11 and 12 games by loading a small part of itself into them, and that made some games crash or not open at all. 1.9.7 turns this off for everyone, so the overlay is its own window on top of your games again and nothing is loaded into any game. Your other overlay settings stay as they were.
+- ***Draw inside games* is experimental and off.** You can still turn it on under *Gaming › In-game overlay › Customize*. It now waits until a game has run for a minute before going in, so a game's launcher, splash screen and start-up are never touched. If any game closes unexpectedly with the overlay inside it, Coreloom turns the switch off again by itself.
+
+### In detail
+
+- The overlay's own window is the 1.9.5 overlay with 1.9.6's fixes: *Real FPS* counts the frames the game renders, and the frame-time graph is as wide as the overlay.
+- With the window, the overlay can cost frames again in some games, because Windows has to combine the window with the game before showing each frame. Turning off the frame-time graph lowers the cost.
+- Two of the Mac's Game Boost tests could fail on a slow machine. They now wait for the change itself.
+- Have 1.9.6 or older? Choose *Check for Updates* (*Settings › Updates* on Windows, the Coreloom menu on a Mac), then *Install update*.
+
 ## [1.9.6] - 2026-12-12
 
 An in-game overlay drawn inside the game so it costs no frames, a Real FPS that counts the frames the game renders, a frame-time graph as wide as the overlay, the overlay's settings on the Gaming page, *Maximum graphics card performance* back, and a new Overclocking & Undervolting section.

@@ -178,11 +178,14 @@ public sealed class OverlaySettings
     public bool ShowOverExclusiveFullscreen { get; set; }
 
     /// <summary>
-    /// Windows (since 1.9.6): draw the overlay inside the game in front (as Steam's or Afterburner's overlays do), so no
-    /// window sits over the game and Windows keeps presenting it directly; on by default. Coreloom draws inside 64-bit
-    /// DirectX 11 and 12 games without anti-cheat; for the rest, and with this off, the overlay is its own window on top.
+    /// Windows (since 1.9.6, experimental and off since 1.9.7): draw the overlay inside the game in front (as Steam's or
+    /// Afterburner's overlays do), so no window sits over the game and Windows keeps presenting it directly. Coreloom
+    /// draws inside 64-bit DirectX 11 and 12 games without anti-cheat, once a game has run for a minute; for the rest,
+    /// and with this off, the overlay is its own window on top. 1.9.6 had it on by default and games crashed with it, so
+    /// 1.9.7 turns it off once for everyone (<see cref="Revision"/> 2) and any game closing unexpectedly with the overlay
+    /// inside it turns it off again.
     /// </summary>
-    public bool DrawInsideGames { get; set; } = true;
+    public bool DrawInsideGames { get; set; }
 
     /// <summary>
     /// Programs (file names, e.g. "game.exe") the overlay is never drawn inside, whatever <see cref="DrawInsideGames"/>
@@ -221,10 +224,13 @@ public sealed class OverlaySettings
     public double GroupFactor(OverlayGroup group) =>
         GroupSizes.TryGetValue(group.ToString(), out var size) && size != OverlaySize.Custom ? OverlayPlacements.PresetFactor(size) : 1;
 
-    /// <summary>Which new readings have been offered to existing setups (1: the frame-time graph, 1.4.1).</summary>
+    /// <summary>
+    /// One-time changes made to existing setups: 1, the frame-time graph offered (1.4.1); 2, drawing inside games turned
+    /// off (1.9.7: on by default in 1.9.6, where games crashed with it).
+    /// </summary>
     public int Revision { get; set; }
 
-    public const int CurrentRevision = 1;
+    public const int CurrentRevision = 2;
 
     /// <summary>Repairs out-of-range or missing values.</summary>
     public OverlaySettings Normalize()
@@ -244,9 +250,15 @@ public sealed class OverlaySettings
             {
                 Items = OverlayCatalog.Normalize([.. Items, OverlayCatalog.FrameGraph]);
             }
-
-            Revision = CurrentRevision;
         }
+
+        if (Revision < 2)
+        {
+            // 1.9.7: drawing inside games was on by default in 1.9.6 and made games crash; off for everyone, once.
+            DrawInsideGames = false;
+        }
+
+        Revision = CurrentRevision;
 
         WindowOnlyGames = (WindowOnlyGames ?? [])
             .Where(p => !string.IsNullOrWhiteSpace(p))

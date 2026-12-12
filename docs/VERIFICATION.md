@@ -1203,6 +1203,32 @@ release built, signed and opened the Apple silicon app); started again, it passe
 - Updating from 1.9.4 to 1.9.5 inside the Windows app (*Settings › Updates*); the release carries the versioned installer and portable zip the Windows updater looks for, as every release since 1.2.0 has.
 - The 1.9.0–1.9.4 items still open.
 
+## 1.9.7: the overlay back in its own window
+
+Jerry reported on 2026-12-12, a few hours after 1.9.6, that with the in-game overlay on, games crashed or didn't open at
+all. 1.9.6 loaded the overlay DLL into a DirectX 11/12 game as soon as its window was in front with the graphics
+modules loaded, which also catches launchers and splash windows in a game's folder and games whose anti-cheat loads
+late. Without his log, which part crashed isn't known. 1.9.7 turns *Draw inside games* off for everyone once
+(`OverlaySettings.Revision` 2), makes it off by default and labelled experimental, waits until a game process has run
+for 60 s before judging or loading anything (`InGameDrawer.SettleTime`), and turns the switch off altogether when any
+game closes unexpectedly with the overlay inside it.
+
+| What | How | Result |
+|---|---|---|
+| Tests | Core: settings from 1.9.6 (revision 1, drawing inside on) come out off at revision 2; turned on again at revision 2 it stays on; off by default; the judge with the switch on as before | ✅ Core 864, view models 258 |
+| The window overlay | The 1.9.5 window overlay with 1.9.6's Real FPS and graph, as checked in the 1.9.6 runs | ✅ (no change to it) |
+
+### Not verified yet
+
+- That the crashes Jerry saw are gone on his PC with 1.9.7 (expected, since nothing is loaded into games), and which
+  part of the in-game drawing caused them (his log's *Overlay* lines would say).
+
+### Mac update test for 1.9.6
+
+macupdatetest-196 (run 49006267886, from origin/main 78d55c7): 0.9.0 built from 78d55c7 and the published 1.9.5 →
+1.9.6 ✅ on Intel first time (started with --updated); Apple silicon ❌ first (GitHub's "rate limit reached" on the
+shared runner, four times) ✅ on the re-run.
+
 ## 1.9.6: the overlay drawn inside games, Real FPS from the game's markers, Overclocking & Undervolting
 
 ### Verified

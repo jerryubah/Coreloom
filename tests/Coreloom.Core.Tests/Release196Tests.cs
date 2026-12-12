@@ -130,10 +130,20 @@ public class Release196Tests
     // ---- Drawing inside games -------------------------------------------------------------------------------
 
     [Fact]
-    public void DrawingInsideGames_IsOnByDefault_AndTheOwnWindowListIsTidied()
+    public void Version197_TurnsDrawingInsideOff_OnceForEveryone()
+    {
+        var from196 = new OverlaySettings { DrawInsideGames = true, Revision = 1 }.Normalize();
+        Assert.False(from196.DrawInsideGames);
+        Assert.Equal(2, from196.Revision);
+        var chosenSince = new OverlaySettings { DrawInsideGames = true, Revision = 2 }.Normalize();
+        Assert.True(chosenSince.DrawInsideGames); // turned on again by hand in 1.9.7: stays on
+    }
+
+    [Fact]
+    public void DrawingInsideGames_IsOffByDefault_AndTheOwnWindowListIsTidied()
     {
         var settings = new OverlaySettings();
-        Assert.True(settings.DrawInsideGames);
+        Assert.False(settings.DrawInsideGames);
         settings.WindowOnlyGames = [@"C:\Games\Valorant\VALORANT-Win64-Shipping.exe", "valorant-win64-shipping.EXE", " ", "game.exe"];
         settings.Normalize();
         Assert.Equal(["VALORANT-Win64-Shipping.exe", "game.exe"], settings.WindowOnlyGames);
@@ -143,7 +153,7 @@ public class Release196Tests
 
     private static InGameVerdict Judge(string path, string[] modules, string[]? beside = null, bool is64 = true, string[]? library = null,
         OverlaySettings? settings = null) =>
-        InGameOverlay.Judge(path, is64, modules, beside ?? ["Game.exe", "Data"], library ?? [], settings ?? new OverlaySettings());
+        InGameOverlay.Judge(path, is64, modules, beside ?? ["Game.exe", "Data"], library ?? [], settings ?? new OverlaySettings { DrawInsideGames = true });
 
     [Fact]
     public void ASteamDirectXGame_IsDrawnInside()
@@ -185,7 +195,7 @@ public class Release196Tests
         Assert.Equal(InGameVerdict.NotDirectX, Judge(Game, ["d3d9.dll"]));
         Assert.Equal(InGameVerdict.NotDirectX, Judge(Game, ["dxgi.dll"]));
 
-        var settings = new OverlaySettings { WindowOnlyGames = ["OLD.EXE"] };
+        var settings = new OverlaySettings { DrawInsideGames = true, WindowOnlyGames = ["OLD.EXE"] };
         Assert.Equal(InGameVerdict.WindowOnly, Judge(Game, Dx11, settings: settings));
         Assert.Equal(InGameVerdict.TurnedOff, Judge(Game, Dx11, settings: new OverlaySettings { DrawInsideGames = false }));
     }

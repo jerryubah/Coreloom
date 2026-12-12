@@ -407,10 +407,10 @@
                       ToolTip="Off (recommended): over a game in exclusive fullscreen the overlay steps aside and comes back when you leave it; borderless and windowed games always show it. Some games drop out of fullscreen, flicker or crash when a window covers them.">
               <TextBlock Text="Show over exclusive-fullscreen games" FontSize="12.5" Foreground="{DynamicResource Brush.Text}" />
             </CheckBox>
-            <!-- Drawn inside games (1.9.6): no window over the game, so Windows keeps presenting it directly and it costs no frames -->
+            <!-- Drawn inside games (1.9.6; experimental and off by default since 1.9.7, after games crashed with it) -->
             <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding DrawInsideGames}" Margin="0,10,0,0" HorizontalAlignment="Left"
-                      ToolTip="On (recommended): Coreloom draws the overlay inside 64-bit DirectX 11 and 12 games, as Steam's and Afterburner's overlays do, so it costs no frames. Games with anti-cheat, and Vulkan, OpenGL or 32-bit games, get the overlay's own window instead.">
-              <TextBlock Text="Draw inside games (no frame cost)" FontSize="12.5" Foreground="{DynamicResource Brush.Text}" />
+                      ToolTip="Off (recommended): the overlay is its own window on top of games. On: Coreloom loads its overlay into 64-bit DirectX 11 and 12 games without anti-cheat, a minute after they start, and draws it in their frames. This is experimental: some games crash with it. If one does, Coreloom turns this off again.">
+              <TextBlock Text="Draw inside games (experimental)" FontSize="12.5" Foreground="{DynamicResource Brush.Text}" />
             </CheckBox>
             <StackPanel Margin="0,8,0,0" Visibility="{Binding HasWindowOnlyGames, Converter={StaticResource BoolToVisibility}}">
               <TextBlock Style="{StaticResource Text.Caption}" Text="Always its own window in:" Margin="0,0,0,6" />

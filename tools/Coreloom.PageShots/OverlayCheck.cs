@@ -378,6 +378,7 @@ internal static partial class OverlayCheck
     /// </summary>
     private static async Task InsideAsync(string probe, string output, StringBuilder md)
     {
+        Coreloom.App.Overlay.InGameDrawer.SettleTime = TimeSpan.FromSeconds(3); // 60 s in the app; the probe runs only ~10 s
         md.AppendLine("## Drawn inside the game (1.9.6)");
         md.AppendLine();
         string dll = Path.Combine(AppContext.BaseDirectory, "CoreloomOverlay64.dll");
@@ -393,6 +394,7 @@ internal static partial class OverlayCheck
             s.Overlay.Enabled = true;
             s.Overlay.HasBeenEnabled = true;
             s.Overlay.Hotkey = OverlayHotkey.Default;
+            s.Overlay.Revision = OverlaySettings.CurrentRevision; // (an older revision turns drawing inside off, 1.9.7)
             s.Overlay.DrawInsideGames = true;
             s.Overlay.Position = OverlayPosition.TopLeft;
             s.Overlay.Items = OverlayCatalog.Normalize([OverlayCatalog.Fps, OverlayCatalog.RealFps, OverlayCatalog.FrameGraph, OverlayCatalog.GpuLoad, OverlayCatalog.GpuTemperature]);

@@ -174,7 +174,10 @@ Work through each area and tick what works.
       rising into place one after another; the title types itself in; a chart draws its line in from the left when
       its page appears; an export error shows as a light pill rising from the bottom. *Settings › Appearance › Reduce
       motion* turns every one of these off.
-- [ ] (1.9.6) **The overlay drawn inside games.** With the overlay on, start a DirectX 11 or 12 game from your library
+- [ ] (1.9.7) **Games open and run with the overlay on.** After updating, *Customize › Draw inside games
+      (experimental)* is off; start the games that crashed with 1.9.6 with the overlay on: they open and run, and the
+      overlay shows as its own window over them.
+- [ ] (1.9.6, now only with *Draw inside games* turned on) **The overlay drawn inside games.** With the overlay on, start a DirectX 11 or 12 game from your library
       (borderless or exclusive fullscreen). Within a few seconds the card under *In-game overlay* on the Gaming page reads
       *Drawing inside …: no window over it*, and the overlay shows in the game's own picture (also in exclusive
       fullscreen). Compare the frame rate with the overlay off: there should be no difference you can measure. A game

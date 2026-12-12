@@ -10,11 +10,11 @@ clean-up, threshold alerts, a tray or menu bar icon and verified in-app updates.
 
 Coreloom **reads** your sensors and changes nothing on its own: your graphics card's clocks, power limit and fans
 change only when you pick a tuning, it never sets a voltage or touches firmware, never installs drivers or services,
-and never sends your data to the internet. New in 1.9.6: **Overclocking & Undervolting** on the Gaming page (presets
-for your NVIDIA card, an automatic overclock and undervolt, a voltage/frequency curve you drag, a fan curve and a
-stabilizer that steps back after a crash), an in-game overlay drawn inside DirectX 11 and 12 games so it costs no
-frames, a Real FPS that counts the frames the game renders, and *Maximum graphics card performance* back in Game Boost
-(Windows); since 1.9.5, a real FPS counter for frame generation and an input latency reading; since 1.9.4, eight new Game Boost
+and never sends your data to the internet. New in 1.9.7: the in-game overlay back in its own window, because drawing it inside
+games made some games crash in 1.9.6 (drawing inside is now an experimental switch, off). New in 1.9.6:
+**Overclocking & Undervolting** on the Gaming page (presets for your NVIDIA card, an automatic overclock and
+undervolt, a voltage/frequency curve you drag, a fan curve and a stabilizer that steps back after a crash), a Real FPS
+that counts the frames the game renders, and *Maximum graphics card performance* back in Game Boost (Windows); since 1.9.5, a real FPS counter for frame generation and an input latency reading; since 1.9.4, eight new Game Boost
 helpers on the Mac (High Power Mode that follows your games, memory, heat, the cores, MetalFX, your displays, Rosetta 2
 and background apps), a card glow that fades out, and icons centred in their tiles; since 1.9.3, a new picture of the
 PC on the Overview and a slider for the grain over the gradients; since 1.9.2, choose what
@@ -129,10 +129,10 @@ Each button downloads the newest version. Once installed, Coreloom keeps itself 
   own scale (GPU scores land in the hundreds of thousands on high-end cards, like Geekbench's GPU scores); nothing is
   overclocked or changed.
 - **In-game overlay.** FPS, frame time and 1% lows with a smooth frame-time graph and GPU, CPU and RAM readings on top
-  of your games, measured from Windows' graphics events, and since 1.9.6 **drawn inside 64-bit DirectX 11 and 12
-  games** (as Steam's and MSI Afterburner's overlays are), so no window sits over the game and it costs no frames;
-  games with anti-cheat, 32-bit games and anything that isn't a game get the overlay's own window, as does a game that
-  ever crashes with the overlay inside it. A frame limit in the NVIDIA driver is a dashed line on the graph. Since 1.9.5: **Real FPS**
+  of your games, measured from Windows' graphics events, in a click-through window. *Draw inside games* (1.9.6,
+  experimental and off since 1.9.7 because some games crashed with it) draws it inside 64-bit DirectX 11 and 12 games
+  without anti-cheat instead, a minute after they start, as Steam's and MSI Afterburner's overlays do; any game closing
+  unexpectedly with it inside turns it off again. A frame limit in the NVIDIA driver is a dashed line on the graph. Since 1.9.5: **Real FPS**
   with frame generation (the frames the game renders itself, e.g. *72 real · 2× FG* next to 144 FPS: DLSS Frame
   Generation through the game's Reflex markers, FSR and XeSS frame generation and AMD Fluid Motion Frames through what
   they report) and **Input latency** (NVIDIA's PC Latency in Reflex games, else from your keys and mouse to the screen),
@@ -514,11 +514,11 @@ LibreHardwareMonitor's own report. See [docs/TESTING-ON-YOUR-PC.md](docs/TESTING
   Intelligent CPU core scheduling, once on, only reads AMD's 3D
   V-Cache driver and its preferences (it never changes them or restarts its service) and changes a game's cores only
   for a test you start or a profile you kept, the way Task Manager's *Set affinity* does; turning it off or closing
-  Coreloom gives those games Windows' choice back. **The one thing added to a game is the overlay, and only where it
-  is safe** (since 1.9.6): Coreloom's small overlay DLL is loaded only into 64-bit DirectX 11 and 12 games from your
-  library or a game store's folder that ship no anti-cheat (Easy Anti-Cheat, BattlEye, Riot Vanguard, FACEIT and
-  others are never touched), draws only the overlay's picture into the game's frames, and turns itself off for good in
-  a game at the first fault; *Draw inside games* in the overlay's settings turns it off everywhere. Frame rates come
+  Coreloom gives those games Windows' choice back. **Nothing is added to a game** unless you turn on the experimental
+  *Draw inside games* (off since 1.9.7): then Coreloom's small overlay DLL is loaded only into 64-bit DirectX 11 and
+  12 games from your library or a game store's folder that ship no anti-cheat (Easy Anti-Cheat, BattlEye, Riot
+  Vanguard, FACEIT and others are never touched), a minute after they start, and draws only the overlay's picture into
+  the game's frames; a game closing unexpectedly with it inside turns the switch off again. Frame rates come
   from Windows' graphics events (the real FPS and input latency readings also from Intel's PresentMon, which runs only
   while one of them is shown), and games start through their own launchers as you, not as administrator. The overlay's hotkey listens with raw input (since 1.9.5), so no keyboard hook
   sits in your games' input.

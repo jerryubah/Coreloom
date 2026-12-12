@@ -385,8 +385,8 @@ public sealed class OverlaySettingsViewModel : ObservableObject
         : IsMac ? "On: a small window over your games and apps."
         : _liveDrawStatus
           ?? (Options.DrawInsideGames
-              ? "On: drawn inside DirectX 11 and 12 games; games with anti-cheat get its own window."
-              : "On: its own window on top of games (drawing inside games is off in its settings).");
+              ? "On: drawn inside DirectX 11 and 12 games a minute after they start (experimental); games with anti-cheat get its own window."
+              : "On: its own window on top of games.");
 
     /// <summary>What the overlay is doing for the game in front, or null when no game is in front (the overlay service calls it).</summary>
     public void SetLiveDrawStatus(string? status)

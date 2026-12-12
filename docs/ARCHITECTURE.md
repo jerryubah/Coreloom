@@ -915,7 +915,11 @@ types XeSS-FG, FSR FG and AFMF report; else every present), the frame-generation
 rounded), PC Latency over two seconds and input-to-photon latency over the inputs of five seconds. Readings older than
 2.5 s are dropped. The overlay shows "72 real · 2× FG" and "36 ms lag" (amber from 60 ms, red from 100 ms).
 
-**Drawn inside the game (1.9.6).** A window over a game makes DWM compose the game instead of showing its frames
+**Drawn inside the game (1.9.6; experimental and off since 1.9.7).** Games crashed or didn't open with it in 1.9.6
+(reported the same day), so 1.9.7 turns `OverlaySettings.DrawInsideGames` off by default and once for everyone
+(revision 2), `InGameDrawer` judges and loads only after the game process has run `SettleTime` (60 s), and a game that
+closes unexpectedly with the overlay inside turns the switch off altogether (`OverlayService.RememberCrash`). The rest of
+this section describes the mechanism as it is when the switch is on. A window over a game makes DWM compose the game instead of showing its frames
 directly (independent flip), which was the 7–9 FPS users saw. Since 1.9.6 the overlay is drawn into the game's own
 frames by Coreloom's overlay DLL, `native/overlay/overlay.cpp` (C++17, MinHook vendored under
 `native/overlay/minhook`, built by `build/overlay/build-overlay.ps1` with MSVC `/MT` into
