@@ -20,7 +20,7 @@ A fix for games crashing with 1.9.6: the in-game overlay is back in its own wind
 
 - The overlay's own window is the 1.9.5 overlay with 1.9.6's fixes: *Real FPS* counts the frames the game renders, and the frame-time graph is as wide as the overlay.
 - With the window, the overlay can cost frames again in some games, because Windows has to combine the window with the game before showing each frame. Turning off the frame-time graph lowers the cost.
-- Two of the Mac's Game Boost tests could fail on a slow machine. They now wait for the change itself.
+- Mac: the *Background application governor* could read its list of apps while the list was being rebuilt, which could make the Gaming page fail. It now reads a finished copy. Two of the Mac's Game Boost tests could fail on a slow machine; they now wait for the change itself.
 - Have 1.9.6 or older? Choose *Check for Updates* (*Settings › Updates* on Windows, the Coreloom menu on a Mac), then *Install update*.
 
 ## [1.9.6] - 2026-12-12

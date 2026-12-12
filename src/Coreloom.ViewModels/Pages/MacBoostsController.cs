@@ -805,16 +805,22 @@ public sealed class BackgroundAppsViewModel : ObservableObject
     {
         _owner = owner;
         CloseCommand = new RelayCommand(() => IsOpen = false);
-        QuitSelectedCommand = new AsyncRelayCommand(QuitSelectedAsync, () => !IsBusy && Rows.Any(r => r.IsSelected && r.IsRunning));
+        QuitSelectedCommand = new AsyncRelayCommand(QuitSelectedAsync, () => !IsBusy && _snapshot.Any(r => r.IsSelected && r.IsRunning));
         SaveForGameCommand = new RelayCommand(SaveForGame, () => ProfileGame is not null);
         ReopenCommand = new RelayCommand(ReopenAll, () => CanReopen);
     }
 
     public ObservableCollection<BackgroundAppRow> Rows { get; } = [];
 
-    public bool HasRows => Rows.Count > 0;
+    /// <summary>
+    /// The rows as last built, read by the labels and the quit command: a refresh can rebuild <see cref="Rows"/> while
+    /// the boosts' tick reads them on another thread, so they read this list, swapped in whole.
+    /// </summary>
+    private IReadOnlyList<BackgroundAppRow> _snapshot = [];
 
-    public int HeavyCount => Rows.Count(r => r.IsRunning && r.Heavy);
+    public bool HasRows => _snapshot.Count > 0;
+
+    public int HeavyCount => _snapshot.Count(r => r.IsRunning && r.Heavy);
 
     public bool IsOpen
     {
@@ -890,7 +896,7 @@ public sealed class BackgroundAppsViewModel : ObservableObject
 
     /// <summary>The boost's line: what it did last, or what it found.</summary>
     public string Note => _note ?? (HeavyCount > 0
-        ? $"{MemoryGuardNames(Rows.Where(r => r.IsRunning && r.Heavy).Select(r => r.Name).Take(3))} {(HeavyCount == 1 ? "uses" : "use")} a lot while you play: open Details to quit {(HeavyCount == 1 ? "it" : "them")} for a game."
+        ? $"{MemoryGuardNames(_snapshot.Where(r => r.IsRunning && r.Heavy).Select(r => r.Name).Take(3))} {(HeavyCount == 1 ? "uses" : "use")} a lot while you play: open Details to quit {(HeavyCount == 1 ? "it" : "them")} for a game."
         : "Nothing in the background is using much now.");
 
     public IRelayCommand CloseCommand { get; }
@@ -959,6 +965,8 @@ public sealed class BackgroundAppsViewModel : ObservableObject
             }
         }
 
+        _snapshot = next; // after Rows, so whoever sees HasRows finds the rows there too
+
         OnPropertyChanged(nameof(HasRows));
         OnPropertyChanged(nameof(HeavyCount));
         OnPropertyChanged(nameof(Note));
@@ -980,7 +988,7 @@ public sealed class BackgroundAppsViewModel : ObservableObject
     /// <summary>Quits the ticked apps now; while a game runs they reopen when it ends.</summary>
     private async Task QuitSelectedAsync()
     {
-        var chosen = Rows.Where(r => r.IsSelected && r.App is not null).Select(r => r.App!).ToList();
+        var chosen = _snapshot.Where(r => r.IsSelected && r.App is not null).Select(r => r.App!).ToList();
         var quit = await QuitAsync(chosen, reopenLater: _owner.Game is not null);
         Message = quit.Count == 0 ? "Nothing was quit: the apps may have asked to save first."
             : $"Quit {MemoryGuardNames(quit)}{(_owner.Game is not null ? $"; {(quit.Count == 1 ? "it reopens" : "they reopen")} when {_owner.Game.Name} ends" : string.Empty)}.";
@@ -995,7 +1003,7 @@ public sealed class BackgroundAppsViewModel : ObservableObject
             return;
         }
 
-        var ids = Rows.Where(r => r.IsSelected).Select(r => r.BundleId).ToList();
+        var ids = _snapshot.Where(r => r.IsSelected).Select(r => r.BundleId).ToList();
         _owner.Page.Store.Update("Gaming", s =>
         {
             s.Gaming.QuitProfiles.RemoveAll(p => string.Equals(p.GameId, game.Id, StringComparison.OrdinalIgnoreCase));
