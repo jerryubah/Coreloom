@@ -376,6 +376,10 @@ struct D3D12Overlay {
     uint32_t textureW = 0, textureH = 0;
     bool textureFilled = false;
     UINT frame = 0;
+    // A game whose frames come through more than one queue (frame generation presenting from its own) would have
+    // everything rebuilt for each: after a few switches in a short while, Coreloom stops drawing in it instead.
+    DWORD switchesSince = 0;
+    int switches = 0;
     ID3DBlob* vsCode = nullptr;
     ID3DBlob* psCode[3] = {};
 
@@ -539,6 +543,11 @@ struct D3D12Overlay {
         bool same = queueDevice == d;
         queueDevice->Release();
         if (!same) return;
+        if (queue && q != queue && d == device) {
+            DWORD now = GetTickCount();
+            if (now - switchesSince > 2000) { switchesSince = now; switches = 0; }
+            if (++switches > 3) { Reset(); Fail(0xC0DE0014); return; }
+        }
         if ((d != device || q != queue) && !Create(d, q)) { Reset(); Fail(0xC0DE0012); return; }
 
         IDXGISwapChain3* swapChain3 = nullptr;

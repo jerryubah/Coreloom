@@ -115,6 +115,9 @@ Each button downloads the newest version. Once installed, Coreloom keeps itself 
   change gets a 20-second check on your card first. Coreloom never sets a voltage: the card's firmware keeps choosing
   it from its curve, and the power limit stays inside the range the firmware allows. AMD and Intel cards aren't
   supported yet, most laptops' drivers don't allow tuning, and the Mac has no tuning (macOS doesn't allow it).
+
+  <img src="assets/readme/coreloom-tuning.webp" width="100%" alt="Curves and fans on Windows for an RTX 5090: the voltage/frequency curve raised and flattened at 2,790 MHz with its point to drag, the core and memory offsets, power limit and clock cap, and a fan curve with the hot range marked">
+
 - **Benchmarking.** A CPU benchmark (eight tests of everyday and demanding work — compression, text processing,
   cryptography, navigation, ray tracing, machine learning, a photo filter and physics — on one core and on every
   thread, for a single-core and a multi-core score) and a GPU benchmark (two graphics tests and three compute tests on

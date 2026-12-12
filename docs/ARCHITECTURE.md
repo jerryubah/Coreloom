@@ -935,7 +935,9 @@ game's direct queue). Before each present it copies a new picture under the sequ
 Direct3D 11 inside its own `ID3DDeviceContextState` (`SwapDeviceContextState`, so the game's state comes back whole),
 Direct3D 12 with its own allocators, list, fence, upload buffer and pipelines on the game's queue; sRGB and HDR
 (scRGB ×2.5) frames get linearized pixels; everything behind SEH, and the first fault turns drawing off in that game
-for good (state 3). `OverlayService.DrawInside` asks the drawer each tick: while it reports drawing (state 2 with a
+for good (state 3). The Direct3D 12 queue is the last direct queue the presenting thread (else any thread) executed
+on; a game whose presents switch queues more than three times in two seconds (frame generation presenting from its
+own queue, say) stops being drawn in (error 0xC0DE0014) rather than rebuilding everything per frame. `OverlayService.DrawInside` asks the drawer each tick: while it reports drawing (state 2 with a
 fresh heartbeat) the overlay window is hidden (also over exclusive fullscreen); while it starts, or when the game
 doesn't qualify, the window does the job. `InGameRenderer` draws the overlay off screen (`RenderTargetBitmap` of the
 same `OverlayContent` template) twice a second at the game's frame scale, and the drawer's below-normal thread blends

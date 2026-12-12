@@ -6,8 +6,9 @@ Storage page scrolled to the drive speed test; and since 1.8.6 windows-drivers.w
 new Windows pages, and mac-memory.webp, the Memory page with its lit ring card over the frosted glass; and since 1.9.2
 {mac,windows}-sidebar.webp, the Memory page over the Bloom picture with the liquid glass sidebar; and since 1.9.3
 mac-appearance.webp, Settings › Appearance scrolled to the sidebar's look and the gradient noise; and since 1.9.4
-mac-boosts.webp, the Gaming page scrolled to its performance boosts; and since 1.9.5 windows-overlay.webp, the Graphics
-page with the overlay's settings open and Real FPS and Input latency in its preview).
+mac-boosts.webp, the Gaming page scrolled to its performance boosts; and since 1.9.5 windows-overlay.webp, the overlay's
+settings open with Real FPS and Input latency in its preview (over the Gaming page since 1.9.6); and since 1.9.6
+windows-tuning.webp, the Gaming page scrolled to Overclocking & Undervolting).
 
 From the 2× window pictures of the sample machines (1440 × 960 points, so 2880 × 1920 pixels):
   Mac:     tools/Coreloom.MacShots (overview.png, overview-light.png, gaming.png, optimize.png, storage-speedtest.png,
@@ -19,8 +20,8 @@ From the 2× window pictures of the sample machines (1440 × 960 points, so 2880
            centred 20 points below its top.
   Windows: tools/Coreloom.PageShots on Windows (windows-overview.png, windows-overview-light.png, windows-gaming.png,
            windows-optimize.png, windows-overview-aurora.png, windows-overview-dunes.png, windows-gaming-boosts.png,
-           windows-drivers.png, windows-applications.png, windows-sidebar-liquid.png and windows-overlay-settings.png on the
-           pageshots-output branch).
+           windows-drivers.png, windows-applications.png, windows-sidebar-liquid.png, windows-overlay-settings.png,
+           and windows-gaming-tuning.png on the pageshots-output branch).
 
     python3 build/site/make-site-shots.py <MacShots folder> <PageShots folder>
 """
@@ -73,7 +74,7 @@ def main():
                          ("windows-overview-aurora", "windows-backdrop-aurora"), ("windows-overview-dunes", "windows-backdrop-dunes"),
                          ("windows-gaming-boosts", "windows-boosts"), ("windows-drivers", "windows-drivers"),
                          ("windows-applications", "windows-applications"), ("windows-sidebar-liquid", "windows-sidebar"),
-                         ("windows-overlay-settings", "windows-overlay")]:
+                         ("windows-overlay-settings", "windows-overlay"), ("windows-gaming-tuning", "windows-tuning")]:
         path = windows / f"{source}.png"
         if path.exists():
             save(Image.open(path), name)

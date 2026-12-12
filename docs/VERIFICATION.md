@@ -1203,6 +1203,24 @@ release built, signed and opened the Apple silicon app); started again, it passe
 - Updating from 1.9.4 to 1.9.5 inside the Windows app (*Settings › Updates*); the release carries the versioned installer and portable zip the Windows updater looks for, as every release since 1.2.0 has.
 - The 1.9.0–1.9.4 items still open.
 
+## 1.9.6: the overlay drawn inside games, Real FPS from the game's markers, Overclocking & Undervolting
+
+### Verified
+
+| What | How | Result |
+|---|---|---|
+| Tests | Core (`Release196Tests`: Reflex marker events by name and their data, the frame-generation factor, Real FPS's order of sources, only each process's main swap chain counted, a new main swap chain taking over, drawing inside games on by default and the own-window list tidied, `InGameOverlay.Judge` for store and library games, programs that aren't games, anti-cheat modules, files and names, 32-bit, other graphics APIs, the own-window list and the switch, crash exit codes, every verdict's line; `TuningTests`: a tuning clamped to the card's and Coreloom's ranges in 15 MHz steps, cards recognised (laptops and other makers not), each card's five presets in the driver's steps, the curve raised and capped, a dragged point's offset and cap, the driver's raw table cut to the graphics curve, fan curves rising with their safety floors and their hysteresis, the stabilizer's steps, the automatic overclock and undervolt as test sequences, a scan the PC crashed during, the settings tidied) and view models (`Release196ViewModelTests`: the section with an RTX 5090's presets and live readings, a preset checked then kept, a failed check putting the previous tuning back, the stabilizer after a driver reset (not twice for one event) and after the second game crash, the start after a normal exit, an unexpected restart with and without the stabilizer, a scan the PC crashed during, the automatic undervolt end to end, dragging the curve's point and the fan points, the fans back to the card on exit, your own presets, no NVIDIA card and the Mac, *Maximum graphics card performance* back at its place and the overlay's status line) and every earlier test | ✅ in the container (Core 856, view models 257) |
+| The overlay drawn inside a game | Page shots run 48993162797 on GitHub's Windows machines: the probe (`tools/Coreloom.FrameProbe`) copied under `steamapps\common` and run with Direct3D 11 and with `--d3d12`, with 2× frame-generation markers, the real `OverlayService` with *Draw inside games* on: the DLL loaded with the window hook in both, reported drawing (state 2) with no error, 485 and 484 frames drawn in about 10 s at 960 × 540, and the overlay window hidden; the screen pictures show the overlay (FPS, *27 real · 2× FG*, the frame-time graph, GPU) in the game's own picture | ✅ Direct3D 11 and 12 (WARP) |
+| Real FPS from Reflex markers | Same run: the game presenting 50–53 frames a second with markers on every other one read *53 · 27 real · 2× FG* (Direct3D 11) and *51 · 26 real · 2× FG* (Direct3D 12), from Coreloom's own count of the markers (*Reflex markers 25.0/s*, 1,315 seen); with markers on every frame, *49 real* and no factor | ✅ |
+| What drawing inside costs | Same run, the probe presenting as fast as it can (about 9,400 FPS on WARP, the processor drawing everything), 7 s × 3 rounds: the overlay's window −4.6 %, drawn inside −41.7 % (about 76 µs a frame, the processor drawing the overlay's pixels into every frame) | ⚠️ not meaningful without a graphics card: there a frame takes 8,333 µs at 120 FPS and the overlay's quad a few µs of the card's time; the cost of the window over a game (Windows composing it) can't happen on these machines |
+
+### Not verified yet
+
+- The frame rate with the overlay drawn inside real games on a real graphics card, and that the 7–9 FPS the window cost is gone; games with DLSS Frame Generation (Streamline presents generated frames itself), HDR games, and games that recreate their swap chain.
+- Real FPS in real games with DLSS Frame Generation (2× and multi frame generation).
+- Everything in Overclocking & Undervolting on a real NVIDIA card: the NVML calls (offsets, cap, power limit, fans), the curve read through NVAPI, the 20-second check and the automatic scans, the stabilizer seeing a real driver reset. GitHub's machines have no graphics card; the rules have tests, the hardware calls don't.
+- The 1.9.0–1.9.5 items still open.
+
 ## How to re-run the checks that can run anywhere
 
 ```bash
