@@ -334,19 +334,16 @@ internal static class Program
         }
 
         // Dialogs over their pages.
-        if (only is null || only.Split(',').Contains("gpu"))
+        // The in-game overlay's settings card, over the Gaming page since 1.9.6.
+        if (only is null || only.Split(',').Contains("gaming") || only.Split(',').Contains("overlay"))
         {
-            shell.Navigate(shell.Gpu);
+            shell.Navigate(shell.Gaming);
             window.Height = WindowHeight * Scale;
             shell.Gaming.OverlaySettings.OpenCommand.Execute(null);
             Settle(window, data, 4);
-            foreach (var sv in window.GetVisualDescendants().OfType<ScrollViewer>())
-            {
-                Console.WriteLine($"scroll {sv.Name} offset {sv.Offset} extent {sv.Extent} viewport {sv.Viewport} visible {sv.IsEffectivelyVisible}");
-            }
-
-            Capture(window, Path.Combine(output, "gpu-overlay.png"));
+            Capture(window, Path.Combine(output, "gaming-overlay.png"));
             shell.Gaming.OverlaySettings.CloseCommand.Execute(null);
+            Settle(window, data, 2);
         }
 
         // The game library as covers, and the card for adding a game.
