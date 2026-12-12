@@ -315,6 +315,47 @@
         </DataTrigger>
       </DataTemplate.Triggers>
     </DataTemplate>
+
+    <!-- A tuning preset (Overclocking & Undervolting, 1.9.6) -->
+    <DataTemplate x:Key="TuningPresetCard">
+      <c:SquircleBorder x:Name="Tile" Style="{StaticResource Card}" Padding="14,13">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <Grid>
+            <StackPanel Orientation="Horizontal">
+              <Path Style="{StaticResource IconPath}" Width="15" Height="15" Data="{Binding IconKey, Converter={StaticResource IconKeyToGeometry}}" Stroke="{DynamicResource Brush.Accent}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13.5" Foreground="{DynamicResource Brush.Text}" Margin="8,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <TextBlock Text="{Binding KindText}" Style="{StaticResource Text.Caption}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+          </Grid>
+          <TextBlock Grid.Row="1" Text="{Binding Summary}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,7,0,0" />
+          <TextBlock Grid.Row="2" Text="{Binding Values}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap" Margin="0,8,0,0" />
+          <Grid Grid.Row="3" Margin="0,10,0,0">
+            <Button x:Name="Apply" Style="{StaticResource Button.Secondary}" Padding="12,5" HorizontalAlignment="Left" Command="{Binding ApplyCommand}" Content="Apply" />
+            <StackPanel x:Name="Applied" Orientation="Horizontal" Visibility="Collapsed" VerticalAlignment="Center">
+              <Path Style="{StaticResource IconPath}" Width="13" Height="13" Data="{StaticResource Icon.Check}" Stroke="{DynamicResource Brush.Success}" />
+              <TextBlock Text="Applied" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource Brush.Success}" Margin="6,0,0,0" />
+            </StackPanel>
+            <Button Style="{StaticResource Button.Icon}" Width="28" Height="28" HorizontalAlignment="Right" Command="{Binding DeleteCommand}" ToolTip="Delete this preset"
+                    AutomationProperties.Name="Delete preset" Visibility="{Binding IsCustom, Converter={StaticResource BoolToVisibility}}">
+              <Path Style="{StaticResource IconPath}" Width="13" Height="13" Data="{StaticResource Icon.Trash}" />
+            </Button>
+          </Grid>
+        </Grid>
+      </c:SquircleBorder>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding IsApplied}" Value="True">
+          <Setter TargetName="Apply" Property="Visibility" Value="Collapsed" />
+          <Setter TargetName="Applied" Property="Visibility" Value="Visible" />
+          <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
   </UserControl.Resources>
 
   <Grid>
@@ -505,6 +546,194 @@
           </StackPanel>
         </Grid>
       </c:SquircleBorder>
+
+      <!-- ============================================================ -->
+      <!-- Overclocking & Undervolting (1.9.6, Windows)                 -->
+      <!-- ============================================================ -->
+      <StackPanel DataContext="{Binding Tuning}" Visibility="{Binding IsShown, Converter={StaticResource BoolToVisibility}}">
+        <StackPanel Margin="2,30,0,14">
+          <TextBlock Text="Overclocking &amp; Undervolting" Style="{StaticResource Text.SectionTitle}" />
+          <TextBlock Text="More speed, or the same speed with less heat and noise: presets for your card, automatic scans that find its own stable values, clock and fan curves, and a stabilizer that steps back after a crash. Coreloom never raises the voltage or goes past your card's own power limit."
+                     Style="{StaticResource Text.Secondary}" TextWrapping="Wrap" TextTrimming="None" Margin="0,3,0,0" />
+        </StackPanel>
+
+        <!-- Not available: no NVIDIA card, or a driver that doesn't allow changes -->
+        <c:SquircleBorder Style="{StaticResource Card}" Background="{DynamicResource Brush.ElevatedSoft}"
+                          Visibility="{Binding IsAvailable, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}">
+          <StackPanel Orientation="Horizontal">
+            <Path Style="{StaticResource IconPath}" Width="16" Height="16" Data="{StaticResource Icon.Info}" Stroke="{DynamicResource Brush.Elevated}" VerticalAlignment="Top" Margin="0,1,0,0" />
+            <TextBlock Text="{Binding Problem}" Margin="10,0,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Brush.Text}" MaxWidth="900" />
+          </StackPanel>
+        </c:SquircleBorder>
+
+        <StackPanel Visibility="{Binding IsAvailable, Converter={StaticResource BoolToVisibility}}">
+          <!-- The card and what's applied -->
+          <c:SquircleBorder Style="{StaticResource Card}" Padding="18,16,16,16">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+              <Border Width="44" Height="44" CornerRadius="12" Background="{DynamicResource Brush.AccentSoft}" VerticalAlignment="Center">
+                <Path Style="{StaticResource IconPath}" Width="21" Height="21" Data="{StaticResource Icon.Gpu}" Stroke="{DynamicResource Brush.Accent}" />
+              </Border>
+              <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="{Binding Card}" Style="{StaticResource Text.CardTitle}" VerticalAlignment="Center" />
+                  <Border Style="{StaticResource Badge}" Margin="10,0,0,0" VerticalAlignment="Center" Background="{DynamicResource Brush.AccentSoft}">
+                    <TextBlock Text="{Binding AppliedName}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Accent}" />
+                  </Border>
+                </StackPanel>
+                <TextBlock Text="{Binding AppliedDetail}" Style="{StaticResource Text.Secondary}" Margin="0,3,0,0" TextWrapping="Wrap" TextTrimming="None" />
+                <TextBlock Text="{Binding LiveText}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,5,0,0" />
+              </StackPanel>
+              <WrapPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
+                <Button Style="{StaticResource Button.Secondary}" Padding="12,6" Margin="0,0,8,0" Command="{Binding OpenEditorCommand}"
+                        ToolTip="The voltage/frequency curve, manual values and the fan curve" AutomationProperties.Name="Curves and fans">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Style="{StaticResource IconPath}" Width="14" Height="14" Data="{StaticResource Icon.Pulse}" />
+                    <TextBlock Text="Curves &amp; fans" Margin="7,0,0,0" FontSize="12.5" />
+                  </StackPanel>
+                </Button>
+                <Button Style="{StaticResource Button.Secondary}" Padding="12,6" Command="{Binding ResetCommand}" ToolTip="The card's own clocks, voltage, power limit and fans" AutomationProperties.Name="Reset to stock">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Style="{StaticResource IconPath}" Width="13" Height="13" Data="{StaticResource Icon.Refresh}" />
+                    <TextBlock Text="Reset to stock" Margin="7,0,0,0" FontSize="12.5" />
+                  </StackPanel>
+                </Button>
+              </WrapPanel>
+              <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Message}" FontSize="12.5" TextWrapping="Wrap" Margin="14,10,0,0"
+                         Visibility="{Binding HasMessage, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Success}" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding MessageIsWarning}" Value="True">
+                        <Setter Property="Foreground" Value="{DynamicResource Brush.Elevated}" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+            </Grid>
+          </c:SquircleBorder>
+
+          <!-- Presets -->
+          <StackPanel Margin="2,18,0,10" Visibility="{Binding HasPresets, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="{Binding PresetsTitle}" Style="{StaticResource Text.CardTitle}" />
+            <TextBlock Text="{Binding PresetsNote}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,2,0,0" />
+          </StackPanel>
+          <ItemsControl ItemsSource="{Binding Presets}" ItemTemplate="{StaticResource TuningPresetCard}" Focusable="False"
+                        Visibility="{Binding HasPresets, Converter={StaticResource BoolToVisibility}}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <c:AdaptiveGrid MinColumnWidth="230" MaxColumns="5" Spacing="10" RowSpacing="10" UniformRowHeight="True" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+          </ItemsControl>
+          <TextBlock Text="Your presets" Style="{StaticResource Text.CardTitle}" Margin="2,16,0,8"
+                     Visibility="{Binding HasCustomPresets, Converter={StaticResource BoolToVisibility}}" />
+          <ItemsControl ItemsSource="{Binding CustomPresets}" ItemTemplate="{StaticResource TuningPresetCard}" Focusable="False"
+                        Visibility="{Binding HasCustomPresets, Converter={StaticResource BoolToVisibility}}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <c:AdaptiveGrid MinColumnWidth="230" MaxColumns="5" Spacing="10" RowSpacing="10" UniformRowHeight="True" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+          </ItemsControl>
+
+          <!-- Automatic scans and the stabilizer -->
+          <c:AdaptiveGrid MinColumnWidth="380" MaxColumns="2" Spacing="12" Margin="0,14,0,0">
+            <c:SquircleBorder Style="{StaticResource Card}" Padding="18,16">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <Path Style="{StaticResource IconPath}" Width="16" Height="16" Data="{StaticResource Icon.Sparkle}" Stroke="{DynamicResource Brush.Accent}" />
+                  <TextBlock Text="Automatic" Style="{StaticResource Text.CardTitle}" Margin="8,0,0,0" />
+                </StackPanel>
+                <TextBlock Style="{StaticResource Text.Secondary}" TextWrapping="Wrap" TextTrimming="None" Margin="0,6,0,0"
+                           Text="Coreloom tests your card step by step with its stress test (every answer checked, the driver watched) and keeps the last step that held, less a safety step. About 10 minutes; play nothing meanwhile." />
+                <WrapPanel Margin="0,12,0,0" Visibility="{Binding IsScanning, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}">
+                  <Button Style="{StaticResource Button.AccentGradient}" Padding="14,7" Margin="0,0,8,6" Command="{Binding StartUndervoltCommand}"
+                          ToolTip="The clock your card holds now, at a lower voltage">
+                    <StackPanel Orientation="Horizontal">
+                      <Path Style="{StaticResource IconPath}" Width="13" Height="13" Data="{StaticResource Icon.Power}" Stroke="{DynamicResource Brush.OnAccent}" />
+                      <TextBlock Text="Automatic undervolt" Margin="7,0,0,0" />
+                    </StackPanel>
+                  </Button>
+                  <Button Style="{StaticResource Button.Secondary}" Padding="14,7" Margin="0,0,8,6" Command="{Binding StartOverclockCommand}"
+                          ToolTip="Higher core and memory clocks, with the highest power limit your card's firmware allows">
+                    <StackPanel Orientation="Horizontal">
+                      <Path Style="{StaticResource IconPath}" Width="13" Height="13" Data="{StaticResource Icon.Rocket}" />
+                      <TextBlock Text="Automatic overclock" Margin="7,0,0,0" />
+                    </StackPanel>
+                  </Button>
+                </WrapPanel>
+                <StackPanel Margin="0,12,0,0" Visibility="{Binding IsScanning, Converter={StaticResource BoolToVisibility}}">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="{Binding ScanTitle}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" />
+                      <TextBlock Text="{Binding ScanStep}" Style="{StaticResource Text.Caption}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Style="{StaticResource Button.Subtle}" Content="Stop" Padding="10,5" Command="{Binding CancelScanCommand}" VerticalAlignment="Top" />
+                  </Grid>
+                  <ProgressBar Style="{StaticResource ProgressBar.Thin}" Minimum="0" Maximum="1" Value="{Binding ScanProgress}" Margin="0,10,0,0" />
+                </StackPanel>
+                <TextBlock Text="{Binding ScanOutcome}" FontSize="12.5" Foreground="{DynamicResource Brush.Text}" TextWrapping="Wrap" Margin="0,10,0,0"
+                           Visibility="{Binding HasScanOutcome, Converter={StaticResource BoolToVisibility}}" />
+                <ItemsControl ItemsSource="{Binding ScanLog}" Margin="0,8,0,0" Focusable="False" MaxHeight="96">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" TextTrimming="CharacterEllipsis" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </c:SquircleBorder>
+
+            <c:SquircleBorder Style="{StaticResource Card}" Padding="18,16">
+              <StackPanel>
+                <Grid>
+                  <StackPanel Orientation="Horizontal">
+                    <Path Style="{StaticResource IconPath}" Width="16" Height="16" Data="{StaticResource Icon.Shield}" Stroke="{DynamicResource Brush.Success}" />
+                    <TextBlock Text="Stabilizer" Style="{StaticResource Text.CardTitle}" Margin="8,0,0,0" />
+                  </StackPanel>
+                  <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding StabilizerEnabled}" HorizontalAlignment="Right" AutomationProperties.Name="Stabilizer" />
+                </Grid>
+                <TextBlock Style="{StaticResource Text.Secondary}" TextWrapping="Wrap" TextTrimming="None" Margin="0,6,0,0"
+                           Text="When the driver resets, the PC crashes or a game crashes twice with your tuning, Coreloom steps it back to the last point your card was stable at, so it doesn't reach that point again." />
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ApplyAtStartup}" Margin="0,12,0,0" HorizontalAlignment="Left">
+                  <TextBlock Text="Apply my tuning when Coreloom starts" FontSize="13" Foreground="{DynamicResource Brush.Text}" />
+                </CheckBox>
+                <TextBlock Text="Nothing has needed stabilizing." Style="{StaticResource Text.Caption}" Margin="0,12,0,0"
+                           Visibility="{Binding HasHistory, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}" />
+                <ItemsControl ItemsSource="{Binding History}" Margin="0,10,0,0" Focusable="False">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="92" />
+                          <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding When}" Style="{StaticResource Text.Caption}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="12" Foreground="{DynamicResource Brush.Text}" TextWrapping="Wrap" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </c:SquircleBorder>
+          </c:AdaptiveGrid>
+        </StackPanel>
+      </StackPanel>
 
       <!-- ============================================================ -->
       <!-- Your games                                                   -->
@@ -950,5 +1179,6 @@
   </Grid>
   <!-- The in-game overlay's settings (since 1.9.6 here; on the Graphics page before) -->
   <v:OverlaySettingsCard DataContext="{Binding OverlaySettings}" />
+  <v:TuningEditorCard DataContext="{Binding Tuning}" />
 </Grid>
 </UserControl>

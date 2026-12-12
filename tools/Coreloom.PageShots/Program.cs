@@ -10,6 +10,7 @@ using Coreloom.Core.Benchmarks;
 using Coreloom.Core.Settings;
 using Coreloom.ViewModels;
 using Coreloom.ViewModels.Pages;
+using Coreloom.ViewModels.Services;
 
 namespace Coreloom.PageShots;
 
@@ -100,7 +101,17 @@ internal static class Program
         await connect.DisposeAsync();
 
         var gaming = data.Gaming();
+        await PrepareTuningAsync(gaming.Tuning, data.Settings);
         await ShootAsync(Path.Combine(output, "gaming.png"), new GamingPage { DataContext = gaming }, null, () => gaming.Refresh(data));
+
+        // 1.9.6: Overclocking & Undervolting's editor (the curve with an undervolt, the values, the fan curve).
+        gaming.Tuning.IsEditorOpen = true;
+        await ShootAsync(Path.Combine(output, "gaming-tuning-editor.png"), new GamingPage { DataContext = gaming }, 1500, () =>
+        {
+            gaming.Refresh(data);
+            gaming.Tuning.Refresh();
+        });
+        gaming.Tuning.IsEditorOpen = false;
         await ShootAsync(Path.Combine(output, "gaming-narrow.png"), new GamingPage { DataContext = gaming }, null, () => gaming.Refresh(data), 1000);
         gaming.CoreScheduling.OpenDetailsCommand.Execute(null);
         await ShootAsync(Path.Combine(output, "gaming-core-scheduling.png"), new GamingPage { DataContext = gaming }, 1150, () => gaming.Refresh(data));
@@ -497,6 +508,45 @@ internal static class Program
             pageScroller.ScrollToVerticalOffset(0);
         }
 
+        // 1.9.6: the Gaming page scrolled to Overclocking & Undervolting, then its editor open.
+        await PrepareTuningAsync(shell.Gaming.Tuning, data.Settings);
+        shell.Navigate(shell.Gaming);
+        for (int i = 0; i < 10; i++)
+        {
+            shell.OnFrame(data.Poll());
+            await Task.Delay(120);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        }
+
+        if (Descendants(root).OfType<GamingPage>().FirstOrDefault() is { } tuningPage
+            && Descendants(tuningPage).OfType<ScrollViewer>().FirstOrDefault() is { } tuningScroller
+            && Descendants(tuningPage).OfType<TextBlock>().FirstOrDefault(b => b.Text == "Overclocking & Undervolting") is { } tuningTitle
+            && tuningScroller.Content is UIElement tuningScrolled)
+        {
+            double y = tuningTitle.TranslatePoint(new Point(0, 0), tuningScrolled).Y;
+            tuningScroller.ScrollToVerticalOffset(Math.Max(0, y - 18));
+            for (int i = 0; i < 8; i++)
+            {
+                shell.OnFrame(data.Poll());
+                await Task.Delay(120);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            }
+
+            Save(root, Path.Combine(output, "windows-gaming-tuning.png"));
+            tuningScroller.ScrollToVerticalOffset(0);
+        }
+
+        shell.Gaming.Tuning.IsEditorOpen = true;
+        for (int i = 0; i < 10; i++)
+        {
+            shell.OnFrame(data.Poll());
+            await Task.Delay(120);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        }
+
+        Save(root, Path.Combine(output, "windows-tuning-editor.png"));
+        shell.Gaming.Tuning.IsEditorOpen = false;
+
         // The overlay's settings over the Gaming page (since 1.9.6), its preview over a game at 141 FPS with 2× frame
         // generation, with Real FPS and Input latency on.
         data.Settings.Update("Overlay", s => s.Overlay.Items = OverlayCatalog.Normalize([.. s.Overlay.Items, OverlayCatalog.RealFps, OverlayCatalog.InputLatency]));
@@ -639,6 +689,32 @@ internal static class Program
                 yield return deeper;
             }
         }
+    }
+
+    /// <summary>
+    /// 1.9.6: the sample RTX 5090 with an automatic undervolt the stabilizer stepped back once after a driver reset, and
+    /// the fan curve on: the state the section is pictured in.
+    /// </summary>
+    private static async Task PrepareTuningAsync(TuningViewModel tuning, SettingsService settings)
+    {
+        tuning.Refresh();
+        tuning.IsEditorOpen = true;
+        tuning.DraftCore = 210;
+        tuning.DraftCapOn = true;
+        tuning.DraftCap = 2790;
+        await tuning.ApplyDraftCommand.ExecuteAsync(null);
+        tuning.IsEditorOpen = false;
+        settings.Update("Tuning", s =>
+        {
+            var t = s.Tuning;
+            t.AppliedName = "Automatic undervolt";
+            t.FanCurveEnabled = true;
+            t.History.Clear();
+            t.AddEvent(new DateTimeOffset(2026, 12, 9, 21, 12, 0, TimeSpan.Zero), "Automatic undervolt: your card holds 2,790 MHz with the curve raised 240 MHz, the same clock at a lower voltage.");
+            t.AddEvent(new DateTimeOffset(2026, 12, 11, 22, 41, 0, TimeSpan.Zero), "The graphics driver stopped responding in Cyberpunk2077.exe with +240 MHz core · capped at 2,790 MHz: stepped back to +210 MHz core · capped at 2,790 MHz.");
+        });
+        tuning.Reload();
+        tuning.Refresh();
     }
 
     private static async Task ShootAsync(string file, FrameworkElement page, double? height, Action tick, double width = PageWidth)

@@ -466,19 +466,21 @@ internal static partial class OverlayCheck
         }
 
         double baseline = Median(fps["no overlay"]);
-        md.AppendLine("| The overlay | Game FPS (median) | Each round | Change |");
-        md.AppendLine("|---|---|---|---|");
+        md.AppendLine("| The overlay | Game FPS (median) | Each round | Change | Time it adds to each frame |");
+        md.AppendLine("|---|---|---|---|---|");
         foreach (var (way, list) in fps)
         {
             double median = Median(list);
             string change = way == "no overlay" || baseline <= 0 ? "—" : $"{(median - baseline) / baseline * 100:+0.0;-0.0} %";
-            md.AppendLine($"| {way} | {median:0.0} | {string.Join(", ", list.Select(v => v.ToString("0", CultureInfo.InvariantCulture)))} | {change} |");
+            string added = way == "no overlay" || baseline <= 0 || median <= 0 ? "—" : $"{(1e6 / median) - (1e6 / baseline):0} µs";
+            md.AppendLine($"| {way} | {median:0.0} | {string.Join(", ", list.Select(v => v.ToString("0", CultureInfo.InvariantCulture)))} | {change} | {added} |");
         }
 
         md.AppendLine();
         md.AppendLine($"Drawn inside in each \"inside\" round: {string.Join(", ", inside)}. This machine draws with WARP (the processor), in a 960×540 "
             + "window, so Windows composes the game either way: the frames a window costs on a real graphics card (it stops the game being shown "
-            + "directly) can't happen here, and the numbers mostly show what each way takes from the processor.");
+            + "directly) can't happen here. Drawn inside, the processor also draws the overlay's pixels into every frame here, which a graphics "
+            + "card does in a few microseconds; the time per frame is what matters (at 120 FPS a frame has 8,333 µs).");
         md.AppendLine();
         service.Dispose();
     }

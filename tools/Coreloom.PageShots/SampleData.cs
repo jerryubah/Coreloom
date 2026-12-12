@@ -10,6 +10,7 @@ using Coreloom.Core.Optimize;
 using Coreloom.Core.Overlay;
 using Coreloom.Core.Settings;
 using Coreloom.Core.Telemetry;
+using Coreloom.Core.Tuning;
 using Coreloom.ViewModels.Infrastructure;
 using Coreloom.ViewModels.Overlay;
 using Coreloom.ViewModels.Pages;
@@ -101,7 +102,7 @@ internal sealed class SampleData
     public GamingViewModel Gaming() => Page(c => new GamingViewModel(c));
 
     /// <summary>The sample tools (games, core scheduling, clean-up, benchmarks).</summary>
-    public ToolServices Tools => new() { Gaming = new SampleGaming(), CoreScheduling = new SampleCores(), Optimizer = new SampleOptimize(), Benchmarks = new SampleBenchmarks(), Devices = new SampleDevices(), Drivers = new SampleDrivers(), Apps = new SampleApps() };
+    public ToolServices Tools => new() { Gaming = new SampleGaming(), Tuning = new SampleTuning(), CoreScheduling = new SampleCores(), Optimizer = new SampleOptimize(), Benchmarks = new SampleBenchmarks(), Devices = new SampleDevices(), Drivers = new SampleDrivers(), Apps = new SampleApps() };
 
     /// <summary>Takes a new reading (the sample values drift a little each time), a second after the last with the sample clock.</summary>
     public TelemetryFrame Poll()
@@ -243,6 +244,75 @@ internal sealed class SampleProcesses : IProcessSampler
 
     public IReadOnlyList<ProcessUsage> Sample() =>
         [.. Apps.Select(a => new ProcessUsage(a.Name, a.Count, a.Cpu, (long)(a.Gb * (1L << 30)), (long)(a.Gb * 0.8 * (1L << 30))))];
+}
+
+/// <summary>
+/// 1.9.6: an RTX 5090 for the Overclocking &amp; Undervolting section: the driver's usual ranges for that card (575 W
+/// default, 400–600 W), a curve shaped like its stock one (about 0.70 V at 1.2 GHz to 1.05 V at 2.85 GHz), two fans, and
+/// a stress test that always passes.
+/// </summary>
+internal sealed class SampleTuning : IGpuTuningService
+{
+    private static readonly GpuTuneLimits Limits = new()
+    {
+        CanOffsetCore = true, CanOffsetMemory = true, CanSetPower = true, CanCapClock = true,
+        CoreMin = -1000, CoreMax = 1000, MemoryMin = -2000, MemoryMax = 6000, PowerMinPercent = 70, PowerMaxPercent = 104, DefaultPowerWatts = 575,
+        Fans = 2, FanMinPercent = 30, FanMaxPercent = 100,
+    };
+
+    private static readonly IReadOnlyList<VfPoint> Curve = [.. Enumerable.Range(0, 71).Select(i =>
+    {
+        int mv = 700 + (i * 5);
+        double t = i / 70.0;
+        return new VfPoint(mv, (int)Math.Round(1200 + (1650 * (1 - Math.Pow(1 - t, 1.6)))));
+    })];
+
+    private GpuTune _applied = GpuTune.Stock;
+
+    public GpuTuningStatus Status()
+    {
+        var top = VfCurve.TopOf(Curve, _applied)!.Value;
+        return new GpuTuningStatus
+        {
+            Available = true,
+            Card = "NVIDIA GeForce RTX 5090",
+            Limits = Limits,
+            Current = _applied,
+            Curve = Curve,
+            Temperature = 63,
+            FanPercent = 46,
+            CoreClock = top.MHz,
+            MemoryClock = 14001 + _applied.MemoryOffsetMHz,
+            PowerWatts = _applied.IsUndervolt ? 452 : 561,
+            MilliVolts = top.MilliVolts,
+        };
+    }
+
+    public Task<(GpuTune Applied, string? Problem)> ApplyAsync(GpuTune tune, CancellationToken cancellationToken = default)
+    {
+        _applied = Limits.Clamp(tune);
+        return Task.FromResult((_applied, (string?)null));
+    }
+
+    public void SetFanCurve(IReadOnlyList<FanPoint>? curve)
+    {
+    }
+
+    public async Task<TuningTestResult> TestAsync(GpuTune tune, int seconds, IProgress<TuningTestProgress>? progress, CancellationToken cancellationToken)
+    {
+        await ApplyAsync(tune, cancellationToken);
+        return new TuningTestResult(true, 100, 2790, null);
+    }
+
+#pragma warning disable CS0067
+    public event EventHandler<InstabilityNotice>? Instability;
+#pragma warning restore CS0067
+
+    public void Watch(DateTimeOffset since)
+    {
+    }
+
+    public bool RestartedUnexpectedlySince(DateTimeOffset since) => false;
 }
 
 internal sealed class SampleGaming : IGamingService

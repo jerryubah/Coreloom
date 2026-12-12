@@ -40,6 +40,9 @@ public sealed class AppSettings
 
     public GamingSettings Gaming { get; set; } = new();
 
+    /// <summary>Overclocking and undervolting the graphics card (since 1.9.6).</summary>
+    public TuningSettings Tuning { get; set; } = new();
+
     public DesktopSettings Desktop { get; set; } = new();
 
     public AlertSettings Alerts { get; set; } = new();
@@ -113,6 +116,8 @@ public sealed class AppSettings
 
         Overlay.Normalize();
         Gaming.Normalize();
+        Tuning ??= new TuningSettings();
+        Tuning.Normalize();
         Alerts.CooldownMinutes = Math.Clamp(Alerts.CooldownMinutes, 1, 24 * 60);
         Alerts.Rules ??= AlertSettings.DefaultRules();
         foreach (var rule in Alerts.Rules)
