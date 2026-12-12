@@ -180,6 +180,8 @@ Work through each area and tick what works.
       fullscreen). Compare the frame rate with the overlay off: there should be no difference you can measure. A game
       with anti-cheat (Valorant, Fortnite, Apex) says *it has anti-cheat* and gets the overlay's own window; *Customize ›
       Draw inside games* off gives every game the window. *Settings › Logs* (Overlay) says how the DLL was loaded.
+- [ ] (1.9.6) **Frame-time graph width.** With FPS, Real FPS and Input latency shown, the graph under the FPS line
+      reaches the right end of the overlay's widest line, in the game and in the preview; S, M and L change its height.
 - [ ] (1.9.6) **Real FPS.** In a game with DLSS Frame Generation at 2×, the overlay reads e.g. *60 real · 2× FG* beside
       about 120 FPS (with 4× multi frame generation, *30 real · 4× FG* beside 120). The log line *Real FPS in …* every
       15 s says what each source saw (shown FPS, Reflex markers, PresentMon); please send it if the numbers look wrong.

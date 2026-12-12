@@ -840,7 +840,10 @@ Since 1.4.1 the overlay is a squircle of smoked glass (no outline since 1.4.3), 
 FPS line carries the frame-time graph (`OverlayCatalog.FrameGraph`, offered once to existing setups through
 `OverlaySettings.Revision`). Up to 1.4.4 it also carried a green mark with the frame limit while
 `GamingSettings.ActiveFrameCap(program)` was above zero for the foreground program; 1.4.5 removed it (the limit is still
-the graph's dashed target line, from the same value). The text shadow is set on the text only.
+the graph's dashed target line, from the same value). The text shadow is set on the text only. Since 1.9.6 the stacked
+graph spans the line's grid into a last `*` column with `MinWidth` = `GraphWidth` instead of a fixed `Width`: the
+overlay's vertical StackPanel arranges every line at the widest line's width, so the graph grows with it. The live
+layer (`FrameGraphLayer`) and the in-game picture (`InGameRenderer`) both take the element's actual size, so they follow.
 
 **The frame-time graph (1.4.3).** `FrameGraphModel` (Core, unit-tested) reads `IFrameTimeFeed` (over
 `FrameRateTracker.RecentFrameTimes`, which also gives how long ago the newest frame was shown) and places each frame at

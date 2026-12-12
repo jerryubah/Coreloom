@@ -9,13 +9,14 @@ into the GitHub release notes, so keep each version's heading in the form `## [x
 
 ## [1.9.6] - 2026-12-12
 
-An in-game overlay drawn inside the game so it costs no frames, a Real FPS that counts the frames the game renders, the overlay's settings on the Gaming page, *Maximum graphics card performance* back, and a new Overclocking & Undervolting section.
+An in-game overlay drawn inside the game so it costs no frames, a Real FPS that counts the frames the game renders, a frame-time graph as wide as the overlay, the overlay's settings on the Gaming page, *Maximum graphics card performance* back, and a new Overclocking & Undervolting section.
 
 ### Highlights
 
 - **An overlay that costs no frames (Windows).** The overlay is now drawn inside DirectX 11 and 12 games, the way Steam's and MSI Afterburner's overlays are, instead of as a window on top. A window over a game makes Windows combine the two before every frame reaches the screen, and that was the 7–9 FPS you saw. Drawn inside, nothing sits over the game, and it also shows in exclusive fullscreen.
 - **Real FPS counts the frames the game renders (Windows).** With frame generation on, *FPS* is what you see and *Real FPS* is what the game renders: 120 FPS with 2× frame generation reads *60 real · 2× FG*. Coreloom now counts the game's own frames from its NVIDIA Reflex markers itself, and FPS counts only the game's main swap chain. In 1.9.5, a game whose generated frames PresentMon missed showed the same number in both.
 - **The overlay's settings on the Gaming page.** The *In-game overlay* card and all its settings moved from the Graphics page to the Gaming page. The card also says how the overlay is drawn in the game in front.
+- **A frame-time graph as wide as the overlay.** The graph under the FPS line now stretches to the overlay's widest line, so it no longer stops short when FPS, Real FPS and input latency make that line long. Its size setting (S, M, L) sets its height and its shortest width.
 - ***Maximum graphics card performance* is back (Windows).** The NVIDIA driver's *Prefer maximum performance* power mode is back in Game Boost, in place of *Reflex low latency*.
 - **Overclocking & Undervolting (Windows, NVIDIA).** A new section on the Gaming page has five things. *Presets* for your card: stock, two undervolts and two overclocks, plus your own from results you find online. *Automatic undervolt* and *Automatic overclock* test your card step by step and keep what holds. *Curves & fans* has the voltage/frequency curve with a point you drag, the values behind it, and a fan curve. The *Stabilizer* steps your tuning back after a crash. Coreloom never sets a voltage and never goes past your card's own power limit.
 

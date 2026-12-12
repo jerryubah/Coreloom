@@ -563,6 +563,18 @@ internal static class Program
         }
 
         Save(root, Path.Combine(output, "windows-overlay-settings.png"));
+
+        // 1.9.6: the frame-time graph under the FPS line is as wide as the overlay's widest line.
+        if (Descendants(root).OfType<Coreloom.App.Controls.FrameGraph>().FirstOrDefault(g => g.IsVisible) is { } previewGraph
+            && Ancestors(previewGraph).OfType<ItemsControl>().FirstOrDefault(Grid.GetIsSharedSizeScope) is { } lines)
+        {
+            double widest = Descendants(lines).OfType<ContentPresenter>()
+                .Where(p => VisualTreeHelper.GetParent(p) is Panel panel && panel.IsItemsHost && ReferenceEquals(ItemsControl.GetItemsOwner(panel), lines))
+                .Select(p => p.ActualWidth).DefaultIfEmpty(0).Max();
+            File.WriteAllText(Path.Combine(output, "overlay-graph-width.txt"),
+                $"Frame-time graph {previewGraph.ActualWidth:0.#} px wide (at least {previewGraph.MinWidth:0.#}); the overlay's lines {widest:0.#} px; graph spans the width: {Math.Abs(previewGraph.ActualWidth - widest) < 1.5}{Environment.NewLine}");
+        }
+
         shell.Gaming.OverlaySettings.CloseCommand.Execute(null);
         data.Settings.Update("Overlay", s => s.Overlay.Items = OverlayCatalog.Defaults());
         shell.Overlay.FrameRates = null;
@@ -655,6 +667,14 @@ internal static class Program
     }
 
     /// <summary>Draws an element at twice its size over the window's background into a PNG.</summary>
+    private static IEnumerable<DependencyObject> Ancestors(DependencyObject node)
+    {
+        for (var parent = VisualTreeHelper.GetParent(node); parent is not null; parent = VisualTreeHelper.GetParent(parent))
+        {
+            yield return parent;
+        }
+    }
+
     private static void Save(FrameworkElement root, string file)
     {
         root.UpdateLayout();

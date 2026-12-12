@@ -533,6 +533,8 @@
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
+        <!-- what's left of the overlay's width when another line is wider: the stacked graph stretches into it -->
+        <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
@@ -552,9 +554,10 @@
       <c:FrameGraph x:Name="InlineGraph" Grid.Column="3" Margin="8,0,0,2" VerticalAlignment="Bottom" Visibility="Collapsed"
                     Width="{Binding GraphWidth}" Height="{Binding GraphHeight}"
                     Feed="{Binding Overlay.FrameTimes}" Stroke="{Binding Overlay.TextColor, Converter={StaticResource HexToBrush}}" />
-      <!-- the graph: under the line when stacked -->
-      <c:FrameGraph x:Name="Graph" Grid.Row="1" Grid.ColumnSpan="4" Margin="0,3,0,2" HorizontalAlignment="Left" Visibility="Collapsed"
-                    Width="{Binding GraphWidth}" Height="{Binding GraphHeight}"
+      <!-- the graph: under the line when stacked, as wide as the overlay (at least its size's width), so it grows with
+           the widest line instead of stopping short of it -->
+      <c:FrameGraph x:Name="Graph" Grid.Row="1" Grid.ColumnSpan="6" Margin="0,3,0,2" HorizontalAlignment="Stretch" Visibility="Collapsed"
+                    MinWidth="{Binding GraphWidth}" Height="{Binding GraphHeight}"
                     Feed="{Binding Overlay.FrameTimes}" Stroke="{Binding Overlay.TextColor, Converter={StaticResource HexToBrush}}" />
       <!-- while the overlay is being moved: this line's size (S, M, L), click to change -->
       <Button x:Name="SizeButton" Grid.Column="4" Margin="8,0,0,0" Padding="6,0" MinWidth="22" VerticalAlignment="Center" Visibility="Collapsed"
