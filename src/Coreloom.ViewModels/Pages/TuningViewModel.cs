@@ -125,6 +125,8 @@ public sealed partial class TuningViewModel : ObservableObject
         SavePresetCommand = new RelayCommand(SavePreset, () => !string.IsNullOrWhiteSpace(NewPresetName));
         OpenEditorCommand = new RelayCommand(() => IsEditorOpen = true);
         CloseEditorCommand = new RelayCommand(() => IsEditorOpen = false);
+        OpenActivityLogCommand = new RelayCommand(() => IsActivityLogOpen = true);
+        CloseActivityLogCommand = new RelayCommand(() => IsActivityLogOpen = false);
         ResetFanCurveCommand = new RelayCommand(() => SetFanPoints(FanCurves.Default));
         _service.Instability += (_, notice) => Post(() => OnInstability(notice));
         LoadDraft();
@@ -492,9 +494,25 @@ public sealed partial class TuningViewModel : ObservableObject
         }
     }
 
+    /// <summary>Everything the stabilizer and the scans did, newest first (the activity log, since 1.9.8).</summary>
     public ObservableCollection<TuningEventViewModel> History { get; } = [];
 
     public bool HasHistory => History.Count > 0;
+
+    /// <summary>The one entry the Stabilizer card shows (1.9.8); the rest are behind Check activity log.</summary>
+    public TuningEventViewModel? LatestEvent => History.FirstOrDefault();
+
+    public bool IsActivityLogOpen
+    {
+        get => _isActivityLogOpen;
+        set => SetProperty(ref _isActivityLogOpen, value);
+    }
+
+    private bool _isActivityLogOpen;
+
+    public IRelayCommand OpenActivityLogCommand { get; }
+
+    public IRelayCommand CloseActivityLogCommand { get; }
 
     // ---- Scans -----------------------------------------------------------------------------------------------------
 
@@ -971,12 +989,13 @@ public sealed partial class TuningViewModel : ObservableObject
     private void RebuildHistory()
     {
         History.Clear();
-        foreach (var e in Options.History.Take(12))
+        foreach (var e in Options.History)
         {
             History.Add(new TuningEventViewModel(e.At.ToLocalTime().ToString("MMM d, HH:mm", CultureInfo.InvariantCulture), e.Text));
         }
 
         OnPropertyChanged(nameof(HasHistory));
+        OnPropertyChanged(nameof(LatestEvent));
     }
 
     private void Log(DateTimeOffset at, string text)

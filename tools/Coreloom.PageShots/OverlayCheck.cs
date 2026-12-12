@@ -397,7 +397,7 @@ internal static partial class OverlayCheck
             s.Overlay.Revision = OverlaySettings.CurrentRevision; // (an older revision turns drawing inside off, 1.9.7)
             s.Overlay.DrawInsideGames = true;
             s.Overlay.Position = OverlayPosition.TopLeft;
-            s.Overlay.Items = OverlayCatalog.Normalize([OverlayCatalog.Fps, OverlayCatalog.RealFps, OverlayCatalog.FrameGraph, OverlayCatalog.GpuLoad, OverlayCatalog.GpuTemperature]);
+            s.Overlay.Items = OverlayCatalog.Normalize([OverlayCatalog.Fps, OverlayCatalog.InputLatency, OverlayCatalog.FrameGraph, OverlayCatalog.GpuLoad, OverlayCatalog.GpuTemperature]);
         });
         using var frameRates = new EtwFrameRateSource();
         using var insights = new PresentMonSource();
@@ -515,7 +515,7 @@ internal static partial class OverlayCheck
             s.Overlay.Enabled = true;
             s.Overlay.HasBeenEnabled = true;
             s.Overlay.Hotkey = OverlayHotkey.Default;
-            s.Overlay.Items = OverlayCatalog.Normalize([OverlayCatalog.Fps, OverlayCatalog.FrameTime, OverlayCatalog.RealFps, OverlayCatalog.InputLatency, OverlayCatalog.FrameGraph, OverlayCatalog.GpuLoad]);
+            s.Overlay.Items = OverlayCatalog.Normalize([OverlayCatalog.Fps, OverlayCatalog.FrameTime, OverlayCatalog.InputLatency, OverlayCatalog.FrameGraph, OverlayCatalog.GpuLoad]);
         });
         using var frameRates = new EtwFrameRateSource();
         using var insights = new PresentMonSource();
@@ -566,21 +566,26 @@ internal static partial class OverlayCheck
         md.AppendLine($"- The game put its window back on top {Get(report, "reasserts")} times in 40 s (it checks every 100 ms); the overlay claimed the top **{service.Claims}** times "
             + $"and stayed under it {service.Yields} times (1.9.4 claimed it at every half-second check it found itself covered). The game measured {Get(report, "fps_mean")} FPS.");
 
-        // A Reflex game without frame generation: real FPS should equal FPS.
-        string reflexReport = Path.Combine(output, "probe-overlay-reflex.txt");
-        var reflexRun = RunProbeAsync(probe, "--seconds 14 --vsync --pcl reflex", reflexReport);
+        // 1.9.8: a game that makes a test present (DXGI_PRESENT_TEST) before every frame, as some engines do to see whether
+        // their window can still be shown: FPS must be the game's own count, not twice it.
+        string testReport = Path.Combine(output, "probe-overlay-present-test.txt");
+        long calls0 = frameRates.StartsSeen, frames0 = frameRates.EventsSeen, tests0 = frameRates.LeftOut.Tests;
+        var testRun = RunProbeAsync(probe, "--seconds 14 --vsync --present-test", testReport);
         await Pump(shell, data, 11);
-        int reflexPid = FindProbe();
-        md.AppendLine($"- A Reflex game without frame generation, after 11 s: overlay FPS line **{Line(shell)}**"
-            + (reflexPid > 0 && insights.Get(reflexPid) is { } r ? $"; PresentMon: shown {r.DisplayedFps:0.0}, rendered {r.RenderedFps:0.0} ({r.Source}), frame generation {(r.FrameGenerationFactor is int k ? k + "×" : "not seen")}." : "."));
-        await reflexRun;
+        string testLine = Line(shell);
+        await testRun;
+        var tested = ReadReport(testReport);
+        var (testsLeft, nestedLeft, seesStops) = frameRates.LeftOut;
+        md.AppendLine($"- A game making a test present before every frame, after 11 s: overlay FPS line **{testLine}**; the game measured {Get(tested, "fps_mean")} FPS "
+            + $"and made {Get(tested, "test_presents")} test presents. Since it started (all programs): {frameRates.StartsSeen - calls0} present calls, {frameRates.EventsSeen - frames0} counted as frames, "
+            + $"{testsLeft - tests0} test presents left out, {nestedLeft} presents inside other presents left out in this session; present stops {(seesStops ? "seen" : "not seen")}.");
 
         // Turning the readings off stops PresentMon and its trace session.
         settings.Update("Overlay", s => s.Overlay.Items = [OverlayCatalog.Fps]);
         await Pump(shell, data, 2);
         int left = Process.GetProcessesByName("PresentMon").Length;
         uint session = StopSessionNamed("Coreloom-PresentMon"); // 4201: no such session
-        md.AppendLine($"- Real FPS and input latency turned off: PresentMon processes left {left}; its trace session {(session == 4201 ? "gone" : $"still there (stopping it returned {session})")}.");
+        md.AppendLine($"- Input latency turned off: PresentMon processes left {left}; its trace session {(session == 4201 ? "gone" : $"still there (stopping it returned {session})")}.");
         service.Dispose();
         md.AppendLine();
     }

@@ -11,7 +11,8 @@ namespace Coreloom.FrameProbe;
 /// on WARP instead of Direct3D 11, since 1.9.6), <c>--pcl reflex|fg</c>
 /// (NVIDIA PC Latency markers on every frame, or on every other one as with 2× frame generation), <c>--topmost</c> (a
 /// screen-filling window that puts itself back on top every 100 ms, as exclusive-fullscreen games do) and
-/// <c>--out file</c> (what it measured, one "name=value" per line).
+/// <c>--present-test</c> (since 1.9.8: a DXGI_PRESENT_TEST present before every frame, as some engines make to see whether
+/// their window can still be shown) and <c>--out file</c> (what it measured, one "name=value" per line).
 /// </summary>
 internal static unsafe partial class Program
 {
@@ -24,6 +25,7 @@ internal static unsafe partial class Program
         bool vsync = false;
         bool topmost = false;
         bool d3d12 = false;
+        bool presentTest = false;
         string pcl = "none";
         string? output = null;
         for (int i = 0; i < args.Length; i++)
@@ -34,6 +36,7 @@ internal static unsafe partial class Program
                 case "--vsync": vsync = true; break;
                 case "--topmost": topmost = true; break;
                 case "--d3d12": d3d12 = true; break;
+                case "--present-test": presentTest = true; break;
                 case "--pcl": pcl = args[++i]; break;
                 case "--out": output = args[++i]; break;
             }
@@ -42,7 +45,7 @@ internal static unsafe partial class Program
         var report = new StringBuilder();
         try
         {
-            Run(seconds, vsync, topmost, d3d12, pcl, report);
+            Run(seconds, vsync, topmost, d3d12, pcl, presentTest, report);
         }
         catch (Exception e)
         {
@@ -61,7 +64,7 @@ internal static unsafe partial class Program
         return 0;
     }
 
-    private static void Run(double seconds, bool vsync, bool topmost, bool d3d12, string pcl, StringBuilder report)
+    private static void Run(double seconds, bool vsync, bool topmost, bool d3d12, string pcl, bool presentTest, StringBuilder report)
     {
         int screenW = GetSystemMetrics(0), screenH = GetSystemMetrics(1);
         (int x, int y, int w, int h) = topmost ? (0, 0, screenW, screenH) : (120, 120, 960, 540);
@@ -80,7 +83,7 @@ internal static unsafe partial class Program
         var perSecond = new List<int>();
         long start = Stopwatch.GetTimestamp(), secondStart = start, lastTopCheck = start;
         long end = start + (long)(seconds * Stopwatch.Frequency);
-        int frames = 0, total = 0, covered = 0, reasserts = 0, notInFront = 0;
+        int frames = 0, total = 0, covered = 0, reasserts = 0, notInFront = 0, tests = 0;
         ulong frameId = 1;
         MSG message;
         while (Stopwatch.GetTimestamp() < end)
@@ -105,6 +108,12 @@ internal static unsafe partial class Program
             {
                 markers.Mark(3, frameId);
                 markers.Mark(4, frameId); // present start
+            }
+
+            if (presentTest)
+            {
+                renderer.PresentTest();
+                tests++;
             }
 
             renderer.Present(vsync);
@@ -142,6 +151,7 @@ internal static unsafe partial class Program
 
         var steady = perSecond.Skip(1).ToList(); // the first second warms up
         report.AppendLine($"fps_mean={(steady.Count > 0 ? steady.Average() : 0).ToString("0.0", CultureInfo.InvariantCulture)}");
+        report.AppendLine($"test_presents={tests}");
         report.AppendLine($"fps_seconds={string.Join(' ', perSecond)}");
         report.AppendLine($"presents={total}");
         report.AppendLine($"covered_checks={covered}");
@@ -157,6 +167,9 @@ internal static unsafe partial class Program
         void Draw(float r, float g, float b);
 
         void Present(bool vsync);
+
+        /// <summary>IDXGISwapChain::Present(0, DXGI_PRESENT_TEST): asks whether the window can be shown; shows nothing.</summary>
+        void PresentTest();
     }
 
     /// <summary>Direct3D 11 on WARP with a flip-model swap chain (DXGI_SWAP_CHAIN_DESC, x64 layout).</summary>
@@ -198,6 +211,8 @@ internal static unsafe partial class Program
         }
 
         public void Present(bool vsync) => ((delegate* unmanaged[Stdcall]<IntPtr, uint, uint, int>)Vtable(_swapChain, 8))(_swapChain, vsync ? 1u : 0u, 0);
+
+        public void PresentTest() => ((delegate* unmanaged[Stdcall]<IntPtr, uint, uint, int>)Vtable(_swapChain, 8))(_swapChain, 0, 1);
 
         public void Dispose()
         {
@@ -299,6 +314,8 @@ internal static unsafe partial class Program
             *(uint*)(barrier + 24) = after;
             ((delegate* unmanaged[Stdcall]<IntPtr, uint, void*, void>)Vtable(_list, 26))(_list, 1, barrier);
         }
+
+        public void PresentTest() => ((delegate* unmanaged[Stdcall]<IntPtr, uint, uint, int>)Vtable(_swapChain, 8))(_swapChain, 0, 1);
 
         public void Present(bool vsync)
         {

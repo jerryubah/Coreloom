@@ -160,3 +160,8 @@ public partial class TuningEditorCard : UserControl
 {
     public TuningEditorCard() => InitializeComponent();
 }
+
+public partial class TuningActivityCard : UserControl
+{
+    public TuningActivityCard() => InitializeComponent();
+}

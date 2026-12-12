@@ -304,7 +304,9 @@ public partial class App : Application
                     () =>
                     {
                         int slot = settingsService.Current.Monitoring.PreferredGpuSlot ?? host.PrimaryGpuSlot;
-                        return host.Engine.LatestFrame.TryGetValue(MetricIds.GpuVoltage(slot), out double mv) && mv > 0 ? mv : null;
+                        // The reading is in volts (LibreHardwareMonitor's GPU core voltage); the tuning service works in millivolts.
+                        // 1.9.6–1.9.7 passed the volts on as they were, so the card read "0.001 V".
+                        return host.Engine.LatestFrame.TryGetValue(MetricIds.GpuVoltage(slot), out double volts) && volts > 0 ? (volts < 10 ? volts * 1000 : volts) : null;
                     },
                     () => _shell?.Gaming.LibrarySnapshot()
                         .Where(g => g.Store != Coreloom.Core.Gaming.GameStore.Custom || !Coreloom.Core.Gaming.CustomGames.IsBroadFolder(g.InstallPath))

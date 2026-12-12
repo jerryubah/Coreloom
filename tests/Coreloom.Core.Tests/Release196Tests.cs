@@ -1,85 +1,11 @@
-using System.Text;
 using Coreloom.Core.Overlay;
 using Coreloom.Core.Settings;
 
 namespace Coreloom.Core.Tests;
 
-/// <summary>1.9.6: real frame rates from the game's Reflex markers, the main swap chain, and drawing inside games.</summary>
+/// <summary>1.9.6: the main swap chain and drawing inside games (the Reflex marker tests went with Real FPS in 1.9.8).</summary>
 public class Release196Tests
 {
-    // ---- Reflex markers -------------------------------------------------------------------------------------
-
-    /// <summary>TraceLogging event metadata as the ETW extended item carries it: size, a tag byte, the name, the fields.</summary>
-    private static byte[] Metadata(string name, params byte[] extensionBytes)
-    {
-        var body = new List<byte>();
-        body.AddRange(extensionBytes.Length == 0 ? [0x00] : extensionBytes);
-        body.AddRange(Encoding.UTF8.GetBytes(name));
-        body.Add(0);
-        body.AddRange(Encoding.UTF8.GetBytes("Marker"));
-        body.Add(0);
-        body.Add(8); // TlgInUINT32
-        body.AddRange(Encoding.UTF8.GetBytes("FrameID"));
-        body.Add(0);
-        body.Add(10); // TlgInUINT64
-        int size = body.Count + 2;
-        return [(byte)(size & 0xFF), (byte)(size >> 8), .. body];
-    }
-
-    [Fact]
-    public void ReflexMarkerEvents_AreRecognisedByName_AndRead()
-    {
-        Assert.Equal("PCLStatsEvent", ReflexMarkers.EventName(Metadata("PCLStatsEvent")));
-        Assert.Equal("ReflexStatsEvent", ReflexMarkers.EventName(Metadata("ReflexStatsEvent", 0x81, 0x02)));
-        Assert.True(ReflexMarkers.IsMarkerEvent("PCLStatsEvent"));
-        Assert.True(ReflexMarkers.IsMarkerEvent("ReflexStatsEvent"));
-        Assert.False(ReflexMarkers.IsMarkerEvent("PCLStatsInput"));
-        Assert.Null(ReflexMarkers.EventName([1]));
-
-        byte[] data = [.. BitConverter.GetBytes(ReflexMarkers.SimulationStart), .. BitConverter.GetBytes(4242UL)];
-        Assert.Equal((0u, 4242UL), ReflexMarkers.Read(data));
-        Assert.Null(ReflexMarkers.Read(data.AsSpan(0, 8)));
-        Assert.Equal(new Guid("0D216F06-82A6-4D49-BC4F-8F38AE56EFAB"), ReflexMarkers.Provider);
-    }
-
-    [Theory]
-    [InlineData(120, 60, 2)]
-    [InlineData(118, 61, 2)]
-    [InlineData(180, 60, 3)]
-    [InlineData(240, 61, 4)]
-    [InlineData(80, 60, null)]
-    [InlineData(60, 60, null)]
-    [InlineData(0, 60, null)]
-    public void TheFrameGenerationFactor_IsTheNearestWholeRatio(double shown, double rendered, int? factor) =>
-        Assert.Equal(factor, ReflexMarkers.Factor(shown, rendered));
-
-    [Fact]
-    public void RealFps_PrefersReflexMarkers_ThenPresentMon_ThenFps()
-    {
-        var shown = new FrameRateStats(120, 8.3, 100, 120);
-
-        // DLSS Frame Generation 2×: the game makes 60 of the 120 frames; PresentMon (which found nothing) is ignored.
-        var dlss = RealFrameRate.From(shown, new FrameRateStats(60, 16.7, 50, 60), new FrameInsight(120, 120, RenderedFrameSource.Presents, null, null, null));
-        Assert.Equal((60.0, 2, RealFrameSource.Reflex), (dlss.Fps!.Value, dlss.Factor!.Value, dlss.Source));
-
-        // Multi frame generation 4× on an RTX 50.
-        var mfg = RealFrameRate.From(new FrameRateStats(236, 4.2, 200, 236), new FrameRateStats(59, 17, 50, 59), null);
-        Assert.Equal(4, mfg.Factor);
-
-        // A Reflex game without frame generation: every frame is its own, so real is FPS's number.
-        var plain = RealFrameRate.From(shown, new FrameRateStats(119, 8.4, 100, 119), null);
-        Assert.Equal((120.0, (int?)null, RealFrameSource.Reflex), (plain.Fps!.Value, plain.Factor, plain.Source));
-
-        // FSR Frame Generation found by PresentMon's frame types.
-        var fsr = RealFrameRate.From(shown, null, new FrameInsight(120, 60, RenderedFrameSource.FrameTypes, 2, null, null));
-        Assert.Equal((60.0, 2, RealFrameSource.PresentMon), (fsr.Fps!.Value, fsr.Factor!.Value, fsr.Source));
-
-        // Nothing found: FPS's own number.
-        var none = RealFrameRate.From(shown, null, null);
-        Assert.Equal((120.0, (int?)null, RealFrameSource.Shown), (none.Fps!.Value, none.Factor, none.Source));
-        Assert.Equal(RealFrameSource.None, RealFrameRate.From(null, null, null).Source);
-    }
-
     // ---- The main swap chain --------------------------------------------------------------------------------
 
     [Fact]

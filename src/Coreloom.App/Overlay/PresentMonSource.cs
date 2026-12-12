@@ -74,7 +74,7 @@ internal sealed partial class PresentMonSource : IFrameInsightSource, IDisposabl
 
     public string? Problem { get; private set; } = File.Exists(ExecutablePath) ? null : MissingProblem;
 
-    private const string MissingProblem = "Real FPS and input latency need PresentMon, which isn't in this copy of Coreloom (PresentMon\\PresentMon.exe).";
+    private const string MissingProblem = "Input latency needs PresentMon, which isn't in this copy of Coreloom (PresentMon\\PresentMon.exe).";
 
     /// <summary>The program PresentMon is following (0 when none).</summary>
     public int FollowedProcessId

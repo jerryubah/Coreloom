@@ -27,12 +27,6 @@ public interface IFrameRateSource
     /// many were written.
     /// </summary>
     int RecentFrameTimes(int processId, Span<double> buffer, out double newestAgeMilliseconds);
-
-    /// <summary>
-    /// The rate of the frames a process makes itself, from its NVIDIA Reflex markers (since 1.9.6), or null when it has
-    /// none or they aren't being listened to.
-    /// </summary>
-    FrameRateStats? GetRendered(int processId) => null;
 }
 
 /// <summary>
@@ -189,7 +183,6 @@ public sealed class OverlayViewModel : ObservableObject
     private readonly Dictionary<string, MetricViewModel> _metrics = new(StringComparer.Ordinal);
     private FrameRateStats? _frameRate;
     private FrameInsight? _insight;
-    private FrameRateStats? _reflex;
     private int? _processId;
     private int _pacingCap;
     private string _layoutKey = string.Empty;
@@ -500,7 +493,6 @@ public sealed class OverlayViewModel : ObservableObject
         _processId = foregroundProcessId;
         _frameRate = foregroundProcessId is int pid ? FrameRates?.Get(pid) : null;
         _insight = foregroundProcessId is int id && NeedsFrameInsight ? FrameInsights?.Get(id) : null;
-        _reflex = foregroundProcessId is int rid && NeedsFrameInsight ? FrameRates?.GetRendered(rid) : null;
         ShowFrameRate();
 
         int cap = _frameRate is not null ? _context.Settings.Current.Gaming.ActiveFrameCap(executable) : 0;
@@ -627,18 +619,6 @@ public sealed class OverlayViewModel : ObservableObject
         }
 
         var insight = _insight;
-        if (_values.TryGetValue(OverlayCatalog.RealFps, out var real))
-        {
-            // The frames the game renders itself: "60 real · 2× FG" beside 120 FPS while frame generation adds a frame
-            // between each two of the game's own. From the game's Reflex markers first (every DLSS FG game has them), then
-            // PresentMon's frame types (FSR, XeSS, AFMF); without frame generation, FPS's own number.
-            var realRate = RealFrameRate.From(stats, _reflex, insight);
-            LastRealFrameRate = realRate;
-            real.Number = realRate.Fps is double r ? Math.Round(r).ToString("0", CultureInfo.CurrentCulture) : "—";
-            real.Unit = realRate.Factor is int factor ? $"real · {factor.ToString(CultureInfo.CurrentCulture)}× FG" : "real";
-            real.Color = Options.TextColor;
-        }
-
         if (_values.TryGetValue(OverlayCatalog.InputLatency, out var latency))
         {
             // PC Latency where the game reports it (NVIDIA Reflex), else from the last keyboard and mouse input to the screen.
@@ -648,9 +628,6 @@ public sealed class OverlayViewModel : ObservableObject
                 : value >= LatencyCritical ? CriticalColor : value >= LatencyWarning ? WarningColor : Options.TextColor;
         }
     }
-
-    /// <summary>The last real frame rate shown (the overlay check and the log read it).</summary>
-    public RealFrameRate LastRealFrameRate { get; private set; }
 
     /// <summary>Input latency (ms) from which it is tinted amber, and red.</summary>
     public const double LatencyWarning = 60;

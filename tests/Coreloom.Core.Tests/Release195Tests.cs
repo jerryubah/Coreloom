@@ -42,9 +42,9 @@ public class Release195Tests
     {
         var dxgi = PresentEvents.Providers.Single(p => p.Provider == PresentEvents.DxgiProvider);
         Assert.Equal(0x8000000000000002UL, dxgi.Keywords); // analytic + Events: not Objects (1), JournalEntries (4) or Logging
-        Assert.Equal(new ushort[] { 42, 55 }, dxgi.EventIds);
+        Assert.Equal(new ushort[] { 42, 43, 55, 56 }, dxgi.EventIds); // starts and (since 1.9.8) stops
         var d3d9 = PresentEvents.Providers.Single(p => p.Provider == PresentEvents.D3D9Provider);
-        Assert.Equal(new ushort[] { 1 }, d3d9.EventIds);
+        Assert.Equal(new ushort[] { 1, 2 }, d3d9.EventIds);
         Assert.True(PresentEvents.IsPresent(PresentEvents.DxgiProvider, 42));
         Assert.True(PresentEvents.IsPresent(PresentEvents.DxgiProvider, 55));
         Assert.False(PresentEvents.IsPresent(PresentEvents.DxgiProvider, 43)); // Present stop
@@ -112,19 +112,18 @@ public class Release195Tests
     }
 
     [Fact]
-    public void Catalog_HasRealFpsAndInputLatency_OnTheFpsLine()
+    public void Catalog_HasInputLatency_OnTheFpsLine_AndNoRealFps()
     {
-        Assert.Equal(OverlayGroup.FrameRate, OverlayCatalog.GroupOf(OverlayCatalog.RealFps));
         Assert.Equal(OverlayGroup.FrameRate, OverlayCatalog.GroupOf(OverlayCatalog.InputLatency));
-        Assert.True(OverlayCatalog.IsInsight(OverlayCatalog.RealFps));
         Assert.True(OverlayCatalog.IsInsight(OverlayCatalog.InputLatency));
-        Assert.False(OverlayCatalog.IsFrameRate(OverlayCatalog.RealFps)); // they don't start the frame counter
-        Assert.False(OverlayCatalog.OnMac(OverlayCatalog.RealFps));
-        Assert.DoesNotContain(OverlayCatalog.RealFps, OverlayCatalog.Defaults()); // off until chosen
         Assert.DoesNotContain(OverlayCatalog.InputLatency, OverlayCatalog.Defaults());
         var ids = OverlayCatalog.All.Select(i => i.Id).ToList();
-        Assert.True(ids.IndexOf(OverlayCatalog.LowFps) < ids.IndexOf(OverlayCatalog.RealFps));
         Assert.True(ids.IndexOf(OverlayCatalog.InputLatency) < ids.IndexOf(OverlayCatalog.FrameGraph));
+
+        // 1.9.8: Real FPS is gone, and saved settings that showed it drop it.
+        Assert.DoesNotContain(OverlayCatalog.RemovedRealFps, ids);
+        Assert.False(OverlayCatalog.IsInsight(OverlayCatalog.RemovedRealFps));
+        Assert.Equal([OverlayCatalog.Fps, OverlayCatalog.InputLatency], OverlayCatalog.Normalize([OverlayCatalog.Fps, OverlayCatalog.RemovedRealFps, OverlayCatalog.InputLatency]));
     }
 
     // ---- PresentMon's CSV ------------------------------------------------------------------------------------

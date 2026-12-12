@@ -287,7 +287,7 @@
             </ItemsControl>
             <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,4,0,0" Text="Readings your PC doesn't report are left out."
                        ToolTip="Frame rates work in DirectX 9 to 12 games, and in Vulkan and OpenGL games when the graphics driver presents them through DirectX (NVIDIA's default)." />
-            <!-- Real FPS and input latency (1.9.5): where they come from (Intel PresentMon), or why they can't be measured -->
+            <!-- Input latency (1.9.5): where it comes from (Intel PresentMon), or why it can't be measured (Real FPS was removed in 1.9.8) -->
             <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,6,0,0" Text="{Binding InsightNote}"
                        Visibility="{Binding InsightNote, Converter={StaticResource HasValueToVisibility}}" />
 

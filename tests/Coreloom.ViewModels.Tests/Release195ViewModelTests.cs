@@ -74,51 +74,27 @@ public class Release195ViewModelTests
     // ---- The overlay ----------------------------------------------------------------------------------------
 
     [Fact]
-    public void RealFps_AndInputLatency_OnTheFpsLine_FromPresentMon()
-    {
-        var (monitor, settings, _) = Fixture.Create();
-        var overlay = Fixture.Context(monitor, settings).Overlay;
-        var insights = new FakeInsights();
-        insights.Insights[1234] = new FrameInsight(119.6, 59.8, RenderedFrameSource.ReflexMarkers, 2, 41.4, null);
-        overlay.FrameInsights = insights;
-        Assert.False(overlay.NeedsFrameInsight); // off until chosen
-        settings.Update("Overlay", s => s.Overlay.Items = [OverlayCatalog.Fps, OverlayCatalog.RealFps, OverlayCatalog.InputLatency]);
-        Assert.True(overlay.NeedsFrameInsight);
-        Assert.True(overlay.NeedsFrameRates); // FPS itself still comes from Coreloom's own counter
-
-        overlay.Tick(1234);
-        Assert.Equal("FPS: — 60 real · 2× FG 41 ms lag", Line(overlay.Groups[0]));
-
-        insights.Insights[1234] = new FrameInsight(144, 144, RenderedFrameSource.Presents, null, null, 18.2);
-        overlay.Tick(1234);
-        Assert.Equal("FPS: — 144 real 18 ms lag", Line(overlay.Groups[0]));
-
-        overlay.Tick(99); // not measured
-        Assert.Equal("FPS: — — real — ms lag", Line(overlay.Groups[0]));
-        settings.Dispose();
-    }
-
-    [Fact]
-    public void RealFps_WithoutFrameGeneration_IsFpsItself_AndWithIt_PresentMonsCount()
+    public void InputLatency_OnTheFpsLine_FromPresentMon_AndFpsIsTheCountedFrames()
     {
         var (monitor, settings, _) = Fixture.Create();
         var overlay = Fixture.Context(monitor, settings).Overlay;
         var rates = new FakeRates();
-        rates.Rates[1234] = new FrameRateStats(54.2, 18.4, 47, 54);
+        rates.Rates[1234] = new FrameRateStats(104.2, 9.6, 96, 104);
         var insights = new FakeInsights();
-        insights.Insights[1234] = new FrameInsight(48.4, 47.9, RenderedFrameSource.ReflexMarkers, null, null, 20.1);
+        insights.Insights[1234] = new FrameInsight(208.4, 104.2, RenderedFrameSource.ReflexMarkers, 2, 41.4, null);
         overlay.FrameRates = rates;
         overlay.FrameInsights = insights;
-        settings.Update("Overlay", s => s.Overlay.Items = [OverlayCatalog.Fps, OverlayCatalog.RealFps]);
+        Assert.False(overlay.NeedsFrameInsight); // off until chosen
+        settings.Update("Overlay", s => s.Overlay.Items = [OverlayCatalog.Fps, OverlayCatalog.InputLatency]);
+        Assert.True(overlay.NeedsFrameInsight);
+        Assert.True(overlay.NeedsFrameRates);
 
-        // The same frames counted twice over slightly different seconds: real FPS shows FPS's number, not 48 beside 54.
+        // FPS is Coreloom's own count of the game's frames; PresentMon's sums give only the latency (1.9.8: no Real FPS).
         overlay.Tick(1234);
-        Assert.Equal("FPS: 54 54 real", Line(overlay.Groups[0]));
+        Assert.Equal("FPS: 104 41 ms lag", Line(overlay.Groups[0]));
 
-        // With frame generation PresentMon's count of the game's own frames.
-        insights.Insights[1234] = new FrameInsight(49.4, 24.9, RenderedFrameSource.ReflexMarkers, 2, null, 19.7);
-        overlay.Tick(1234);
-        Assert.Equal("FPS: 54 25 real · 2× FG", Line(overlay.Groups[0]));
+        overlay.Tick(99); // not measured
+        Assert.Equal("FPS: — — ms lag", Line(overlay.Groups[0]));
         settings.Dispose();
     }
 
@@ -150,7 +126,7 @@ public class Release195ViewModelTests
         var context = Fixture.Context(monitor, settings);
         var card = new OverlaySettingsViewModel(settings, context.Overlay);
         Assert.Null(card.InsightNote); // nothing chosen that needs PresentMon
-        Assert.Contains(card.ItemGroups.Single(g => g.Group == OverlayGroup.FrameRate).Items, i => i.Id == OverlayCatalog.RealFps && i.Name == "Real FPS (frame generation)");
+        Assert.DoesNotContain(card.ItemGroups.Single(g => g.Group == OverlayGroup.FrameRate).Items, i => i.Id == OverlayCatalog.RemovedRealFps);
         Assert.Contains(card.ItemGroups.Single(g => g.Group == OverlayGroup.FrameRate).Items, i => i.Id == OverlayCatalog.InputLatency);
 
         card.ItemGroups.Single(g => g.Group == OverlayGroup.FrameRate).Items.Single(i => i.Id == OverlayCatalog.InputLatency).IsShown = true;
@@ -173,11 +149,11 @@ public class Release195ViewModelTests
     public void PhoneOverlay_DoesNotOfferPresentMonReadings()
     {
         var (monitor, settings, _) = Fixture.Create();
-        settings.Update("Overlay", s => s.Overlay.Items = [OverlayCatalog.Fps, OverlayCatalog.RealFps]);
+        settings.Update("Overlay", s => s.Overlay.Items = [OverlayCatalog.Fps, OverlayCatalog.InputLatency]);
         var remote = new RemoteOverlay(Fixture.Context(monitor, settings), frameRates: null);
         using var json = JsonDocument.Parse(remote.Values(monitor.Engine.LatestFrame));
         var catalog = json.RootElement.GetProperty("catalog").EnumerateArray().Select(c => c.GetProperty("id").GetString()).ToList();
-        Assert.DoesNotContain(OverlayCatalog.RealFps, catalog);
+        Assert.DoesNotContain(OverlayCatalog.RemovedRealFps, catalog);
         Assert.DoesNotContain(OverlayCatalog.InputLatency, catalog);
         settings.Dispose();
     }

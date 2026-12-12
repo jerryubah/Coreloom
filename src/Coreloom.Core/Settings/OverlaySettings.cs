@@ -331,10 +331,10 @@ public static class OverlayCatalog
     public const string FrameGraph = "frame-graph";
 
     /// <summary>
-    /// The frame rate the game renders itself, next to FPS when frame generation adds frames between them (Windows, since
-    /// 1.9.5; measured by PresentMon).
+    /// "Real FPS (frame generation)", shown 1.9.5–1.9.7 and removed in 1.9.8: <see cref="Normalize"/> drops it from saved
+    /// settings, since it isn't in <see cref="All"/> any more.
     /// </summary>
-    public const string RealFps = "fps-real";
+    public const string RemovedRealFps = "fps-real";
 
     /// <summary>Input latency: NVIDIA's PC Latency in Reflex games, else from keyboard and mouse input to the screen (Windows, since 1.9.5; PresentMon).</summary>
     public const string InputLatency = "input-latency";
@@ -344,7 +344,6 @@ public static class OverlayCatalog
         (Fps, "Frames per second (FPS)", OverlayGroup.FrameRate),
         (FrameTime, "Frame time", OverlayGroup.FrameRate),
         (LowFps, "1% low FPS", OverlayGroup.FrameRate),
-        (RealFps, "Real FPS (frame generation)", OverlayGroup.FrameRate),
         (InputLatency, "Input latency", OverlayGroup.FrameRate),
         (FrameGraph, "Frame time graph", OverlayGroup.FrameRate),
         (GpuLoad, "Utilization", OverlayGroup.Graphics),
@@ -380,8 +379,8 @@ public static class OverlayCatalog
     /// <summary>Readings that need frame rates measured (the FPS numbers and the graph).</summary>
     public static bool IsFrameRate(string id) => id is Fps or FrameTime or LowFps or FrameGraph;
 
-    /// <summary>Readings PresentMon measures (since 1.9.5): the real frame rate with frame generation, and input latency.</summary>
-    public static bool IsInsight(string id) => id is RealFps or InputLatency;
+    /// <summary>Readings PresentMon measures (since 1.9.5): input latency (Real FPS too until 1.9.8).</summary>
+    public static bool IsInsight(string id) => id is InputLatency;
 
     /// <summary>A reading shown as a number on a line (everything but the graph).</summary>
     public static bool IsValue(string id) => id != FrameGraph;

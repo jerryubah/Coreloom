@@ -149,6 +149,14 @@ public class Release196ViewModelTests
         Assert.Contains("stepped back", tuning.History[0].Text);
         Assert.True(tuning.MessageIsWarning);
 
+        // 1.9.8: the card shows only the latest entry; the rest are in the activity log.
+        Assert.Same(tuning.History[0], tuning.LatestEvent);
+        Assert.False(tuning.IsActivityLogOpen);
+        tuning.OpenActivityLogCommand.Execute(null);
+        Assert.True(tuning.IsActivityLogOpen);
+        tuning.CloseActivityLogCommand.Execute(null);
+        Assert.False(tuning.IsActivityLogOpen);
+
         card.Raise(InstabilityKind.DriverReset, Now.AddMinutes(5), "Cyberpunk2077.exe"); // the same event again: not counted twice
         await Task.Delay(50);
         Assert.Equal(core - 30, card.Applied.CoreOffsetMHz);

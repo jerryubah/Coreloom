@@ -135,9 +135,9 @@ internal static class Program
         var gpu = data.Page(c => new GpuViewModel(c));
         await ShootAsync(Path.Combine(output, "graphics.png"), new GpuPage { DataContext = gpu }, null, () => gpu.Refresh(data));
 
-        // The overlay's settings (on the Gaming page since 1.9.6) with Real FPS (frame generation) and Input latency in its
-        // preview, over a game at 141 FPS with 2× frame generation (sample readings).
-        data.Settings.Update("Overlay", s => s.Overlay.Items = OverlayCatalog.Normalize([.. s.Overlay.Items, OverlayCatalog.RealFps, OverlayCatalog.InputLatency]));
+        // The overlay's settings (on the Gaming page since 1.9.6) with Input latency in its preview, over a game at 141 FPS
+        // (sample readings; Real FPS left in 1.9.8).
+        data.Settings.Update("Overlay", s => s.Overlay.Items = OverlayCatalog.Normalize([.. s.Overlay.Items, OverlayCatalog.InputLatency]));
         var preview = gaming.OverlaySettings.Preview;
         preview.FrameRates = new SampleFrameRates();
         preview.FrameInsights = new SampleInsights();
@@ -547,9 +547,20 @@ internal static class Program
         Save(root, Path.Combine(output, "windows-tuning-editor.png"));
         shell.Gaming.Tuning.IsEditorOpen = false;
 
-        // The overlay's settings over the Gaming page (since 1.9.6), its preview over a game at 141 FPS with 2× frame
-        // generation, with Real FPS and Input latency on.
-        data.Settings.Update("Overlay", s => s.Overlay.Items = OverlayCatalog.Normalize([.. s.Overlay.Items, OverlayCatalog.RealFps, OverlayCatalog.InputLatency]));
+        // 1.9.8: the stabilizer's activity log, behind Check activity log.
+        shell.Gaming.Tuning.IsActivityLogOpen = true;
+        for (int i = 0; i < 6; i++)
+        {
+            shell.OnFrame(data.Poll());
+            await Task.Delay(120);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        }
+
+        Save(root, Path.Combine(output, "windows-tuning-log.png"));
+        shell.Gaming.Tuning.IsActivityLogOpen = false;
+
+        // The overlay's settings over the Gaming page (since 1.9.6), its preview over a game at 141 FPS, with Input latency on.
+        data.Settings.Update("Overlay", s => s.Overlay.Items = OverlayCatalog.Normalize([.. s.Overlay.Items, OverlayCatalog.InputLatency]));
         shell.Overlay.FrameRates = new SampleFrameRates();
         shell.Overlay.FrameInsights = new SampleInsights();
         shell.Navigate(shell.Gaming);
@@ -732,6 +743,7 @@ internal static class Program
             t.History.Clear();
             t.AddEvent(new DateTimeOffset(2026, 12, 9, 21, 12, 0, TimeSpan.Zero), "Automatic undervolt: your card holds 2,790 MHz with the curve raised 240 MHz, the same clock at a lower voltage.");
             t.AddEvent(new DateTimeOffset(2026, 12, 11, 22, 41, 0, TimeSpan.Zero), "The graphics driver stopped responding in Cyberpunk2077.exe with +240 MHz core · capped at 2,790 MHz: stepped back to +210 MHz core · capped at 2,790 MHz.");
+            t.AddEvent(new DateTimeOffset(2026, 12, 12, 19, 5, 0, TimeSpan.Zero), "Cyberpunk2077.exe crashed with +210 MHz core · capped at 2,790 MHz: the stabilizer steps back if it happens again.");
         });
         tuning.Reload();
         tuning.Refresh();

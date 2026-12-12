@@ -398,19 +398,17 @@ public sealed class OverlaySettingsViewModel : ObservableObject
         }
     }
 
-    /// <summary>Real FPS or input latency is chosen (Windows).</summary>
+    /// <summary>Input latency is chosen (Windows).</summary>
     public bool ShowsInsight => !IsMac && Options.Items.Any(OverlayCatalog.IsInsight);
 
-    /// <summary>Under the readings while real FPS or input latency is chosen: where they come from, or why they can't be measured.</summary>
+    /// <summary>Under the readings while input latency is chosen: where it comes from, or why it can't be measured.</summary>
     public string? InsightNote => !ShowsInsight ? null
         : Preview.FrameInsights is { IsAvailable: false } source ? source.Problem
         : InsightExplanation;
 
     public const string InsightExplanation =
-        "Real FPS counts the frames the game makes itself: FPS counts every frame shown, so with 2× frame generation at 120 FPS it reads 60 real. "
-        + "Coreloom tells the game's own frames apart by its NVIDIA Reflex markers (every DLSS Frame Generation game has them), and by what FSR, XeSS and AMD Fluid Motion Frames report through Intel's PresentMon. "
-        + "Input latency is NVIDIA's PC Latency in Reflex games; in others it's measured from your key presses and mouse input to the screen, so it shows once you play. "
-        + "Both are measured only while one of them is shown.";
+        "Input latency is NVIDIA's PC Latency in Reflex games; in others it's measured from your key presses and mouse input to the screen, so it shows once you play. "
+        + "Intel's PresentMon measures it, only while it's shown.";
 
     /// <summary>Games with a place of their own.</summary>
     public IReadOnlyList<OverlayGamePlacementChip> GamePlacements => Options.GamePlacements
