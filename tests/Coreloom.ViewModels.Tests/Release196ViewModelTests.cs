@@ -294,4 +294,14 @@ public class Release196ViewModelTests
         Assert.True(page.Tuning.IsShown);
         settings.Dispose();
     }
+    [Fact]
+    public void Preset_text_keeps_each_number_with_its_unit()
+    {
+        const string nb = "\u00A0";
+        Assert.Equal($"Holds 2,700{nb}MHz at about 0.90{nb}V and 85{nb}% power, 575{nb}W at 80{nb}°C",
+            TuningPresetViewModel.KeepUnits("Holds 2,700 MHz at about 0.90 V and 85 % power, 575 W at 80 °C"));
+        Assert.Equal("5 Very quiet cards", TuningPresetViewModel.KeepUnits("5 Very quiet cards"));
+        Assert.Equal($"+225{nb}MHz core · capped at 2,700{nb}MHz",
+            TuningPresetViewModel.KeepUnits(new GpuTune { CoreOffsetMHz = 225, MaxClockMHz = 2700 }.Describe()));
+    }
 }

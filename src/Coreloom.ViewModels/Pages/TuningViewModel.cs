@@ -18,7 +18,7 @@ public sealed class TuningPresetViewModel : ObservableObject
         Id = id;
         Name = name;
         Kind = kind;
-        Summary = summary;
+        Summary = KeepUnits(summary);
         Tune = tune;
         ApplyCommand = new AsyncRelayCommand(() => owner.ApplyPresetAsync(this), () => !owner.IsBusy);
         DeleteCommand = new RelayCommand(() => owner.DeletePreset(this), () => IsCustom);
@@ -35,9 +35,11 @@ public sealed class TuningPresetViewModel : ObservableObject
     public GpuTune Tune { get; }
 
     /// <summary>The values, each number kept on one line with its unit so a narrow card wraps between them.</summary>
-    public string Values => Tune.IsStock
-        ? "No offsets · the card's own limits"
-        : Tune.Describe().Replace(" MHz", "\u00A0MHz", StringComparison.Ordinal).Replace(" %", "\u00A0%", StringComparison.Ordinal);
+    public string Values => Tune.IsStock ? "No offsets · the card's own limits" : KeepUnits(Tune.Describe());
+
+    /// <summary>Keeps each number on one line with its unit ("2,700 MHz", "0.90 V", "85 %"), so a narrow card wraps between them.</summary>
+    internal static string KeepUnits(string text) =>
+        System.Text.RegularExpressions.Regex.Replace(text, @"(\d) (MHz|V|W|%|°C)(?![\p{L}])", "$1\u00A0$2");
 
     public string KindText => Kind switch
     {
