@@ -80,6 +80,11 @@
     <None Include="..\..\third_party\PresentMon\LICENSE.txt" Link="PresentMon\LICENSE.txt">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <!-- The in-game overlay DLL (since 1.9.6; native/overlay, built by build/overlay/build-overlay.ps1, which build.ps1
+         runs first): drawn inside 64-bit DirectX 11 and 12 games. Without it the overlay is always its own window. -->
+    <None Include="..\..\artifacts\overlay\CoreloomOverlay64.dll" Link="CoreloomOverlay64.dll" Condition="Exists('..\..\artifacts\overlay\CoreloomOverlay64.dll')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
   <ItemGroup>

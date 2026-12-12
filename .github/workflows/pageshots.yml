@@ -26,6 +26,12 @@ jobs:
         with:
           global-json-file: global.json
 
+      # 1.9.6: the overlay DLL that draws the overlay inside games (native/overlay), built with the runner's MSVC; the
+      # app's project copies it next to the program.
+      - name: Build the in-game overlay DLL
+        shell: pwsh
+        run: ./build/overlay/build-overlay.ps1
+
       # 1.9.5: a small Direct3D game for the in-game overlay check (tools/Coreloom.FrameProbe).
       - name: Build the frame probe
         shell: pwsh
@@ -35,6 +41,7 @@ jobs:
         shell: pwsh
         env:
           FRAMEPROBE: ${{ github.workspace }}/artifacts/frameprobe/Coreloom.FrameProbe.exe
+          PAGESHOTS_ONLY: ${{ startsWith(github.ref_name, 'shots-overlay') && 'overlay' || '' }}
         run: dotnet run --project tools/Coreloom.PageShots/Coreloom.PageShots.csproj -c Release -- artifacts/pageshots
 
       - name: Upload the pictures

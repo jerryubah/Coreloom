@@ -59,6 +59,13 @@ internal static class Program
 
     private static async Task RunAsync(string output)
     {
+        // PAGESHOTS_ONLY=overlay (the shots-overlay-* branches): only the in-game overlay check, for quicker rounds.
+        if (Environment.GetEnvironmentVariable("PAGESHOTS_ONLY") == "overlay")
+        {
+            await OverlayCheck.RunAsync(output);
+            return;
+        }
+
         try
         {
             await ShootWindowAsync(output);

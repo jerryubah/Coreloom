@@ -7,7 +7,8 @@ namespace Coreloom.FrameProbe;
 
 /// <summary>
 /// A small Direct3D 11 "game" for checking the in-game overlay on a build machine (see the project file). Arguments:
-/// <c>--seconds N</c>, <c>--vsync</c> (present on the display's beat; otherwise as fast as it can), <c>--pcl reflex|fg</c>
+/// <c>--seconds N</c>, <c>--vsync</c> (present on the display's beat; otherwise as fast as it can), <c>--d3d12</c> (Direct3D 12
+/// on WARP instead of Direct3D 11, since 1.9.6), <c>--pcl reflex|fg</c>
 /// (NVIDIA PC Latency markers on every frame, or on every other one as with 2× frame generation), <c>--topmost</c> (a
 /// screen-filling window that puts itself back on top every 100 ms, as exclusive-fullscreen games do) and
 /// <c>--out file</c> (what it measured, one "name=value" per line).
@@ -22,6 +23,7 @@ internal static unsafe partial class Program
         double seconds = 10;
         bool vsync = false;
         bool topmost = false;
+        bool d3d12 = false;
         string pcl = "none";
         string? output = null;
         for (int i = 0; i < args.Length; i++)
@@ -31,6 +33,7 @@ internal static unsafe partial class Program
                 case "--seconds": seconds = double.Parse(args[++i], CultureInfo.InvariantCulture); break;
                 case "--vsync": vsync = true; break;
                 case "--topmost": topmost = true; break;
+                case "--d3d12": d3d12 = true; break;
                 case "--pcl": pcl = args[++i]; break;
                 case "--out": output = args[++i]; break;
             }
@@ -39,7 +42,7 @@ internal static unsafe partial class Program
         var report = new StringBuilder();
         try
         {
-            Run(seconds, vsync, topmost, pcl, report);
+            Run(seconds, vsync, topmost, d3d12, pcl, report);
         }
         catch (Exception e)
         {
@@ -58,7 +61,7 @@ internal static unsafe partial class Program
         return 0;
     }
 
-    private static void Run(double seconds, bool vsync, bool topmost, string pcl, StringBuilder report)
+    private static void Run(double seconds, bool vsync, bool topmost, bool d3d12, string pcl, StringBuilder report)
     {
         int screenW = GetSystemMetrics(0), screenH = GetSystemMetrics(1);
         (int x, int y, int w, int h) = topmost ? (0, 0, screenW, screenH) : (120, 120, 960, 540);
@@ -71,38 +74,14 @@ internal static unsafe partial class Program
         SetForegroundWindow(hwnd);
         var markers = pcl == "none" ? null : new PcLatencyMarkers();
 
-        // Direct3D 11 on WARP with a flip-model swap chain (DXGI_SWAP_CHAIN_DESC, x64 layout).
-        byte* desc = stackalloc byte[72];
-        new Span<byte>(desc, 72).Clear();
-        *(uint*)(desc + 0) = (uint)w;
-        *(uint*)(desc + 4) = (uint)h;
-        *(uint*)(desc + 16) = 28; // DXGI_FORMAT_R8G8B8A8_UNORM
-        *(uint*)(desc + 28) = 1; // SampleDesc.Count
-        *(uint*)(desc + 36) = 0x20; // DXGI_USAGE_RENDER_TARGET_OUTPUT
-        *(uint*)(desc + 40) = 2; // BufferCount
-        *(IntPtr*)(desc + 48) = hwnd;
-        *(int*)(desc + 56) = 1; // Windowed
-        *(uint*)(desc + 60) = 4; // DXGI_SWAP_EFFECT_FLIP_DISCARD
-        IntPtr swapChain, device, context;
-        int hr = D3D11CreateDeviceAndSwapChain(0, 5 /* WARP */, 0, 0, null, 0, 7, desc, &swapChain, &device, null, &context);
-        if (hr < 0)
-        {
-            throw new InvalidOperationException($"D3D11CreateDeviceAndSwapChain failed (0x{hr:X8})");
-        }
-
-        var textureId = new Guid("6f15aaf2-d208-4e89-9ab4-489535d34f9c");
-        IntPtr buffer, view;
-        Check(((delegate* unmanaged[Stdcall]<IntPtr, uint, Guid*, IntPtr*, int>)Vtable(swapChain, 9))(swapChain, 0, &textureId, &buffer), "GetBuffer");
-        Check(((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, void*, IntPtr*, int>)Vtable(device, 9))(device, buffer, null, &view), "CreateRenderTargetView");
-        var present = (delegate* unmanaged[Stdcall]<IntPtr, uint, uint, int>)Vtable(swapChain, 8);
-        var clear = (delegate* unmanaged[Stdcall]<IntPtr, IntPtr, float*, void>)Vtable(context, 50);
+        using IRenderer renderer = d3d12 ? new Direct3D12(hwnd, w, h) : new Direct3D11(hwnd, w, h);
+        report.AppendLine($"api={(d3d12 ? 12 : 11)}");
 
         var perSecond = new List<int>();
         long start = Stopwatch.GetTimestamp(), secondStart = start, lastTopCheck = start;
         long end = start + (long)(seconds * Stopwatch.Frequency);
         int frames = 0, total = 0, covered = 0, reasserts = 0, notInFront = 0;
         ulong frameId = 1;
-        float* color = stackalloc float[4];
         MSG message;
         while (Stopwatch.GetTimestamp() < end)
         {
@@ -121,18 +100,14 @@ internal static unsafe partial class Program
                 markers.Mark(2, frameId); // render submit start
             }
 
-            color[0] = (total % 120) / 120f;
-            color[1] = 0.2f;
-            color[2] = 0.4f;
-            color[3] = 1;
-            clear(context, view, color);
+            renderer.Draw((total % 120) / 120f, 0.2f, 0.4f);
             if (markers is not null && own)
             {
                 markers.Mark(3, frameId);
                 markers.Mark(4, frameId); // present start
             }
 
-            present(swapChain, vsync ? 1u : 0u, 0);
+            renderer.Present(vsync);
             if (markers is not null && own)
             {
                 markers.Mark(5, frameId++); // present end
@@ -175,6 +150,169 @@ internal static unsafe partial class Program
         report.AppendLine($"pid={Environment.ProcessId}");
         markers?.Dispose();
         DestroyWindow(hwnd);
+    }
+
+    private interface IRenderer : IDisposable
+    {
+        void Draw(float r, float g, float b);
+
+        void Present(bool vsync);
+    }
+
+    /// <summary>Direct3D 11 on WARP with a flip-model swap chain (DXGI_SWAP_CHAIN_DESC, x64 layout).</summary>
+    private sealed class Direct3D11 : IRenderer
+    {
+        private readonly IntPtr _swapChain, _context, _view;
+
+        public Direct3D11(IntPtr hwnd, int w, int h)
+        {
+            byte* desc = stackalloc byte[72];
+            new Span<byte>(desc, 72).Clear();
+            *(uint*)(desc + 0) = (uint)w;
+            *(uint*)(desc + 4) = (uint)h;
+            *(uint*)(desc + 16) = 28; // DXGI_FORMAT_R8G8B8A8_UNORM
+            *(uint*)(desc + 28) = 1; // SampleDesc.Count
+            *(uint*)(desc + 36) = 0x20; // DXGI_USAGE_RENDER_TARGET_OUTPUT
+            *(uint*)(desc + 40) = 2; // BufferCount
+            *(IntPtr*)(desc + 48) = hwnd;
+            *(int*)(desc + 56) = 1; // Windowed
+            *(uint*)(desc + 60) = 4; // DXGI_SWAP_EFFECT_FLIP_DISCARD
+            IntPtr swapChain, device, context;
+            int hr = D3D11CreateDeviceAndSwapChain(0, 5 /* WARP */, 0, 0, null, 0, 7, desc, &swapChain, &device, null, &context);
+            if (hr < 0)
+            {
+                throw new InvalidOperationException($"D3D11CreateDeviceAndSwapChain failed (0x{hr:X8})");
+            }
+
+            var textureId = new Guid("6f15aaf2-d208-4e89-9ab4-489535d34f9c");
+            IntPtr buffer, view;
+            Check(((delegate* unmanaged[Stdcall]<IntPtr, uint, Guid*, IntPtr*, int>)Vtable(swapChain, 9))(swapChain, 0, &textureId, &buffer), "GetBuffer");
+            Check(((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, void*, IntPtr*, int>)Vtable(device, 9))(device, buffer, null, &view), "CreateRenderTargetView");
+            (_swapChain, _context, _view) = (swapChain, context, view);
+        }
+
+        public void Draw(float r, float g, float b)
+        {
+            float* color = stackalloc float[4] { r, g, b, 1 };
+            ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, float*, void>)Vtable(_context, 50))(_context, _view, color);
+        }
+
+        public void Present(bool vsync) => ((delegate* unmanaged[Stdcall]<IntPtr, uint, uint, int>)Vtable(_swapChain, 8))(_swapChain, vsync ? 1u : 0u, 0);
+
+        public void Dispose()
+        {
+        }
+    }
+
+    /// <summary>
+    /// Direct3D 12 on WARP: a direct queue, a flip-model swap chain on it, and each frame a command list that clears the
+    /// back buffer (with the barriers a game has), then Present, then a wait on a fence for the frame to finish.
+    /// </summary>
+    private sealed class Direct3D12 : IRenderer
+    {
+        private const uint StatePresent = 0, StateRenderTarget = 4;
+        private readonly IntPtr _queue, _swapChain, _allocator, _list, _fence, _event;
+        private readonly IntPtr[] _buffers = new IntPtr[2];
+        private readonly nuint[] _targets = new nuint[2];
+        private ulong _fenceValue;
+
+        public Direct3D12(IntPtr hwnd, int w, int h)
+        {
+            var factoryId = new Guid("1bc6ea02-ef36-464f-bf0c-21ca39e5168a");   // IDXGIFactory4
+            var adapterId = new Guid("2411e7e1-12ac-4ccf-bd14-9798e8534dc0");   // IDXGIAdapter
+            var deviceId = new Guid("189819f1-1db6-4b57-be54-1821339b85f7");    // ID3D12Device
+            var queueId = new Guid("0ec870a6-5d7e-4c22-8cfc-5baae07616ed");     // ID3D12CommandQueue
+            var swapChain3Id = new Guid("94d99bdb-f1f8-4ab0-b236-7da0170edab1"); // IDXGISwapChain3
+            var heapId = new Guid("8efb471d-616c-4f49-90f7-127bb763fa51");      // ID3D12DescriptorHeap
+            var resourceId = new Guid("696442be-a72e-4059-bc79-5b5c98040fad");  // ID3D12Resource
+            var allocatorId = new Guid("6102dee4-af59-4b09-b999-b44d73f09b24"); // ID3D12CommandAllocator
+            var listId = new Guid("5b160d0f-ac1b-4185-8ba8-b3ae42a5a455");      // ID3D12GraphicsCommandList
+            var fenceId = new Guid("0a753dcf-c4d8-4b91-adf6-be5a60d95a76");     // ID3D12Fence
+
+            IntPtr factory, adapter, device, queue, swapChain1, swapChain, heap, allocator, list, fence;
+            Check(CreateDXGIFactory2(0, &factoryId, &factory), "CreateDXGIFactory2");
+            Check(((delegate* unmanaged[Stdcall]<IntPtr, Guid*, IntPtr*, int>)Vtable(factory, 27))(factory, &adapterId, &adapter), "EnumWarpAdapter");
+            Check(D3D12CreateDevice(adapter, 0xb000, &deviceId, &device), "D3D12CreateDevice");
+
+            byte* queueDesc = stackalloc byte[16];
+            new Span<byte>(queueDesc, 16).Clear(); // DIRECT, normal priority
+            Check(((delegate* unmanaged[Stdcall]<IntPtr, void*, Guid*, IntPtr*, int>)Vtable(device, 8))(device, queueDesc, &queueId, &queue), "CreateCommandQueue");
+
+            byte* desc = stackalloc byte[48]; // DXGI_SWAP_CHAIN_DESC1
+            new Span<byte>(desc, 48).Clear();
+            *(uint*)(desc + 0) = (uint)w;
+            *(uint*)(desc + 4) = (uint)h;
+            *(uint*)(desc + 8) = 28;   // R8G8B8A8_UNORM
+            *(uint*)(desc + 16) = 1;   // SampleDesc.Count
+            *(uint*)(desc + 24) = 0x20; // RENDER_TARGET_OUTPUT
+            *(uint*)(desc + 28) = 2;   // BufferCount
+            *(uint*)(desc + 36) = 4;   // FLIP_DISCARD
+            Check(((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, IntPtr, void*, void*, IntPtr, IntPtr*, int>)Vtable(factory, 15))(factory, queue, hwnd, desc, null, 0, &swapChain1), "CreateSwapChainForHwnd");
+            Check(((delegate* unmanaged[Stdcall]<IntPtr, Guid*, IntPtr*, int>)Vtable(swapChain1, 0))(swapChain1, &swapChain3Id, &swapChain), "QueryInterface IDXGISwapChain3");
+
+            byte* heapDesc = stackalloc byte[16];
+            new Span<byte>(heapDesc, 16).Clear();
+            *(uint*)(heapDesc + 0) = 2; // RTV
+            *(uint*)(heapDesc + 4) = 2; // two descriptors
+            Check(((delegate* unmanaged[Stdcall]<IntPtr, void*, Guid*, IntPtr*, int>)Vtable(device, 14))(device, heapDesc, &heapId, &heap), "CreateDescriptorHeap");
+            uint increment = ((delegate* unmanaged[Stdcall]<IntPtr, uint, uint>)Vtable(device, 15))(device, 2);
+            nuint start;
+            ((delegate* unmanaged[Stdcall]<IntPtr, nuint*, nuint*>)Vtable(heap, 9))(heap, &start); // returned through a pointer (MSVC's ABI for this method)
+            for (uint i = 0; i < 2; i++)
+            {
+                IntPtr buffer;
+                Check(((delegate* unmanaged[Stdcall]<IntPtr, uint, Guid*, IntPtr*, int>)Vtable(swapChain, 9))(swapChain, i, &resourceId, &buffer), "GetBuffer");
+                _buffers[i] = buffer;
+                _targets[i] = start + (i * increment);
+                ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, void*, nuint, void>)Vtable(device, 20))(device, buffer, null, _targets[i]);
+            }
+
+            Check(((delegate* unmanaged[Stdcall]<IntPtr, uint, Guid*, IntPtr*, int>)Vtable(device, 9))(device, 0, &allocatorId, &allocator), "CreateCommandAllocator");
+            Check(((delegate* unmanaged[Stdcall]<IntPtr, uint, uint, IntPtr, IntPtr, Guid*, IntPtr*, int>)Vtable(device, 12))(device, 0, 0, allocator, 0, &listId, &list), "CreateCommandList");
+            Check(((delegate* unmanaged[Stdcall]<IntPtr, int>)Vtable(list, 9))(list), "Close");
+            Check(((delegate* unmanaged[Stdcall]<IntPtr, ulong, uint, Guid*, IntPtr*, int>)Vtable(device, 36))(device, 0, 0, &fenceId, &fence), "CreateFence");
+            (_queue, _swapChain, _allocator, _list, _fence) = (queue, swapChain, allocator, list, fence);
+            _event = CreateEventW(0, 0, 0, 0);
+        }
+
+        public void Draw(float r, float g, float b)
+        {
+            uint index = ((delegate* unmanaged[Stdcall]<IntPtr, uint>)Vtable(_swapChain, 36))(_swapChain);
+            Check(((delegate* unmanaged[Stdcall]<IntPtr, int>)Vtable(_allocator, 8))(_allocator), "Reset allocator");
+            Check(((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, IntPtr, int>)Vtable(_list, 10))(_list, _allocator, 0), "Reset list");
+            Barrier(_buffers[index], StatePresent, StateRenderTarget);
+            float* color = stackalloc float[4] { r, g, b, 1 };
+            ((delegate* unmanaged[Stdcall]<IntPtr, nuint, float*, uint, void*, void>)Vtable(_list, 48))(_list, _targets[index], color, 0, null);
+            Barrier(_buffers[index], StateRenderTarget, StatePresent);
+            Check(((delegate* unmanaged[Stdcall]<IntPtr, int>)Vtable(_list, 9))(_list), "Close");
+            IntPtr list = _list;
+            ((delegate* unmanaged[Stdcall]<IntPtr, uint, IntPtr*, void>)Vtable(_queue, 10))(_queue, 1, &list);
+        }
+
+        private void Barrier(IntPtr resource, uint before, uint after)
+        {
+            byte* barrier = stackalloc byte[32]; // D3D12_RESOURCE_BARRIER, a transition
+            new Span<byte>(barrier, 32).Clear();
+            *(IntPtr*)(barrier + 8) = resource;
+            *(uint*)(barrier + 16) = 0xFFFFFFFF; // all subresources
+            *(uint*)(barrier + 20) = before;
+            *(uint*)(barrier + 24) = after;
+            ((delegate* unmanaged[Stdcall]<IntPtr, uint, void*, void>)Vtable(_list, 26))(_list, 1, barrier);
+        }
+
+        public void Present(bool vsync)
+        {
+            ((delegate* unmanaged[Stdcall]<IntPtr, uint, uint, int>)Vtable(_swapChain, 8))(_swapChain, vsync ? 1u : 0u, 0);
+            ulong value = ++_fenceValue;
+            ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, ulong, int>)Vtable(_queue, 14))(_queue, _fence, value);
+            if (((delegate* unmanaged[Stdcall]<IntPtr, ulong>)Vtable(_fence, 8))(_fence) < value)
+            {
+                ((delegate* unmanaged[Stdcall]<IntPtr, ulong, IntPtr, int>)Vtable(_fence, 9))(_fence, value, _event);
+                WaitForSingleObject(_event, 5000);
+            }
+        }
+
+        public void Dispose() => CloseHandle(_event);
     }
 
     /// <summary>Another program's visible topmost window above this one, overlapping it.</summary>
@@ -234,6 +372,22 @@ internal static unsafe partial class Program
     [LibraryImport("d3d11.dll")]
     private static partial int D3D11CreateDeviceAndSwapChain(IntPtr adapter, int driverType, IntPtr software, uint flags, int* featureLevels, uint count,
         uint sdkVersion, byte* swapChainDesc, IntPtr* swapChain, IntPtr* device, int* featureLevel, IntPtr* context);
+
+    [LibraryImport("dxgi.dll")]
+    private static partial int CreateDXGIFactory2(uint flags, Guid* riid, IntPtr* factory);
+
+    [LibraryImport("d3d12.dll")]
+    private static partial int D3D12CreateDevice(IntPtr adapter, int minimumFeatureLevel, Guid* riid, IntPtr* device);
+
+    [LibraryImport("kernel32.dll", EntryPoint = "CreateEventW")]
+    private static partial IntPtr CreateEventW(IntPtr attributes, int manualReset, int initialState, IntPtr name);
+
+    [LibraryImport("kernel32.dll")]
+    private static partial uint WaitForSingleObject(IntPtr handle, uint milliseconds);
+
+    [LibraryImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool CloseHandle(IntPtr handle);
 
     [LibraryImport("user32.dll", EntryPoint = "CreateWindowExW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     private static partial IntPtr CreateWindowEx(uint exStyle, string className, string name, uint style, int x, int y, int w, int h, IntPtr parent, IntPtr menu, IntPtr instance, IntPtr param);

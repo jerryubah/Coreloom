@@ -67,6 +67,10 @@ internal sealed partial class OverlayService : IDisposable
     private IntPtr _lastForeground;
     private bool _countingFrames;
     private bool _hiddenForFullscreen;
+    private InGameDrawer? _inGame;
+    private InGameRenderer? _renderer;
+    private bool _drawingInside;
+    private string? _insideLogged;
     private string? _yieldLogged;
     private string? _fullscreenLogged;
     private bool _disposed;
@@ -78,6 +82,12 @@ internal sealed partial class OverlayService : IDisposable
 
     /// <summary>How the hotkey listens ("raw input", "keyboard hook" or null).</summary>
     internal string? HotkeyMethod => _hotkey.Method;
+
+    /// <summary>For the overlay check: what draws the overlay inside games (null until it was first needed).</summary>
+    internal InGameDrawer? InGame => _inGame;
+
+    /// <summary>For the overlay check: the overlay is drawn inside the game in front right now (its window is hidden).</summary>
+    internal bool DrawingInside => _drawingInside;
 
     public OverlayService(ShellViewModel shell, SettingsService settings, Dispatcher dispatcher, EtwFrameRateSource frameRates, PresentMonSource insights)
     {
@@ -117,6 +127,8 @@ internal sealed partial class OverlayService : IDisposable
         _hotkey.Dispose();
         _frameRates.Release(FrameRateOwner);
         _insights.Release(FrameRateOwner);
+        _inGame?.Dispose();
+        _inGame = null;
         _window?.Close();
         _window = null;
     }
@@ -252,6 +264,11 @@ internal sealed partial class OverlayService : IDisposable
 
         if (on && _overlay.HasContent)
         {
+            if (options.DrawInsideGames && _inGame is null && OperatingSystem.IsWindows())
+            {
+                _inGame = new InGameDrawer(_overlay.FrameTimes, LibraryFolders, RememberCrash);
+            }
+
             if (_window is null)
             {
                 _window = new OverlayWindow(_overlay);
@@ -260,7 +277,11 @@ internal sealed partial class OverlayService : IDisposable
                 _window.SetMovable(_overlay.IsMoving);
             }
 
-            if (StepsAsideNow())
+            if (_drawingInside)
+            {
+                // Drawn inside the game in front: Tick decides (showing the window now would put it over the game).
+            }
+            else if (StepsAsideNow())
             {
                 // An exclusive-fullscreen game is in front: showing a window now would cover it. Tick shows the overlay
                 // once it isn't.
@@ -288,6 +309,9 @@ internal sealed partial class OverlayService : IDisposable
 
             _overlay.Tick(null);
             _overlay.IsMoving = false;
+            _inGame?.Follow(null, IntPtr.Zero, options, wanted: false); // nothing drawn inside any game
+            _drawingInside = false;
+            _card.SetLiveDrawStatus(null);
             Yield(false);
         }
     }
@@ -338,6 +362,12 @@ internal sealed partial class OverlayService : IDisposable
 
         Yield(processId is not null);
 
+        // Drawn inside the game in front (since 1.9.6): no window over it at all, also in exclusive fullscreen.
+        if (DrawInside(window, foreground, processId, program))
+        {
+            return;
+        }
+
         // An exclusive-fullscreen game in front: step aside (a window over it can throw it out of fullscreen or crash it),
         // and come back once it isn't in front any more.
         if (processId is not null && StepsAsideNow())
@@ -387,6 +417,125 @@ internal sealed partial class OverlayService : IDisposable
             }
         }
     }
+
+    /// <summary>
+    /// Has the overlay drawn inside the game in front when it qualifies (<see cref="InGameOverlay.Judge"/>) and the DLL
+    /// reports drawing in its frames; then hides the overlay's window and returns true. Otherwise the window does the job
+    /// (also while the DLL starts, so the readings never vanish). Also sets the line under "In-game overlay" on the
+    /// Gaming page.
+    /// </summary>
+    private bool DrawInside(OverlayWindow window, IntPtr foreground, int? processId, string? program)
+    {
+        var drawer = _inGame;
+        if (drawer is null || !Options.DrawInsideGames)
+        {
+            drawer?.Follow(null, IntPtr.Zero, Options, wanted: false);
+            _card.SetLiveDrawStatus(null);
+            return LeaveInside(window);
+        }
+
+        // Being moved: the window takes the drags.
+        var verdict = drawer.Follow(processId, foreground, Options, wanted: !_overlay.IsMoving);
+        _card.SetLiveDrawStatus(processId is null || program is null || verdict == InGameVerdict.NotAGame || _overlay.IsMoving
+            ? null
+            : InGameOverlay.Describe(verdict, program));
+
+        if (verdict is not (InGameVerdict.Inside or InGameVerdict.Starting) || !PublishPicture(drawer, foreground))
+        {
+            drawer.Publish(null, default, visible: false, FrameGraphModel.MaxRedrawRate);
+            return LeaveInside(window);
+        }
+
+        if (verdict != InGameVerdict.Inside)
+        {
+            return LeaveInside(window);
+        }
+
+        if (!_drawingInside)
+        {
+            _drawingInside = true;
+            if (_insideLogged != program)
+            {
+                _insideLogged = program;
+                var report = processId is int id ? drawer.Report(id) : null;
+                Log.Info(LogCategory, $"Overlay drawn inside {program} (Direct3D {report?.Api}, {report?.BackWidth}x{report?.BackHeight}); its window is hidden, so nothing sits over the game.");
+            }
+        }
+
+        if (window.IsVisible)
+        {
+            window.Hide();
+        }
+
+        return true;
+    }
+
+    /// <summary>Not (or no longer) drawn inside: the window shows again on this tick, unless a fullscreen game says otherwise.</summary>
+    private bool LeaveInside(OverlayWindow window)
+    {
+        if (_drawingInside)
+        {
+            _drawingInside = false;
+            _hiddenForFullscreen = !window.IsVisible; // the check below shows it again when it may
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Draws the overlay's picture for the game in front at the size it has on that screen (in the game's frame pixels)
+    /// and hands it to the drawer with its place in the frame: one of nine places plus the offset, as for the window.
+    /// </summary>
+    private bool PublishPicture(InGameDrawer drawer, IntPtr foreground)
+    {
+        IntPtr monitor = MonitorFromWindow(foreground, MonitorDefaultToPrimary);
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (monitor == IntPtr.Zero || !GetMonitorInfo(monitor, ref info))
+        {
+            return false;
+        }
+
+        double dpi = GetDpiForMonitor(monitor, 0, out uint dpiX, out _) == 0 && dpiX > 0 ? dpiX / 96.0 : 1;
+        var screen = info.Monitor;
+        int screenWidth = screen.Right - screen.Left, screenHeight = screen.Bottom - screen.Top;
+        _overlay.ScreenScale = OverlayPlacements.ScreenScale(screenHeight / dpi);
+
+        // The game's frame can be a different size from its window (a lower render size it lets Windows stretch): the
+        // overlay keeps the size it has on screen.
+        (int Width, int Height) client = GetClientRect(foreground, out var rect) && rect.Right > 0 && rect.Bottom > 0
+            ? (rect.Right, rect.Bottom)
+            : (screenWidth, screenHeight);
+        var frame = drawer.FrameSize ?? client;
+        double scale = Math.Clamp(dpi * frame.Height / (double)client.Height, 0.5, 6);
+
+        _renderer ??= new InGameRenderer(_overlay);
+        var picture = _renderer.Render(scale, Math.Min(InGameDrawer.MaxWidth, frame.Width), Math.Min(InGameDrawer.MaxHeight, frame.Height));
+        if (picture is null)
+        {
+            return false;
+        }
+
+        var (position, offsetX, offsetY) = _overlay.Placement;
+        var place = OverlayPlacements.Locate(0, 0, frame.Width, frame.Height, picture.Width, picture.Height, position,
+            (int)Math.Round(Options.EdgeMargin * scale), (int)Math.Round(offsetX * scale), (int)Math.Round(offsetY * scale));
+        drawer.Publish(picture, place, visible: true, FrameGraphModel.MaxRedrawRate);
+        return true;
+    }
+
+    /// <summary>The install folders of the library's games (not a custom game added from a broad folder such as Desktop).</summary>
+    private IEnumerable<string> LibraryFolders() => _shell.Gaming.LibrarySnapshot()
+        .Where(g => g.Store != Coreloom.Core.Gaming.GameStore.Custom || !Coreloom.Core.Gaming.CustomGames.IsBroadFolder(g.InstallPath))
+        .Select(g => g.InstallPath)
+        .OfType<string>();
+
+    /// <summary>A game closed unexpectedly with the overlay drawn inside it: it gets the overlay's own window from now on.</summary>
+    private void RememberCrash(string program) => _dispatcher.BeginInvoke(() => _settings.Update("Overlay", s =>
+    {
+        if (!s.Overlay.WindowOnlyGames.Contains(program, StringComparer.OrdinalIgnoreCase))
+        {
+            s.Overlay.WindowOnlyGames.Add(program);
+        }
+    }));
 
     /// <summary>
     /// An exclusive-fullscreen Direct3D program is in front (and the overlay isn't asked to show over one): Windows'
@@ -571,6 +720,10 @@ internal sealed partial class OverlayService : IDisposable
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool GetWindowRect(IntPtr hwnd, out NativeRect rect);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetClientRect(IntPtr hwnd, out NativeRect rect);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

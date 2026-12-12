@@ -16,7 +16,9 @@ namespace Coreloom.PageShots;
 /// 1.9.5: the in-game overlay checked on this (real) Windows with a small Direct3D game (tools/Coreloom.FrameProbe,
 /// path in the FRAMEPROBE variable): what the frame counter costs the game with 1.9.4's event selection and with
 /// 1.9.5's, then the whole overlay (Coreloom's own overlay service, frame counter, PresentMon and hotkey) over a game
-/// with 2× frame generation that keeps putting its window on top. Written to overlay-check.md.
+/// with 2× frame generation that keeps putting its window on top. 1.9.6: the overlay drawn inside the game (Direct3D
+/// 11 and 12) through Coreloom's overlay DLL, with screen pictures, and what each way of showing it costs the game.
+/// Written to overlay-check.md.
 /// </summary>
 internal static partial class OverlayCheck
 {
@@ -27,7 +29,7 @@ internal static partial class OverlayCheck
     {
         string? probe = Environment.GetEnvironmentVariable("FRAMEPROBE");
         var md = new StringBuilder();
-        md.AppendLine("# In-game overlay check (1.9.5)");
+        md.AppendLine("# In-game overlay check (1.9.6)");
         md.AppendLine();
         if (probe is null || !File.Exists(probe))
         {
@@ -61,6 +63,15 @@ internal static partial class OverlayCheck
         Coreloom.Core.Diagnostics.Log.AddSink(log);
         try
         {
+            await InsideAsync(probe, output, md);
+        }
+        catch (Exception e)
+        {
+            md.AppendLine($"The in-game drawing check failed: {e}");
+        }
+
+        try
+        {
             await OverlayAsync(probe, output, md);
         }
         catch (Exception e)
@@ -77,7 +88,7 @@ internal static partial class OverlayCheck
         md.AppendLine("## The log during the overlay check");
         md.AppendLine();
         md.AppendLine("```");
-        foreach (string line in lines.Take(60))
+        foreach (string line in lines.Take(90))
         {
             md.AppendLine(line.Length > 400 ? line[..400] + "…" : line);
         }
@@ -355,6 +366,135 @@ internal static partial class OverlayCheck
                 Marshal.FreeHGlobal(_name);
             }
         }
+    }
+
+    // ---- 4. Drawn inside the game (1.9.6) -------------------------------------------------------------------
+
+    /// <summary>
+    /// The overlay drawn inside the game through Coreloom's overlay DLL: the probe is copied under a "steamapps\common"
+    /// folder (so Coreloom takes it for a game), then run with Direct3D 11 and with Direct3D 12; what the DLL reports,
+    /// what the overlay's window does, and a picture of the game's window on screen. Then what the game measures with
+    /// no overlay, the overlay's window over it, and the overlay drawn inside it.
+    /// </summary>
+    private static async Task InsideAsync(string probe, string output, StringBuilder md)
+    {
+        md.AppendLine("## Drawn inside the game (1.9.6)");
+        md.AppendLine();
+        string dll = Path.Combine(AppContext.BaseDirectory, "CoreloomOverlay64.dll");
+        md.AppendLine($"- The overlay DLL next to the app: {(File.Exists(dll) ? $"{new FileInfo(dll).Length / 1024} KB" : "**missing**")}.");
+        string game = CopyAsGame(probe);
+        md.AppendLine($"- The probe, copied as a game: `{game}`.");
+
+        var data = new SampleData();
+        var shell = SampleSettings.Shell(data, new SampleReleases(none: true));
+        var settings = data.Settings;
+        settings.Update("Overlay", s =>
+        {
+            s.Overlay.Enabled = true;
+            s.Overlay.HasBeenEnabled = true;
+            s.Overlay.Hotkey = OverlayHotkey.Default;
+            s.Overlay.DrawInsideGames = true;
+            s.Overlay.Position = OverlayPosition.TopLeft;
+            s.Overlay.Items = OverlayCatalog.Normalize([OverlayCatalog.Fps, OverlayCatalog.RealFps, OverlayCatalog.FrameGraph, OverlayCatalog.GpuLoad, OverlayCatalog.GpuTemperature]);
+        });
+        using var frameRates = new EtwFrameRateSource();
+        using var insights = new PresentMonSource();
+        var service = new OverlayService(shell, settings, Dispatcher.CurrentDispatcher, frameRates, insights);
+        service.Start();
+        await Pump(shell, data, 1);
+        AllowSetForegroundWindow(-1);
+
+        foreach (string api in new[] { "11", "12" })
+        {
+            string report = Path.Combine(output, $"probe-inside-d3d{api}.txt");
+            var run = RunProbeAsync(game, $"--seconds 26 --vsync --pcl fg{(api == "12" ? " --d3d12" : "")}", report);
+            var watch = Stopwatch.StartNew();
+            int pid = 0;
+            while (watch.Elapsed.TotalSeconds < 14 && !(service.DrawingInside && watch.Elapsed.TotalSeconds > 8))
+            {
+                await Pump(shell, data, 0.5);
+                pid = pid == 0 ? FindProbe() : pid;
+            }
+
+            await Pump(shell, data, 2);
+            var state = pid > 0 ? service.InGame?.Report(pid) : null;
+            md.AppendLine($"- **Direct3D {api}**, after {watch.Elapsed.TotalSeconds:0} s: drawn inside **{service.DrawingInside}**; the DLL reports "
+                + (state is { } r ? $"state {r.State} (2 = drawing), Direct3D {r.Api}, {r.BackWidth}×{r.BackHeight}, {r.FramesDrawn} frames drawn, error 0x{r.Error:X8}" : "nothing (not loaded)")
+                + $"; overlay line **{Line(shell)}**; on the Gaming page: \"{shell.Gaming.OverlaySettings.DrawStatus}\".");
+            ScreenCapture.Save(new System.Windows.Int32Rect(100, 100, 1000, 580), Path.Combine(output, $"overlay-inside-d3d{api}.png"));
+            var result = await run;
+            md.AppendLine($"  - The game: {Get(result, "fps_mean")} FPS, {Get(result, "presents")} presents{(result.TryGetValue("error", out string? error) ? $", error: {error}" : "")}; picture overlay-inside-d3d{api}.png.");
+            await Pump(shell, data, 1);
+        }
+
+        // What it costs: the game presents as fast as it can with no overlay, with the overlay's window over it, and with
+        // the overlay drawn inside it, in turn.
+        md.AppendLine();
+        md.AppendLine("What each way costs the game (Direct3D 11, presenting as fast as it can, 7 s a round, 3 rounds in turn):");
+        md.AppendLine();
+        var fps = new Dictionary<string, List<double>> { ["no overlay"] = [], ["its window over the game"] = [], ["drawn inside the game"] = [] };
+        var inside = new List<bool>();
+        for (int round = 0; round < Rounds; round++)
+        {
+            foreach (string way in fps.Keys)
+            {
+                settings.Update("Overlay", s =>
+                {
+                    s.Overlay.Enabled = way != "no overlay";
+                    s.Overlay.DrawInsideGames = way == "drawn inside the game";
+                });
+                await Pump(shell, data, 0.5);
+                var run = RunProbeAsync(game, "--seconds 7", Path.Combine(output, $"probe-inside-cost-{fps.Keys.ToList().IndexOf(way)}-{round}.txt"));
+                bool sawInside = false;
+                for (int i = 0; i < 14; i++)
+                {
+                    await Pump(shell, data, 0.5);
+                    sawInside |= service.DrawingInside;
+                }
+
+                var result = await run;
+                if (result.TryGetValue("fps_mean", out string? value))
+                {
+                    fps[way].Add(double.Parse(value, CultureInfo.InvariantCulture));
+                }
+
+                if (way == "drawn inside the game")
+                {
+                    inside.Add(sawInside);
+                }
+            }
+        }
+
+        double baseline = Median(fps["no overlay"]);
+        md.AppendLine("| The overlay | Game FPS (median) | Each round | Change |");
+        md.AppendLine("|---|---|---|---|");
+        foreach (var (way, list) in fps)
+        {
+            double median = Median(list);
+            string change = way == "no overlay" || baseline <= 0 ? "—" : $"{(median - baseline) / baseline * 100:+0.0;-0.0} %";
+            md.AppendLine($"| {way} | {median:0.0} | {string.Join(", ", list.Select(v => v.ToString("0", CultureInfo.InvariantCulture)))} | {change} |");
+        }
+
+        md.AppendLine();
+        md.AppendLine($"Drawn inside in each \"inside\" round: {string.Join(", ", inside)}. This machine draws with WARP (the processor), in a 960×540 "
+            + "window, so Windows composes the game either way: the frames a window costs on a real graphics card (it stops the game being shown "
+            + "directly) can't happen here, and the numbers mostly show what each way takes from the processor.");
+        md.AppendLine();
+        service.Dispose();
+    }
+
+    /// <summary>The probe's folder copied under a "steamapps\common" folder in the temp folder; returns the copied program.</summary>
+    private static string CopyAsGame(string probe)
+    {
+        string source = Path.GetDirectoryName(probe)!;
+        string target = Path.Combine(Path.GetTempPath(), "coreloom-check", "steamapps", "common", "Frame Probe");
+        Directory.CreateDirectory(target);
+        foreach (string file in Directory.EnumerateFiles(source))
+        {
+            File.Copy(file, Path.Combine(target, Path.GetFileName(file)), overwrite: true);
+        }
+
+        return Path.Combine(target, Path.GetFileName(probe));
     }
 
     // ---- 3. The whole overlay over a game ------------------------------------------------------------------

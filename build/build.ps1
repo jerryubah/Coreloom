@@ -159,6 +159,11 @@ Invoke-Native 'dotnet' @('--version')
 Write-Step 'Restore'
 Invoke-Native 'dotnet' (@('restore', $Solution) + $msbuildProps)
 
+if ($IsWindows -or $env:OS -eq 'Windows_NT') {
+    Write-Step 'In-game overlay DLL (native)'
+    & (Join-Path $Root 'build/overlay/build-overlay.ps1')
+}
+
 Write-Step "Build ($Configuration)"
 Invoke-Native 'dotnet' (@('build', $Solution, '-c', $Configuration, '--no-restore', '-nologo') + $msbuildProps)
 
@@ -185,7 +190,7 @@ if ($Publish) {
     Invoke-Native 'dotnet' (@('publish', (Join-Path $Root 'src/Coreloom.Diagnostics/Coreloom.Diagnostics.csproj')) + $publishCommon)
     Invoke-Native 'dotnet' (@('publish', (Join-Path $Root 'src/Coreloom.App/Coreloom.App.csproj'), '-p:PublishReadyToRun=true') + $publishCommon)
 
-    foreach ($required in @('Coreloom.exe', 'CoreloomDiag.exe', 'Coreloom.dll', 'Coreloom.Core.dll', 'Coreloom.Hardware.dll', 'PresentMon\PresentMon.exe', 'PresentMon\LICENSE.txt')) {
+    foreach ($required in @('Coreloom.exe', 'CoreloomDiag.exe', 'Coreloom.dll', 'Coreloom.Core.dll', 'Coreloom.Hardware.dll', 'PresentMon\PresentMon.exe', 'PresentMon\LICENSE.txt', 'CoreloomOverlay64.dll')) {
         if (-not (Test-Path (Join-Path $PublishDir $required))) { throw "Publish output is missing $required" }
     }
 }

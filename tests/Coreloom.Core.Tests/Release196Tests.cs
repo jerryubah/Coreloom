@@ -138,4 +138,81 @@ public class Release196Tests
         settings.Normalize();
         Assert.Equal(["VALORANT-Win64-Shipping.exe", "game.exe"], settings.WindowOnlyGames);
     }
+
+    private static readonly string[] Dx11 = ["kernel32.dll", "dxgi.dll", "d3d11.dll", "user32.dll"];
+
+    private static InGameVerdict Judge(string path, string[] modules, string[]? beside = null, bool is64 = true, string[]? library = null,
+        OverlaySettings? settings = null) =>
+        InGameOverlay.Judge(path, is64, modules, beside ?? ["Game.exe", "Data"], library ?? [], settings ?? new OverlaySettings());
+
+    [Fact]
+    public void ASteamDirectXGame_IsDrawnInside()
+    {
+        Assert.Equal(InGameVerdict.Inside, Judge(@"D:\SteamLibrary\steamapps\common\Cyberpunk 2077\bin\x64\Cyberpunk2077.exe", ["dxgi.dll", "D3D12.dll"]));
+        Assert.Equal(InGameVerdict.Inside, Judge(@"C:\Program Files\Epic Games\Hades\Hades.exe", Dx11));
+    }
+
+    [Fact]
+    public void ALibraryGameOutsideAStoreFolder_IsDrawnInside_ButAProgramThatIsNoGame_IsNot()
+    {
+        string[] library = [@"E:\MyGames\Witcher 3"];
+        Assert.Equal(InGameVerdict.Inside, Judge(@"E:\MyGames\Witcher 3\bin\x64_dx12\witcher3.exe", Dx11, library: library));
+        Assert.Equal(InGameVerdict.NotAGame, Judge(@"C:\Program Files\Google\Chrome\Application\chrome.exe", Dx11, library: library));
+        Assert.Equal(InGameVerdict.NotAGame, Judge(@"E:\MyGamesExtra\tool.exe", Dx11, library: library)); // a folder's prefix isn't the folder
+        Assert.Equal(InGameVerdict.NotAGame, Judge("", Dx11));
+    }
+
+    [Fact]
+    public void GamesWithAntiCheat_KeepTheWindow()
+    {
+        const string Game = @"C:\Program Files (x86)\Steam\steamapps\common\Apex Legends\r5apex.exe";
+        Assert.Equal(InGameVerdict.AntiCheat, Judge(Game, [.. Dx11, "EasyAntiCheat_EOS.dll"]));
+        Assert.Equal(InGameVerdict.AntiCheat, Judge(Game, Dx11, beside: ["r5apex.exe", "EasyAntiCheat"]));
+        Assert.Equal(InGameVerdict.AntiCheat, Judge(Game, [.. Dx11, "BEClient_x64.dll"]));
+        Assert.Equal(InGameVerdict.AntiCheat, Judge(Game, Dx11, beside: ["start_protected_game.exe"]));
+        Assert.Equal(InGameVerdict.AntiCheat, Judge(@"C:\Riot Games\VALORANT\live\ShooterGame\Binaries\Win64\VALORANT-Win64-Shipping.exe", [.. Dx11, "vgk.sys"]));
+        Assert.Equal(InGameVerdict.AntiCheat, Judge(@"C:\Games\Fortnite\FortniteClient-Win64-Shipping_EAC_EOS.exe", Dx11));
+        // Anti-cheat is the reason given even for a 32-bit or non-DirectX game: the window is the answer either way.
+        Assert.Equal(InGameVerdict.AntiCheat, Judge(Game, ["opengl32.dll", "BEClient.dll"], is64: false));
+    }
+
+    [Fact]
+    public void ThirtyTwoBitGames_OtherGraphicsAndTheOwnWindowList_KeepTheWindow()
+    {
+        const string Game = @"C:\Games\Old\old.exe";
+        Assert.Equal(InGameVerdict.ThirtyTwoBit, Judge(Game, Dx11, is64: false));
+        Assert.Equal(InGameVerdict.NotDirectX, Judge(Game, ["vulkan-1.dll", "dxgi.dll"]));
+        Assert.Equal(InGameVerdict.NotDirectX, Judge(Game, ["d3d9.dll"]));
+        Assert.Equal(InGameVerdict.NotDirectX, Judge(Game, ["dxgi.dll"]));
+
+        var settings = new OverlaySettings { WindowOnlyGames = ["OLD.EXE"] };
+        Assert.Equal(InGameVerdict.WindowOnly, Judge(Game, Dx11, settings: settings));
+        Assert.Equal(InGameVerdict.TurnedOff, Judge(Game, Dx11, settings: new OverlaySettings { DrawInsideGames = false }));
+    }
+
+    [Fact]
+    public void ModulesWithFullPaths_AreJudgedByTheirNames() =>
+        Assert.Equal(InGameVerdict.Inside, Judge(@"C:\Games\x\x.exe", [@"C:\Windows\System32\dxgi.dll", @"C:\Windows\System32\d3d11.dll"]));
+
+    [Theory]
+    [InlineData(0xC0000005u, true)]  // access violation
+    [InlineData(0xC0000409u, true)]  // stack buffer overrun / fail-fast
+    [InlineData(0xE06D7363u, true)]  // unhandled C++ exception
+    [InlineData(0u, false)]
+    [InlineData(1u, false)]
+    [InlineData(0xC000013Au, false)] // closed with Ctrl+C
+    public void ACrashExitCode_IsToldApart_FromAnOrdinaryExit(uint code, bool crash) => Assert.Equal(crash, InGameOverlay.IsCrash(code));
+
+    [Fact]
+    public void EachVerdict_HasALineForTheGamingPage()
+    {
+        foreach (var verdict in Enum.GetValues<InGameVerdict>())
+        {
+            string line = InGameOverlay.Describe(verdict, "game.exe");
+            Assert.Contains("game.exe", line);
+            Assert.EndsWith(".", line);
+        }
+
+        Assert.Contains("no frames", InGameOverlay.Describe(InGameVerdict.Inside, "game.exe"));
+    }
 }
