@@ -88,13 +88,13 @@
               </Grid.RowDefinitions>
 
               <TextBlock Text="Core clock offset" Style="{StaticResource Text.Label}" VerticalAlignment="Center" />
-              <Slider Grid.Column="1" Style="{StaticResource Slider.Default}" Minimum="{Binding Limits.CoreMin}" Maximum="{Binding Limits.CoreMax}"
+              <Slider Grid.Column="1" Style="{StaticResource Slider.Default}" Minimum="{Binding CoreSliderMin}" Maximum="{Binding CoreSliderMax}"
                       TickFrequency="15" IsSnapToTickEnabled="True" Value="{Binding DraftCore, Converter={StaticResource IntToDouble}}"
                       IsEnabled="{Binding Limits.CanOffsetCore}" AutomationProperties.Name="Core clock offset" />
               <TextBlock Grid.Column="2" Text="{Binding DraftCoreText}" FontFamily="{StaticResource MonoFont}" FontSize="12.5" Foreground="{DynamicResource Brush.Text}" HorizontalAlignment="Right" VerticalAlignment="Center" />
 
               <TextBlock Grid.Row="1" Text="Memory clock offset" Style="{StaticResource Text.Label}" VerticalAlignment="Center" Margin="0,10,0,0" />
-              <Slider Grid.Row="1" Grid.Column="1" Style="{StaticResource Slider.Default}" Minimum="{Binding Limits.MemoryMin}" Maximum="{Binding Limits.MemoryMax}"
+              <Slider Grid.Row="1" Grid.Column="1" Style="{StaticResource Slider.Default}" Minimum="{Binding MemorySliderMin}" Maximum="{Binding MemorySliderMax}"
                       TickFrequency="25" IsSnapToTickEnabled="True" Value="{Binding DraftMemory, Converter={StaticResource IntToDouble}}" Margin="0,10,0,0"
                       IsEnabled="{Binding Limits.CanOffsetMemory}" AutomationProperties.Name="Memory clock offset" />
               <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding DraftMemoryText}" FontFamily="{StaticResource MonoFont}" FontSize="12.5" Foreground="{DynamicResource Brush.Text}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,10,0,0" />

@@ -174,6 +174,25 @@ Work through each area and tick what works.
       rising into place one after another; the title types itself in; a chart draws its line in from the left when
       its page appears; an export error shows as a light pill rising from the bottom. *Settings › Appearance › Reduce
       motion* turns every one of these off.
+- [ ] (1.9.6) **The overlay drawn inside games.** With the overlay on, start a DirectX 11 or 12 game from your library
+      (borderless or exclusive fullscreen). Within a few seconds the card under *In-game overlay* on the Gaming page reads
+      *Drawing inside …: no window over it*, and the overlay shows in the game's own picture (also in exclusive
+      fullscreen). Compare the frame rate with the overlay off: there should be no difference you can measure. A game
+      with anti-cheat (Valorant, Fortnite, Apex) says *it has anti-cheat* and gets the overlay's own window; *Customize ›
+      Draw inside games* off gives every game the window. *Settings › Logs* (Overlay) says how the DLL was loaded.
+- [ ] (1.9.6) **Real FPS.** In a game with DLSS Frame Generation at 2×, the overlay reads e.g. *60 real · 2× FG* beside
+      about 120 FPS (with 4× multi frame generation, *30 real · 4× FG* beside 120). The log line *Real FPS in …* every
+      15 s says what each source saw (shown FPS, Reflex markers, PresentMon); please send it if the numbers look wrong.
+- [ ] (1.9.6) **Overclocking & Undervolting.** On the Gaming page the section names your card and shows its clock,
+      voltage, temperature, power and fans. Apply *Efficient undervolt*: after a 20-second check the badge reads it,
+      the clock under load stays near your usual one and the voltage and power drop (compare with GPU-Z or HWiNFO);
+      *Reset to stock* puts everything back. *Curves & fans* draws your card's curve (if your driver gives it): drag the
+      point and the summary says the clock and voltage; *Apply and check*. Turn on *Use my curve* for the fans and watch
+      them follow; close Coreloom and they go back to the card's own control. Try *Automatic undervolt* (about 10
+      minutes, play nothing meanwhile). Afterburner or another tuning tool should be closed while you test.
+- [ ] (1.9.6) *Maximum graphics card performance* is back in Game Boost: on, the NVIDIA Control Panel's *Power
+      management mode* reads *Prefer maximum performance*; off, the default. If 1.9.5's *Reflex low latency* had set
+      *Low Latency Mode: Ultra*, it reads *Off* (the default) after updating.
 - [ ] (1.9.5) **The overlay in your games.** With the overlay on, play a game you know the frame rate of with the
       overlay off (borderless or windowed): the difference should be small, much less than 1.9.4's 7–8 FPS. Then in
       a game set to exclusive fullscreen: the overlay steps aside (no flicker, no drop to the desktop, no crash) and

@@ -685,7 +685,7 @@
                     </StackPanel>
                     <Button Grid.Column="1" Style="{StaticResource Button.Subtle}" Content="Stop" Padding="10,5" Command="{Binding CancelScanCommand}" VerticalAlignment="Top" />
                   </Grid>
-                  <ProgressBar Style="{StaticResource ProgressBar.Thin}" Minimum="0" Maximum="1" Value="{Binding ScanProgress}" Margin="0,10,0,0" />
+                  <ProgressBar Style="{StaticResource ProgressBar.Thin}" Minimum="0" Maximum="1" Value="{Binding ScanProgress, Mode=OneWay}" Margin="0,10,0,0" />
                 </StackPanel>
                 <TextBlock Text="{Binding ScanOutcome}" FontSize="12.5" Foreground="{DynamicResource Brush.Text}" TextWrapping="Wrap" Margin="0,10,0,0"
                            Visibility="{Binding HasScanOutcome, Converter={StaticResource BoolToVisibility}}" />

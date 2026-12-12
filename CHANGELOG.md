@@ -7,6 +7,34 @@ into the GitHub release notes, so keep each version's heading in the form `## [x
 
 ## [Unreleased]
 
+## [1.9.6] - 2026-12-12
+
+An in-game overlay drawn inside the game so it costs no frames, a Real FPS that counts the frames the game renders, the overlay's settings on the Gaming page, *Maximum graphics card performance* back, and a new Overclocking & Undervolting section.
+
+### Highlights
+
+- **An overlay that costs no frames (Windows).** The overlay is now drawn inside DirectX 11 and 12 games, the way Steam's and MSI Afterburner's overlays are, instead of as a window on top. A window over a game makes Windows combine the two before every frame reaches the screen, and that was the 7–9 FPS you saw. Drawn inside, nothing sits over the game, and it also shows in exclusive fullscreen.
+- **Real FPS counts the frames the game renders (Windows).** With frame generation on, *FPS* is what you see and *Real FPS* is what the game renders: 120 FPS with 2× frame generation reads *60 real · 2× FG*. Coreloom now counts the game's own frames from its NVIDIA Reflex markers itself, and FPS counts only the game's main swap chain. In 1.9.5, a game whose generated frames PresentMon missed showed the same number in both.
+- **The overlay's settings on the Gaming page.** The *In-game overlay* card and all its settings moved from the Graphics page to the Gaming page. The card also says how the overlay is drawn in the game in front.
+- ***Maximum graphics card performance* is back (Windows).** The NVIDIA driver's *Prefer maximum performance* power mode is back in Game Boost, in place of *Reflex low latency*.
+- **Overclocking & Undervolting (Windows, NVIDIA).** A new section on the Gaming page has five things. *Presets* for your card: stock, two undervolts and two overclocks, plus your own from results you find online. *Automatic undervolt* and *Automatic overclock* test your card step by step and keep what holds. *Curves & fans* has the voltage/frequency curve with a point you drag, the values behind it, and a fan curve. The *Stabilizer* steps your tuning back after a crash. Coreloom never sets a voltage and never goes past your card's own power limit.
+
+### In detail
+
+- Coreloom's overlay DLL (MinHook, BSD licence) is loaded only into 64-bit DirectX 11 and 12 games that are in your library or a game store's folder. It is never loaded into games with anti-cheat (Easy Anti-Cheat, BattlEye, Riot Vanguard, FACEIT and others), 32-bit games, or anything else. Those keep the overlay's own window. The card on the Gaming page says which way each game gets.
+- If a game crashes while the overlay is drawn inside it, that game gets the overlay's own window from then on. The list is under *Customize › Always its own window in*. *Draw inside games* turns the whole thing off.
+- Checked on GitHub's Windows machines with a small Direct3D 11 and a Direct3D 12 test game: the overlay was drawn into every frame of both, with nothing on top. There's no graphics card there, so the frame cost on a real one is something to see on your own PC.
+- *Real FPS* takes the game's Reflex markers first, then what FSR, XeSS and AFMF frame generation report through PresentMon, then plain FPS. Every 15 seconds the log says what each source saw, so a wrong reading can be traced.
+- If 1.9.5's *Reflex low latency* (the driver's Ultra low latency mode) was on, Coreloom puts the driver's defaults back once.
+- *Presets* are starting points from results people commonly report for each GeForce RTX 50, 40, 30 and 20 card and GTX 16 card. An undervolt holds your card's usual gaming clock at about 0.90–0.95 V (0.85–0.90 V on RTX 30 cards). Each preset gets a 20-second check on your card when you apply it, and if the check fails your previous tuning comes back.
+- *Automatic undervolt* learns the clock your card holds at stock, caps it there and raises the curve under it 30 MHz at a time. *Automatic overclock* raises the core clock 30 MHz at a time, then the memory 250 MHz at a time. It also stops when the memory starts doing less work, which means it is correcting its own errors. Each step runs Coreloom's GPU stress test for 25 seconds, with every answer checked and the driver watched for resets. The result is the last step that held, less one safety step, confirmed with a 60-second test. If the PC crashes during a test, the next start ends the scan there.
+- The *Stabilizer* steps back after a driver reset (Windows' *Display* event 4101 or an nvlddmkm error), after an unexpected restart, or after the second game crash with the same tuning. It steps the core clock first and the memory every other time, and goes back to stock when there's nothing left to give back. The history on the card says what it did and why.
+- *Curves & fans*: drag the point on the curve to the voltage and clock your card should hold. The curve is raised to pass through it and stays flat after it, the way undervolting guides do it in MSI Afterburner. Memory offsets use Afterburner's numbers, so values from guides work as they are. The fan curve never runs under 70 % from 80 °C, runs at full speed from 87 °C, and goes back to the card's own control when Coreloom closes.
+- Everything goes through NVIDIA's NVML, the documented interface nvidia-smi uses. The curve is read through NVAPI with the layout Green Curve (MIT) worked out. Core offsets stop at +500 MHz and memory at +3,000 MHz, inside your card's own ranges. Tuning needs an NVIDIA card whose driver allows it; most laptops don't, and AMD and Intel cards aren't supported yet. The Mac has no section: macOS doesn't let apps tune Apple's chips.
+- Not tested on a real graphics card before release: GitHub's machines have none. The rules behind the presets, scans, curves and stabilizer have tests of their own.
+- Website: *New in 1.9.6* and new pictures of the app; the README has them too.
+- Have 1.9.5 or older? Choose *Check for Updates* (*Settings › Updates* on Windows, the Coreloom menu on a Mac), then *Install update*.
+
 ## [1.9.5] - 2026-12-11
 
 A lighter, safer in-game overlay on Windows, a real FPS counter for frame generation, an input latency reading, and Reflex in place of the maximum-performance power mode.

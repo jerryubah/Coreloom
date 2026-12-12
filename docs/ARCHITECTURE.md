@@ -793,8 +793,9 @@ Settings live in `Overlay` (`OverlaySettings`: on/off, hotkey as a virtual-key c
 `OverlayCatalog`, position, layout, text and background look). `OverlayViewModel` (`PageContext.Overlay`) groups the
 shown readings into lines (FPS, GPU, CPU, RAM), leaves out what the PC doesn't report, formats them with the usual
 `MetricViewModel`s and tints them at warning levels. It is fed every frame by the shell and ticked twice a second by
-the app for frame rates. `OverlaySettingsViewModel` is the Graphics page's settings card; its preview renders the same
-`OverlayContent` template as the overlay window.
+the app for frame rates. `OverlaySettingsViewModel` is the overlay's settings card, on the Gaming page since 1.9.6 (the
+Graphics page before; `GamingViewModel.OverlaySettings`, views `OverlaySettingsCard` in both apps); its preview renders
+the same `OverlayContent` template as the overlay window.
 
 In the app, `OverlayService` owns the pieces:
 
@@ -911,6 +912,51 @@ types XeSS-FG, FSR FG and AFMF report; else every present), the frame-generation
 rounded), PC Latency over two seconds and input-to-photon latency over the inputs of five seconds. Readings older than
 2.5 s are dropped. The overlay shows "72 real · 2× FG" and "36 ms lag" (amber from 60 ms, red from 100 ms).
 
+**Drawn inside the game (1.9.6).** A window over a game makes DWM compose the game instead of showing its frames
+directly (independent flip), which was the 7–9 FPS users saw. Since 1.9.6 the overlay is drawn into the game's own
+frames by Coreloom's overlay DLL, `native/overlay/overlay.cpp` (C++17, MinHook vendored under
+`native/overlay/minhook`, built by `build/overlay/build-overlay.ps1` with MSVC `/MT` into
+`artifacts/overlay/CoreloomOverlay64.dll` and copied next to `Coreloom.exe`; it imports only kernel32 and user32 plus
+d3dcompiler_47 loaded at run time). `InGameOverlay.Judge` (Core, unit-tested) decides per program: drawing inside
+games off → `TurnedOff`; on the own-window list → `WindowOnly`; not under a game store's folder or a library game's
+folder (broad custom folders excluded) → `NotAGame`; an anti-cheat module, a marker file beside it (EasyAntiCheat,
+BattlEye, `start_protected_game.exe`, vgk/vgc, FACEIT, XIGNCODE, GameGuard, EA AC, PunkBuster, mhyprot, ACE…) or an
+anti-cheat name → `AntiCheat`; 32-bit (`IsWow64Process2`) → `ThirtyTwoBit`; no `dxgi.dll` with `d3d11.dll` or
+`d3d12.dll` loaded → `NotDirectX`; else `Inside`. `InGameDrawer` (App) then creates the shared memory
+`Local\CoreloomOverlay.<pid>` (128-byte header: magic "CLOV", version, a sequence lock that is odd while Coreloom
+writes, visible, size, anchor and offset; the DLL writes back its state, API, frame size and format, frames drawn,
+error, version and a `GetTickCount` heartbeat; premultiplied BGRA after it; SDDL lets a low-integrity game write) and
+loads a content-hashed copy of the DLL from `%LOCALAPPDATA%\Coreloom\Overlay` (so an update can replace Coreloom's
+own file) with `SetWindowsHookEx(WH_GETMESSAGE)` on the game's window thread, else `CreateRemoteThread(LoadLibraryW)`,
+off the UI thread. The DLL is idle unless that memory exists (Coreloom loading it is a no-op), pins itself, and hooks
+DXGI `Present`/`Present1`/`ResizeBuffers(1)` (addresses from throwaway WARP flip and bitblt swap chains, and in a
+Direct3D 12 game a flip swap chain on a throwaway queue) and `ID3D12CommandQueue::ExecuteCommandLists` (to learn the
+game's direct queue). Before each present it copies a new picture under the sequence lock and draws one textured quad:
+Direct3D 11 inside its own `ID3DDeviceContextState` (`SwapDeviceContextState`, so the game's state comes back whole),
+Direct3D 12 with its own allocators, list, fence, upload buffer and pipelines on the game's queue; sRGB and HDR
+(scRGB ×2.5) frames get linearized pixels; everything behind SEH, and the first fault turns drawing off in that game
+for good (state 3). `OverlayService.DrawInside` asks the drawer each tick: while it reports drawing (state 2 with a
+fresh heartbeat) the overlay window is hidden (also over exclusive fullscreen); while it starts, or when the game
+doesn't qualify, the window does the job. `InGameRenderer` draws the overlay off screen (`RenderTargetBitmap` of the
+same `OverlayContent` template) twice a second at the game's frame scale, and the drawer's below-normal thread blends
+the frame-time graph (`FrameGraphRaster`) into it at up to 60 Hz and writes it with its place in the frame
+(`OverlayPlacements.Locate` in frame pixels). A game that exits with a crash code (`InGameOverlay.IsCrash`) after the
+DLL drew in it is added to `OverlaySettings.WindowOnlyGames`. The card on the Gaming page says which way the game in
+front gets (`InGameOverlay.Describe`). The page-shot run's overlay check injects into `tools/Coreloom.FrameProbe`
+(Direct3D 11 and, with `--d3d12`, Direct3D 12 on WARP) copied under a `steamapps\common` folder and saves screen
+pictures of it.
+
+**Real FPS from the game's own markers (1.9.6).** 1.9.5 took real FPS from PresentMon only, which can miss DLSS Frame
+Generation's out-of-band presents; the overlay then fell back to FPS, so both read the same. Now
+`EtwFrameRateSource` also enables NVIDIA's PC Latency TraceLogging provider (0D216F06-82A6-4D49-BC4F-8F38AE56EFAB) at
+verbose level while Real FPS or input latency is shown, recognises its events by the TraceLogging event name in the
+schema extended data (`ReflexMarkers.IsMarkerEvent`), and counts each `SIMULATION_START` (marker 0) as one frame the
+game rendered, per process (`GetRendered`). `RealFrameRate.From` (Core, unit-tested) prefers those markers, then
+PresentMon's frame types (FSR, XeSS, AFMF), then FPS, with the factor shown ÷ rendered (≥ 1.4, rounded, 2–8). The FPS
+count itself now follows only each process's busiest swap chain over a second (the swap-chain pointer from the
+present event's user data), so a game's extra swap chains (a launcher overlay, a video) don't inflate it. Every 15 s
+while Real FPS shows, the log has what each source saw.
+
 ## Gaming
 
 `GamingViewModel` (the *Gaming* page, above Graphics) has four parts; everything Windows-specific is behind
@@ -948,8 +994,11 @@ management learned; `DownloadArtwork` and the frame limiter's fields are only ke
   `powercfg /list` parsed by GUID (language-independent), `-duplicatescheme e9a42b02-…` once, `/setactive`; the plan
   that was active is remembered and restored when it's switched off. Game Mode: `GameBar\AutoGameModeEnabled`.
   Windowed optimizations: `SwapEffectUpgradeEnable` in `DirectX\UserGpuPreferences\DirectXUserGlobalSettings`, keeping
-  the other entries (Windows 11). Background recording: `GameDVR\HistoricalCaptureEnabled`. **Reflex low latency**
-  (1.9.5, in place of the NVIDIA *Prefer maximum performance* power mode): the global profile's PRERENDERLIMIT
+  the other entries (Windows 11). Background recording: `GameDVR\HistoricalCaptureEnabled`. **Maximum graphics card
+  performance** (back in 1.9.6): the global profile's power management mode (0x1057EB71) set to *Prefer maximum
+  performance* (1), off restores the default; 1.9.6's first status read puts the driver's defaults back once if
+  1.9.5's Reflex boost left Coreloom's exact Ultra settings (`Reflex.IsCoreloomsUltra`, `GamingSettings.ReflexRetired`).
+  **Reflex low latency** (1.9.5 only, removed in 1.9.6; in place of the NVIDIA *Prefer maximum performance* power mode then): the global profile's PRERENDERLIMIT
   (0x007BA09E) 1, Ultra Low Latency Enabled (0x10835000) 1 and its Control Panel state (0x0005F543) 2, as *Low Latency
   Mode: Ultra* in the NVIDIA Control Panel; off restores the driver's defaults (or writes 0s). Its Details list the
   library's games whose folders (4 levels, 25,000 DLLs at most) hold Streamline's `sl.reflex.dll`/`sl.pcl.dll`,
@@ -1117,6 +1166,48 @@ rows that are worth a look are blue (`Tone.Normal`), red only for critical memor
   they quit, and their bundles go to `AppsToReopen`, reopened with `open -g -j` ten seconds after the game is gone, or
   when the governor is turned off.
 
+## Overclocking & Undervolting (1.9.6, Windows)
+
+A section of the Gaming page (`TuningViewModel`, `GamingViewModel.Tuning`; hidden on the Mac) over
+`IGpuTuningService` (`GpuTuningService` in the app, `UnsupportedGpuTuningService` elsewhere). Settings live in `Tuning`
+(`TuningSettings`: the applied `GpuTune` and its name and card, apply at startup, the stabilizer switch, the fan curve,
+the user's presets, a 40-line history, the scan in progress and the marks that find a crash at the next start).
+
+- **The model (Core, unit-tested).** `GpuTune` is a core offset (MHz), a memory offset in MSI Afterburner's units (half
+  NVML's "effective" figure), a power limit (% of the card's default) and an optional core clock cap; an offset with a
+  cap is an undervolt. `GpuTuneLimits.Clamp` keeps it inside the driver's ranges and Coreloom's own (core ±500 MHz in
+  15 MHz steps, memory ≤ +3,000 MHz, power inside the firmware's constraints). `TuningPresets` recognises GeForce RTX
+  50/40/30/20 and GTX 16 desktop cards (laptops excluded) and gives stock, an efficient and a quiet undervolt, a
+  balanced and a performance overclock per family. `VfCurve` applies a tuning to the curve, finds where it tops out,
+  and turns a dragged point into an offset and cap (`Through`). `FanCurves` normalises points (rising, inside the
+  card's range, ≥ 70 % from 80 °C, 100 % from 87 °C) and steps the speed (up at once, down 5 points a second after
+  3 °C of margin). `Stabilizer.StepBack` takes 15 MHz of core (30 after a driver reset or PC crash), and 100 (200) MHz
+  of memory every other time or once the core has nothing left, then stock. `TuningScan` is the automatic overclock and
+  undervolt as a state machine over test results (25 s steps, 30 MHz core and 250 MHz memory, a memory step that does
+  ≥ 1 % less work fails, a safety step off the last pass, a 60 s confirmation up to three times; `AfterCrash` ends a
+  scan the PC crashed during).
+- **The view model.** Applying a preset or the editor's values runs a 20 s `TestAsync` first and puts the previous
+  tuning back if it fails. Scans save their state before each test. `InitializeAsync` (at the app's start) ends a
+  crashed scan, steps the tuning back after an unexpected restart with it (System log Kernel-Power 41 / EventLog 6008
+  since it was applied, while no clean exit was recorded) or leaves it off with a warning when the stabilizer is off,
+  else applies it again, starts the fan curve and the watch; `OnExit` records the clean exit and gives the fans back.
+- **The service.** `NvmlControl` loads System32's `nvml.dll`: `nvmlDeviceGet/SetClockOffsets` (P0; the older
+  `Get/SetGpcClkVfOffset`, `Get/SetMemClkVfOffset` and `Get…MinMaxVfOffset` as fallback), the power-limit
+  constraints, default and setter, `SetGpuLockedClocks(0, cap)` (or `(210, cap)`) and `ResetGpuLockedClocks`,
+  `GetNumFans`/`GetMinMaxFanSpeed`/`SetFanSpeed_v2`/`SetDefaultFanSpeed_v2`, temperature, clocks and power. An
+  undervolt's cap goes on before its offset and comes off after it; if the cap fails the offset isn't set. Fans follow
+  the curve on a 1 s timer and go back to the card's control on exit, `ProcessExit`, an unhandled exception, three
+  failed temperature reads or a failed write. The stability test is `GpuStressLoad` (answers checked every 4 s) on the
+  NVIDIA adapter, failing on an error, a lost device or a driver reset seen meanwhile; it reports the median core
+  clock of its last two thirds and the work rate. `EventLogWatcher`s report driver resets (System: Display 4101,
+  nvlddmkm 13/14/153) and crashes of library games (Application Error 1000 with the program's path). The curve is read
+  once through NVAPI (`NvApi.ReadCurve`: EnumPhysicalGPUs, the undocumented VF GetInfo 0x507B4B59 and GetStatus
+  0x21537AD4 with the buffer layout Green Curve (MIT) validated on Pascal–Blackwell, Pascal's frequencies halved; the
+  graphics domain cut where the voltage falls back; the offset in force taken back out); nothing writes it.
+- **The UI.** The section (card status with live clock, voltage, temperature, power and fans; presets; Automatic;
+  Stabilizer) and `TuningEditorCard` (the curve and fan graphs, `TuningGraph`, a drawn control whose handle and points
+  are dragged; the values; saving a preset).
+
 ## Processor details (1.4.6)
 
 - **CPUID.** `CpuIdNative` (Hardware) runs CPUID through `X86Base.CpuId` (no driver, no rights); `CpuIdInfo.Read`
@@ -1164,6 +1255,8 @@ hand, and the process always holds an elevated token. CoreloomDiag stays `asInvo
 terminal to include the admin-only sensors).
 
 - **Without PawnIO:** NVML, PDH, memory, network, SMBIOS, process lists and storage queries all work.
+- **Graphics card tuning (1.9.6)** relies on it: NVML's clock offset, clock lock, power limit and fan setters need an
+  administrator.
 - **Smart Optimize** relies on the elevation for the Windows temp folder, machine-wide startup apps, trimming other
   apps' memory, clearing the standby list, Defender's threat removal and drive optimization.
 - **With PawnIO (the app is already elevated):** LibreHardwareMonitor's low-level CPU and Super I/O sensors

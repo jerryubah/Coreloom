@@ -331,6 +331,15 @@ public sealed partial class TuningViewModel : ObservableObject
         }
     }
 
+    /// <summary>The sliders' ranges: the card's own, inside Coreloom's +500 MHz core and +3,000 MHz memory.</summary>
+    public int CoreSliderMin => Math.Max(Limits.CoreMin, -GpuTuneLimits.HardCoreMax);
+
+    public int CoreSliderMax => Math.Min(Limits.CoreMax, GpuTuneLimits.HardCoreMax);
+
+    public int MemorySliderMin => Math.Max(Limits.MemoryMin, -GpuTuneLimits.HardMemoryMax);
+
+    public int MemorySliderMax => Math.Min(Limits.MemoryMax, GpuTuneLimits.HardMemoryMax);
+
     public GpuTune Draft => Limits.Clamp(new GpuTune
     {
         CoreOffsetMHz = DraftCore,
@@ -661,6 +670,10 @@ public sealed partial class TuningViewModel : ObservableObject
             OnPropertyChanged(nameof(Problem));
             OnPropertyChanged(nameof(Card));
             OnPropertyChanged(nameof(Limits));
+            OnPropertyChanged(nameof(CoreSliderMin));
+            OnPropertyChanged(nameof(CoreSliderMax));
+            OnPropertyChanged(nameof(MemorySliderMin));
+            OnPropertyChanged(nameof(MemorySliderMax));
             OnPropertyChanged(nameof(HasFans));
             OnPropertyChanged(nameof(HasCurve));
             OnPropertyChanged(nameof(StockCurve));
