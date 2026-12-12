@@ -1217,6 +1217,9 @@ counter showed *104 fps*.
 | Present stops | Same run: the stop events arrive, so presents inside other presents can be told apart (none happened in the probe) | ✅ |
 | The Gaming page | Same run's pictures: the *In-game overlay* row in the Game Boost banner under the four tiles, the dial tile and the right side the same height; Overclocking & Undervolting with the card beside *Automatic*, compact presets beside the *Stabilizer* with its latest activity, the activity log; the overlay's settings without Real FPS; 31 pages checked, no icon button cut off. A preset's values were cut short by its kind label, so the kind moved beside the name (checked again in run 49023666706) | ✅ pictures reviewed |
 | The Mac | MacShots (headless) of every page, 0 binding errors: the overlay row in the Mac's Game Boost banner | ✅ |
+| Again on the final build | Page shots run 49023666706 on 3eb123a: overlay *51* while the game measured *53.1* FPS; 2,170 present calls, 736 test presents left out, 1,434 counted as frames; graph 202 px across the overlay's 202 px; 31 pages, no icon button cut off | ✅ |
+| Released | Release 49025346457 on da573e0: **Coreloom 1.9.8**, Latest, 10 assets; CI 49025346441 ✅; website 49025346450 from da573e0 (New in 1.9.8) | ✅ |
+| Mac update test | macupdatetest-198 (run 49027139159, from origin/main da573e0): 0.9.0 and the published 1.9.7 → 1.9.8 on Intel first time. Apple silicon's first attempt couldn't check: GitHub's rate limit on that runner (`GitHub rate limit reached` in the app's log, as with 1.9.6); re-run (attempt 2): 0.9.0 and 1.9.7 → 1.9.8, each found, downloaded and verified in about 23 s, reopened as 1.9.8 with `--updated` | ✅ both Macs (Apple silicon on the re-run) |
 
 ### Not verified yet
 
