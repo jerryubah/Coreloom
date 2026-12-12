@@ -223,8 +223,7 @@ public class OverlaySettingsViewModelTests
     private static (OverlaySettingsViewModel Card, Services.SettingsService Settings) Create()
     {
         var (monitor, settings, _) = Fixture.Create();
-        var gpu = new GpuViewModel(Fixture.Context(monitor, settings));
-        return (gpu.OverlaySettings, settings);
+        return (new OverlaySettingsViewModel(settings, Fixture.Context(monitor, settings).Overlay), settings);
     }
 
     [Fact]

@@ -93,14 +93,10 @@ public sealed class GpuViewModel : PageViewModel
             new ChartSeriesViewModel(MetricIds.GpuMemoryUsed(0), "Used", ColorKeys.Memory, ValueStyle.MemoryBytes));
 
         Sensors = new SensorTableViewModel(d => d.Category == MetricCategory.Gpu && d.DeviceId == MetricIds.GpuDeviceId(_slot < 0 ? 0 : _slot));
-        OverlaySettings = new OverlaySettingsViewModel(Settings, context.Overlay, IsMac);
     }
 
     /// <summary>The graphics card's health card.</summary>
     public HealthReportViewModel Health => Context.Health.Gpu;
-
-    /// <summary>The in-game overlay: its switch next to the clock limits, and its settings card.</summary>
-    public OverlaySettingsViewModel OverlaySettings { get; }
 
     public ObservableCollection<GpuChoice> Gpus { get; } = [];
 

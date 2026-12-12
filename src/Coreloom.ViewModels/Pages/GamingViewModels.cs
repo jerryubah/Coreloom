@@ -9,6 +9,7 @@ using Coreloom.Core.Overlay;
 using Coreloom.Core.Settings;
 using Coreloom.Core.Telemetry;
 using Coreloom.ViewModels.Infrastructure;
+using Coreloom.ViewModels.Overlay;
 using Coreloom.ViewModels.Services;
 
 namespace Coreloom.ViewModels.Pages;
@@ -548,6 +549,7 @@ public sealed class GamingViewModel : PageViewModel
         : base("gaming", "Gaming", "Icon.Controller", context)
     {
         _service = context.Tools.Gaming;
+        OverlaySettings = new OverlaySettingsViewModel(Settings, context.Overlay, IsMac);
         CoreScheduling = new CoreSchedulingController(this, context.Tools.CoreScheduling);
         Vram = new VramController(this);
         CacheOptimization = new CacheOptimizationController(this, context.Tools.CoreScheduling);
@@ -560,9 +562,6 @@ public sealed class GamingViewModel : PageViewModel
             CacheOptimizationRecommendation, "Can help CPU-bound games, most on processors with large L3 caches. Moves only background apps, never the game.");
         GamingTweakViewModel vram = new(GamingTweak.VramManagement, "Intelligent VRAM management", "Watches the graphics memory of the game you play for pressure and texture streaming that runs out of room, then recommends texture settings for that game.", "Icon.Memory", "AMD + NVIDIA", SetTweakAsync, "Frame stability",
             null, "Changes nothing in games; the recommendations are yours to apply.");
-        // Since 1.9.5, in place of "Maximum graphics card performance" (the driver's Prefer maximum performance mode).
-        GamingTweakViewModel reflex = new(GamingTweak.Reflex, "Reflex low latency", "Cuts the delay from your mouse and keyboard to the picture: the driver's Ultra low latency mode, and which of your games have Reflex to turn on.", "Icon.Mouse", "NVIDIA", SetTweakAsync, "Latency",
-            ReflexRecommendation, "The driver's mode works in DirectX 11 and older games; only a game can turn on its own Reflex.");
         GamingTweakViewModel coreScheduling = new(GamingTweak.CoreScheduling, "Intelligent CPU core scheduling", "Keeps games on the cores that suit them, such as a Ryzen X3D's 3D V-Cache cores, after checking AMD's own scheduling.", "Icon.Cpu", "Ryzen X3D", SetTweakAsync, "Frame stability",
             "Recommended: on. A per-game profile is only offered after a test in that game shows a clear gain.",
             "Chooses cores, never clocks or voltages; nothing is added to games.");
@@ -601,7 +600,7 @@ public sealed class GamingViewModel : PageViewModel
                 new(GamingTweak.GameMode, "Game Mode", "Windows gives the game priority and holds back updates and notifications while you play.", "Icon.Controller", null, SetTweakAsync, "Performance"),
                 new(GamingTweak.WindowedOptimizations, "Optimizations for windowed games", "Borderless and windowed games use the faster flip presentation: lower latency, variable refresh and Auto HDR.", "Icon.Window", "Windows 11", SetTweakAsync, "Latency"),
                 new(GamingTweak.NoBackgroundRecording, "No background recording", "Stops Xbox Game Bar from recording the last minutes of play in the background, which costs frames.", "Icon.Camera", null, SetTweakAsync, "Performance"),
-                reflex,
+                new(GamingTweak.MaxGpuPerformance, "Maximum graphics card performance", "The driver's \"Prefer maximum performance\" mode: no downclocking between scenes, fewer frame-time spikes.", "Icon.Rocket", "NVIDIA", SetTweakAsync, "Frame stability"),
                 new(GamingTweak.GSync, "G-SYNC & adaptive refresh", "Matches your display's refresh to the frames the graphics card sends, so there's no tearing and less stutter, in fullscreen and windowed games.", "Icon.Pulse", "NVIDIA", SetTweakAsync, "Smoothness",
                     GSyncSetup.Recommendation(0, 0), "Improves how frames are shown, not the frame rate itself."),
                 shaderCache,
@@ -653,8 +652,6 @@ public sealed class GamingViewModel : PageViewModel
                 });
         }
 
-        ReflexBoost = reflex;
-        ReflexBoost.DetailsCommand = new RelayCommand(OpenReflexDetails);
         CoreSchedulingBoost = coreScheduling;
         CoreSchedulingBoost.DetailsCommand = CoreScheduling.OpenDetailsCommand;
         CoreScheduling.PropertyChanged += (_, e) =>
@@ -759,94 +756,8 @@ public sealed class GamingViewModel : PageViewModel
     /// <summary>CPU cache optimization (its Details list the processor's caches and the apps moved).</summary>
     public GamingTweakViewModel CacheOptimizationBoost { get; }
 
-    /// <summary>The Reflex boost (Windows, NVIDIA; since 1.9.5).</summary>
-    public GamingTweakViewModel ReflexBoost { get; }
-
-    internal const string ReflexRecommendation = "Recommended: on, and Reflex On + Boost in the games Details lists.";
-
-    private readonly Dictionary<string, string?> _reflexFound = new(StringComparer.OrdinalIgnoreCase);
-    private bool _reflexScanned;
-    private bool _reflexScanning;
-
-    /// <summary>Where a game's Reflex files are looked for (the game's folder → what was found, or null); tests and the page shots set their own.</summary>
-    public Func<string?, CancellationToken, string?> FindReflex { get; set; } = (folder, token) => Reflex.FindIn(folder, token);
-
-    /// <summary>Opens Reflex's details and, the first time, looks through the library's folders for Reflex's files.</summary>
-    private void OpenReflexDetails()
-    {
-        Details.Open("reflex", "Reflex low latency", ReflexDetails);
-        if (!_reflexScanned && !_reflexScanning)
-        {
-            _ = ScanReflexAsync();
-        }
-    }
-
-    /// <summary>Looks through the library's folders for Reflex's files (Details does it the first time it opens).</summary>
-    public async Task ScanReflexAsync()
-    {
-        _reflexScanning = true;
-        Details.Refresh("reflex");
-        var games = _all.Select(g => g.Game).Where(g => !string.IsNullOrWhiteSpace(g.InstallPath)).ToList();
-        var find = FindReflex;
-        try
-        {
-            var found = await Task.Run(() =>
-            {
-                var result = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
-                foreach (var game in games)
-                {
-                    result[game.Id] = find(game.InstallPath, CancellationToken.None);
-                }
-
-                return result;
-            });
-            foreach (var (id, meaning) in found)
-            {
-                _reflexFound[id] = meaning;
-            }
-
-            _reflexScanned = true;
-        }
-        catch (Exception e) when (IsExpected(e))
-        {
-        }
-        finally
-        {
-            _reflexScanning = false;
-            Details.Refresh("reflex");
-        }
-    }
-
-    private (string Summary, IReadOnlyList<DetailRow> Rows, string? Note, string? Empty) ReflexDetails()
-    {
-        var rows = new List<DetailRow>
-        {
-            new("Driver low latency mode", ReflexBoost.IsOn ? "Ultra" : "Off", ReflexBoost.IsOn ? ColorKeys.ToneCool : ColorKeys.Neutral,
-                ReflexBoost.IsOn ? "For games without Reflex of their own (DirectX 11 and older)." : "Turn the boost on for the driver's Ultra low latency mode."),
-        };
-        foreach (var game in _all.Where(g => _reflexFound.TryGetValue(g.Id, out var meaning) && meaning is not null).OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase))
-        {
-            string meaning = _reflexFound[game.Id]!;
-            rows.Add(new DetailRow(game.Name, meaning.StartsWith("DLSS", StringComparison.Ordinal) ? "Frame Generation + Reflex" : "Reflex", ColorKeys.ToneCool,
-                "Turn on NVIDIA Reflex (On + Boost) in its graphics settings."));
-        }
-
-        string? empty = null;
-        if (_reflexScanning)
-        {
-            empty = "Looking through your games for NVIDIA Reflex…";
-        }
-        else if (_reflexScanned && rows.Count == 1)
-        {
-            empty = "None of your games' folders has Reflex's files. Many games build Reflex in without them: look for NVIDIA Reflex in a game's graphics settings.";
-        }
-
-        return (
-            "Reflex shortens the time from your input to the picture by having the game start each frame just in time. Games build it in themselves; for the others, the driver's Ultra low latency mode does a similar job.",
-            rows,
-            "Coreloom can't turn on a game's own Reflex: only the game can. The overlay's Input latency reading shows NVIDIA's PC Latency for games with Reflex. Games are found by Reflex's own files (Streamline, DLSS Frame Generation, Reflex for Vulkan), so a game with Reflex built in may not be listed.",
-            empty);
-    }
+    /// <summary>The in-game overlay: its switch and status on the Gaming page, and its settings card (on the Graphics page before 1.9.6).</summary>
+    public OverlaySettingsViewModel OverlaySettings { get; }
 
     /// <summary>CPU cache optimization's engine: what it moves while a game plays.</summary>
     public CacheOptimizationController CacheOptimization { get; }
@@ -1581,11 +1492,11 @@ public sealed class GamingViewModel : PageViewModel
                 try
                 {
                     bool hudRetired = Settings.Current.Gaming.MetalHudRetired;
-                    bool powerRetired = Settings.Current.Gaming.MaxGpuPerformanceRetired;
+                    bool reflexRetired = Settings.Current.Gaming.ReflexRetired;
                     ApplyStatus(await _service.StatusAsync(Settings.Current.Gaming, CancellationToken.None));
-                    if (Settings.Current.Gaming.MetalHudRetired != hudRetired || Settings.Current.Gaming.MaxGpuPerformanceRetired != powerRetired)
+                    if (Settings.Current.Gaming.MetalHudRetired != hudRetired || Settings.Current.Gaming.ReflexRetired != reflexRetired)
                     {
-                        Settings.Update("Gaming"); // a one-time clean-up (the Mac's HUD, Windows' maximum-performance power mode) is remembered
+                        Settings.Update("Gaming"); // a one-time clean-up (the Mac's HUD, 1.9.5's driver low latency mode) is remembered
                     }
 
                     if (IsMac)

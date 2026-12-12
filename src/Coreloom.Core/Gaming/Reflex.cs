@@ -1,11 +1,10 @@
 namespace Coreloom.Core.Gaming;
 
 /// <summary>
-/// The Reflex boost (Windows, NVIDIA, since 1.9.5, in place of "Maximum graphics card performance"). NVIDIA Reflex is
-/// built into each game and only the game can switch it on; for games without it, the driver's own counterpart is its
-/// Ultra low latency mode, which this boost sets in the driver's global profile (as "Low Latency Mode: Ultra" in the
-/// NVIDIA Control Panel does). The boost also finds which games in the library ship Reflex, so they can be switched on
-/// in the game.
+/// 1.9.5's Reflex boost (Windows, NVIDIA): the driver's Ultra low latency mode in the global profile ("Low Latency Mode:
+/// Ultra" in the NVIDIA Control Panel), and the library's games that ship Reflex. 1.9.6 removed the boost ("Maximum
+/// graphics card performance" is back in its place): <see cref="IsCoreloomsUltra"/> tells whether the driver still holds
+/// exactly what the boost wrote, so it can be put back once.
 /// </summary>
 public static class Reflex
 {
@@ -32,6 +31,13 @@ public static class Reflex
 
     /// <summary>On when the driver is in Ultra low latency mode (its Control Panel state says Ultra and the mode is enabled).</summary>
     public static bool IsUltra(uint? cplState, uint? enabled) => cplState == CplUltra && enabled == 1;
+
+    /// <summary>
+    /// True when the driver's three low latency settings are exactly what 1.9.5's Reflex boost wrote (pre-rendered frames 1,
+    /// ultra low latency on, Control Panel state Ultra): then 1.9.6 puts the defaults back once.
+    /// </summary>
+    public static bool IsCoreloomsUltra(uint? preRender, uint? enabled, uint? cplState) =>
+        preRender == 1 && IsUltra(cplState, enabled);
 
     /// <summary>"Ultra", "On" or "Off": the driver's Low Latency Mode as the Control Panel shows it.</summary>
     public static string DescribeMode(uint? cplState, uint? enabled, uint? preRender) =>

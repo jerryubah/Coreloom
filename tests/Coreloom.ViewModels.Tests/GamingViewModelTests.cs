@@ -41,7 +41,7 @@ internal sealed class FakeGaming : IGamingService
         [GamingTweak.GameMode] = new(true, true),
         [GamingTweak.WindowedOptimizations] = new(true, false),
         [GamingTweak.NoBackgroundRecording] = new(true, true),
-        [GamingTweak.Reflex] = new(true, false),
+        [GamingTweak.MaxGpuPerformance] = new(true, false),
         [GamingTweak.GSync] = new(true, false),
         [GamingTweak.ShaderCache] = new(true, false),
         [GamingTweak.KeepShaderCaches] = new(true, false),
@@ -76,17 +76,17 @@ internal sealed class FakeGaming : IGamingService
 
     public Task<IReadOnlyList<GameEntry>> ScanLibraryAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<GameEntry>>(Games.ToList());
 
-    /// <summary>The "driver" had Prefer maximum performance on: the status read puts it back once (1.9.5).</summary>
-    public bool HadMaxPerformance { get; set; }
+    /// <summary>The "driver" had 1.9.5's Reflex boost (Ultra low latency) on: the status read puts it back once (1.9.6).</summary>
+    public bool HadReflexUltra { get; set; }
 
     public Task<GamingStatus> StatusAsync(GamingSettings settings, CancellationToken cancellationToken)
     {
-        if (HadMaxPerformance && !settings.MaxGpuPerformanceRetired)
+        if (HadReflexUltra && !settings.ReflexRetired)
         {
-            HadMaxPerformance = false;
+            HadReflexUltra = false;
         }
 
-        settings.MaxGpuPerformanceRetired = true;
+        settings.ReflexRetired = true;
         return Task.FromResult(StatusNow());
     }
 

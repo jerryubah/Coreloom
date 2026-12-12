@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Coreloom.Mac.Input;
+using Coreloom.ViewModels.Overlay;
 using Coreloom.ViewModels.Pages;
 
 namespace Coreloom.Mac.Views;
@@ -174,16 +175,22 @@ public partial class BenchmarkingPage : UserControl
 
 public partial class GpuPage : UserControl
 {
-    public GpuPage()
+    public GpuPage() => InitializeComponent();
+}
+
+/// <summary>The in-game overlay's settings card (on the Gaming page since 1.9.6; DataContext: its view model).</summary>
+public partial class OverlaySettingsCard : UserControl
+{
+    public OverlaySettingsCard()
     {
         InitializeComponent();
         HotkeyButton.AddHandler(KeyDownEvent, OnHotkeyKeyDown, RoutingStrategies.Tunnel);
         HotkeyButton.LostFocus += OnHotkeyLostFocus;
         Scrim.PointerPressed += (_, e) =>
         {
-            if (DataContext is GpuViewModel page)
+            if (DataContext is OverlaySettingsViewModel card)
             {
-                page.OverlaySettings.CloseCommand.Execute(null);
+                card.CloseCommand.Execute(null);
                 e.Handled = true;
             }
         };
@@ -192,7 +199,7 @@ public partial class GpuPage : UserControl
     /// <summary>While the overlay's hotkey button waits, the next key press (with any modifiers) becomes the hotkey.</summary>
     private void OnHotkeyKeyDown(object? sender, KeyEventArgs e)
     {
-        if (DataContext is not GpuViewModel { OverlaySettings: { IsCapturingHotkey: true } settings })
+        if (DataContext is not OverlaySettingsViewModel { IsCapturingHotkey: true } settings)
         {
             return;
         }
@@ -203,7 +210,7 @@ public partial class GpuPage : UserControl
 
     private void OnHotkeyLostFocus(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is GpuViewModel { OverlaySettings: { IsCapturingHotkey: true } settings })
+        if (DataContext is OverlaySettingsViewModel { IsCapturingHotkey: true } settings)
         {
             settings.CaptureHotkey(0x1B, Coreloom.Core.Settings.HotkeyModifiers.None); // clicking elsewhere cancels, like Esc
         }

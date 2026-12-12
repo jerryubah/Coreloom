@@ -10,7 +10,7 @@ using Coreloom.ViewModels.Services;
 
 namespace Coreloom.ViewModels.Tests;
 
-/// <summary>1.9.5: the overlay's real FPS and input latency, its exclusive-fullscreen switch, and the Reflex boost.</summary>
+/// <summary>1.9.5: the overlay's real FPS and input latency, its exclusive-fullscreen switch, and Reflex's files and settings.</summary>
 public class Release195ViewModelTests
 {
     private sealed class FakeInsights : IFrameInsightSource
@@ -182,69 +182,7 @@ public class Release195ViewModelTests
         settings.Dispose();
     }
 
-    // ---- The Reflex boost ---------------------------------------------------------------------------------
-
-    [Fact]
-    public async Task Reflex_TakesTheOldPowerModeSwitchesPlace()
-    {
-        var (page, fake, settings) = CreateGaming();
-        await page.RefreshCommand.ExecuteAsync(null);
-        var titles = page.Boosts.Select(b => b.Title).ToList();
-        Assert.DoesNotContain("Maximum graphics card performance", titles);
-        Assert.Equal(5, titles.IndexOf("Reflex low latency")); // where the power mode switch was
-        var reflex = page.ReflexBoost;
-        Assert.Equal(GamingTweak.Reflex, reflex.Tweak);
-        Assert.Equal("Latency", reflex.Category);
-        Assert.Equal("NVIDIA", reflex.Tag);
-        Assert.True(reflex.HasDetails);
-        Assert.False(reflex.IsOn);
-
-        reflex.IsOn = true;
-        await WaitFor(() => fake.Tweaks[GamingTweak.Reflex].IsOn);
-        settings.Dispose();
-    }
-
-    [Fact]
-    public async Task Reflex_OneTimePowerModeCleanUp_IsRemembered()
-    {
-        var (page, fake, settings) = CreateGaming(f => f.HadMaxPerformance = true);
-        await page.RefreshCommand.ExecuteAsync(null); // the page's first status read already did it
-        Assert.True(settings.Current.Gaming.MaxGpuPerformanceRetired);
-        Assert.False(fake.HadMaxPerformance);
-        settings.Dispose();
-    }
-
-    [Fact]
-    public async Task Reflex_Details_ListTheLibrarysReflexGames()
-    {
-        var (page, _, settings) = CreateGaming();
-        await page.RefreshCommand.ExecuteAsync(null);
-        await WaitFor(() => page.LibrarySnapshot().Count == 3);
-        page.FindReflex = (folder, _) => folder switch
-        {
-            @"D:\Steam\steamapps\common\Cyberpunk 2077" => "DLSS Frame Generation (with Reflex)",
-            @"D:\Epic\AlanWake2" => "NVIDIA Reflex",
-            _ => null,
-        };
-
-        page.ReflexBoost.DetailsCommand!.Execute(null);
-        Assert.True(page.Details.IsOpen);
-        Assert.Equal("Reflex low latency", page.Details.Title);
-        await page.ScanReflexAsync();
-        var rows = page.Details.Rows;
-        Assert.Equal("Driver low latency mode", rows[0].Name);
-        Assert.Equal("Off", rows[0].Value);
-        Assert.Contains(rows, r => r.Name == "Alan Wake 2" && r.Value == "Reflex");
-        Assert.Contains(rows, r => r.Name == "Cyberpunk 2077" && r.Value == "Frame Generation + Reflex");
-        Assert.DoesNotContain(rows, r => r.Name.Contains("Witcher", StringComparison.Ordinal));
-        Assert.Null(page.Details.EmptyText);
-        Assert.Contains("only the game can", page.Details.Note, StringComparison.Ordinal);
-
-        page.FindReflex = (_, _) => null;
-        await page.ScanReflexAsync();
-        Assert.Contains("look for NVIDIA Reflex", page.Details.EmptyText, StringComparison.Ordinal);
-        settings.Dispose();
-    }
+    // ---- Reflex's files and driver settings (the boost itself left in 1.9.6) ---------------------------------
 
     [Fact]
     public void ReflexFiles_AreFound_InAGamesFolder()

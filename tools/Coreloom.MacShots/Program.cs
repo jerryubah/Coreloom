@@ -338,7 +338,7 @@ internal static class Program
         {
             shell.Navigate(shell.Gpu);
             window.Height = WindowHeight * Scale;
-            shell.Gpu.OverlaySettings.OpenCommand.Execute(null);
+            shell.Gaming.OverlaySettings.OpenCommand.Execute(null);
             Settle(window, data, 4);
             foreach (var sv in window.GetVisualDescendants().OfType<ScrollViewer>())
             {
@@ -346,7 +346,7 @@ internal static class Program
             }
 
             Capture(window, Path.Combine(output, "gpu-overlay.png"));
-            shell.Gpu.OverlaySettings.CloseCommand.Execute(null);
+            shell.Gaming.OverlaySettings.CloseCommand.Execute(null);
         }
 
         // The game library as covers, and the card for adding a game.

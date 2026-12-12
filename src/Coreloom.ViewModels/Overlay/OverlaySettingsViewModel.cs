@@ -267,7 +267,7 @@ public sealed class OverlaySettingsViewModel : ObservableObject
 
     public IRelayCommand CloseCommand { get; }
 
-    /// <summary>The overlay is on (the switch on the Graphics page and in the card; the hotkey flips it too).</summary>
+    /// <summary>The overlay is on (the switch on the Gaming page and in the card; the hotkey flips it too).</summary>
     public bool Enabled
     {
         get => Options.Enabled;
@@ -282,7 +282,7 @@ public sealed class OverlaySettingsViewModel : ObservableObject
 
     public bool HasHotkey => !Options.Hotkey.IsNone;
 
-    /// <summary>"Press End to show or hide it." for the Graphics page.</summary>
+    /// <summary>"Press End to show or hide it." for the Gaming page.</summary>
     public string HotkeyHint => HasHotkey ? $"Press {HotkeyText} to show or hide it, also in games." : "No hotkey set.";
 
     /// <summary>A key on its own (no Ctrl, Alt…) is also seen while typing in other apps.</summary>
@@ -354,6 +354,48 @@ public sealed class OverlaySettingsViewModel : ObservableObject
     {
         get => Options.ShowOverExclusiveFullscreen;
         set => Save(s => s.ShowOverExclusiveFullscreen = value);
+    }
+
+    /// <summary>
+    /// Draw the overlay inside games (Windows, since 1.9.6; on by default): no window over the game, so it costs no
+    /// frames. Games with anti-cheat, 32-bit, Vulkan or OpenGL games, and the programs in <see cref="WindowOnlyGames"/>
+    /// get the overlay's own window instead.
+    /// </summary>
+    public bool DrawInsideGames
+    {
+        get => Options.DrawInsideGames;
+        set => Save(s => s.DrawInsideGames = value);
+    }
+
+    /// <summary>Programs the overlay is never drawn inside (its own window is used), with × to take one off the list.</summary>
+    public IReadOnlyList<OverlayGamePlacementChip> WindowOnlyGames => Options.WindowOnlyGames
+        .Select(program => new OverlayGamePlacementChip(program, "Own window", new RelayCommand(() => Save(s => s.WindowOnlyGames.RemoveAll(p => string.Equals(p, program, StringComparison.OrdinalIgnoreCase))))))
+        .ToList();
+
+    public bool HasWindowOnlyGames => !IsMac && Options.WindowOnlyGames.Count > 0;
+
+    private string? _liveDrawStatus;
+
+    /// <summary>
+    /// The line under "In-game overlay" on the Gaming page: off, or how it's drawn right now (the overlay service sets
+    /// what it's doing for the game in front with <see cref="SetLiveDrawStatus"/>).
+    /// </summary>
+    public string DrawStatus =>
+        !Options.Enabled ? "Off. Turn it on to see your frame rate and sensors while you play."
+        : IsMac ? "On: a small window over your games and apps."
+        : _liveDrawStatus
+          ?? (Options.DrawInsideGames
+              ? "On: drawn inside DirectX 11 and 12 games; games with anti-cheat get its own window."
+              : "On: its own window on top of games (drawing inside games is off in its settings).");
+
+    /// <summary>What the overlay is doing for the game in front, or null when no game is in front (the overlay service calls it).</summary>
+    public void SetLiveDrawStatus(string? status)
+    {
+        if (!string.Equals(_liveDrawStatus, status, StringComparison.Ordinal))
+        {
+            _liveDrawStatus = status;
+            OnPropertyChanged(nameof(DrawStatus));
+        }
     }
 
     /// <summary>Real FPS or input latency is chosen (Windows).</summary>

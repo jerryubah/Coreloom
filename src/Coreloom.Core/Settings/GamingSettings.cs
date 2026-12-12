@@ -68,10 +68,16 @@ public sealed class GamingSettings
     public bool MetalHudRetired { get; set; }
 
     /// <summary>
-    /// Windows: the NVIDIA "Prefer maximum performance" power mode the Gaming page used to switch has been put back to the
-    /// driver's default once if it was set (1.9.5 removed the switch for Reflex).
+    /// Windows, 1.9.5: the NVIDIA "Prefer maximum performance" power mode was put back to the driver's default once if it
+    /// was set (1.9.5 removed the switch for Reflex; 1.9.6 brought it back). Kept only so old settings files read.
     /// </summary>
     public bool MaxGpuPerformanceRetired { get; set; }
+
+    /// <summary>
+    /// Windows (since 1.9.6): the driver's low latency settings 1.9.5's Reflex boost could switch have been put back to
+    /// the driver's defaults once if they were exactly the boost's (Ultra), since 1.9.6 has no switch for them.
+    /// </summary>
+    public bool ReflexRetired { get; set; }
 
     /// <summary>macOS (since 1.9.4): High Power Mode while a demanding workload runs on the charger. Off until turned on.</summary>
     public bool HighPowerAutomation { get; set; }

@@ -86,7 +86,7 @@ internal sealed partial class OverlayService : IDisposable
         _settings = settings;
         _dispatcher = dispatcher;
         _overlay = shell.Overlay;
-        _card = shell.Gpu.OverlaySettings;
+        _card = shell.Gaming.OverlaySettings;
         _overlay.FrameRates = _frameRates;
         _overlay.FrameInsights = _insights;
         _hotkey = new GlobalHotkey(() => _dispatcher.BeginInvoke(Toggle), () => _dispatcher.BeginInvoke(ToggleMoving));

@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:Coreloom.App.Controls"
              xmlns:b="clr-namespace:Coreloom.App.Behaviors"
+             xmlns:v="clr-namespace:Coreloom.App.Views"
              xmlns:pages="clr-namespace:Coreloom.ViewModels.Pages;assembly=Coreloom.ViewModels">
 
   <UserControl.Resources>
@@ -465,6 +466,47 @@
       </ItemsControl>
 
       <!-- ============================================================ -->
+      <!-- In-game overlay (on the Graphics page before 1.9.6)          -->
+      <!-- ============================================================ -->
+      <StackPanel Margin="2,30,0,14">
+        <TextBlock Text="In-game overlay" Style="{StaticResource Text.SectionTitle}" />
+        <TextBlock Text="Your frame rate, real frames with frame generation, input latency and sensors over the game, drawn inside it so it costs no frames." Style="{StaticResource Text.Secondary}"
+                   TextWrapping="Wrap" TextTrimming="None" Margin="0,3,0,0" />
+      </StackPanel>
+      <c:SquircleBorder Style="{StaticResource Card}" Padding="18,14,14,14" ToolTip="{Binding OverlaySettings.HotkeyHint}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Brush.AccentSoft}" VerticalAlignment="Center">
+            <Path Style="{StaticResource IconPath}" Width="18" Height="18" Data="{StaticResource Icon.Gauge}" Stroke="{DynamicResource Brush.Accent}" />
+          </Border>
+          <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="In-game overlay" Style="{StaticResource Text.CardTitle}" VerticalAlignment="Center" />
+              <Border Style="{StaticResource Badge}" Margin="10,0,0,0" Padding="7,2" BorderBrush="{DynamicResource Brush.InputBorder}" BorderThickness="1" VerticalAlignment="Center"
+                      Visibility="{Binding OverlaySettings.HasHotkey, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="{Binding OverlaySettings.HotkeyText}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextSecondary}" />
+              </Border>
+            </StackPanel>
+            <TextBlock Text="{Binding OverlaySettings.DrawStatus}" Style="{StaticResource Text.Secondary}" Margin="0,3,0,0" TextWrapping="Wrap" TextTrimming="None" />
+          </StackPanel>
+          <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Style="{StaticResource Button.Secondary}" Padding="12,6" Command="{Binding OverlaySettings.OpenCommand}" Margin="0,0,14,0"
+                    ToolTip="What the overlay shows, where, and how it looks" AutomationProperties.Name="Customize the overlay">
+              <StackPanel Orientation="Horizontal">
+                <Path Style="{StaticResource IconPath}" Width="14" Height="14" Data="{StaticResource Icon.Edit}" />
+                <TextBlock Text="Customize" Margin="7,0,0,0" FontSize="12.5" />
+              </StackPanel>
+            </Button>
+            <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding OverlaySettings.Enabled}" AutomationProperties.Name="In-game overlay" VerticalAlignment="Center" />
+          </StackPanel>
+        </Grid>
+      </c:SquircleBorder>
+
+      <!-- ============================================================ -->
       <!-- Your games                                                   -->
       <!-- ============================================================ -->
       <StackPanel Margin="2,30,0,12">
@@ -565,7 +607,7 @@
       </c:SquircleBorder>
 
       <TextBlock Style="{StaticResource Text.Caption}" Margin="2,14,0,0" TextWrapping="Wrap" TextTrimming="None"
-                 Text="Play starts each game through its own launcher, as you rather than as administrator. Coreloom reads the launchers' library files and never adds anything to games." />
+                 Text="Play starts each game through its own launcher, as you rather than as administrator. Coreloom reads the launchers' library files; the only thing it adds to a game is the overlay, when it draws inside it." />
     </StackPanel>
   </ScrollViewer>
 
@@ -906,5 +948,7 @@
       </StackPanel>
     </c:SquircleBorder>
   </Grid>
+  <!-- The in-game overlay's settings (since 1.9.6 here; on the Graphics page before) -->
+  <v:OverlaySettingsCard DataContext="{Binding OverlaySettings}" />
 </Grid>
 </UserControl>

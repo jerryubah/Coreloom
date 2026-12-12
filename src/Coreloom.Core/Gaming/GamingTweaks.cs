@@ -23,9 +23,8 @@ public enum GamingTweak
     NoBackgroundRecording,
 
     /// <summary>
-    /// Windows, until 1.9.4: NVIDIA power management mode "Prefer maximum performance". Removed from the Gaming page in
-    /// 1.9.5 (Reflex took its place; the driver's default is put back once if it was set); kept so the values after it
-    /// keep their numbers.
+    /// Windows, NVIDIA: power management mode "Prefer maximum performance". Off the Gaming page in 1.9.5 only (Reflex
+    /// had its place), back since 1.9.6.
     /// </summary>
     MaxGpuPerformance,
 
@@ -103,8 +102,9 @@ public enum GamingTweak
     BackgroundGovernor,
 
     /// <summary>
-    /// Windows, NVIDIA (since 1.9.5, in place of <see cref="MaxGpuPerformance"/>): the driver's Ultra low latency mode for
-    /// games without NVIDIA Reflex, and the library's Reflex games found (see <see cref="Gaming.Reflex"/>).
+    /// Windows, NVIDIA, 1.9.5 only: the driver's Ultra low latency mode ("Reflex low latency"). Removed in 1.9.6 (Maximum
+    /// graphics card performance is back in its place; the driver's low latency settings are put back once if they were
+    /// Coreloom's, see <see cref="Gaming.Reflex"/>); kept so saved values keep their meaning.
     /// </summary>
     Reflex,
 }

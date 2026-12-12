@@ -254,7 +254,7 @@ internal sealed class SampleGaming : IGamingService
         [GamingTweak.GameMode] = new(true, true),
         [GamingTweak.WindowedOptimizations] = new(true, true),
         [GamingTweak.NoBackgroundRecording] = new(true, true),
-        [GamingTweak.Reflex] = new(true, true),
+        [GamingTweak.MaxGpuPerformance] = new(true, true),
         [GamingTweak.GSync] = new(true, true),
         [GamingTweak.ShaderCache] = new(true, true),
         [GamingTweak.KeepShaderCaches] = new(true, true),

@@ -177,6 +177,20 @@ public sealed class OverlaySettings
     /// </summary>
     public bool ShowOverExclusiveFullscreen { get; set; }
 
+    /// <summary>
+    /// Windows (since 1.9.6): draw the overlay inside the game in front (as Steam's or Afterburner's overlays do), so no
+    /// window sits over the game and Windows keeps presenting it directly; on by default. Coreloom draws inside 64-bit
+    /// DirectX 11 and 12 games without anti-cheat; for the rest, and with this off, the overlay is its own window on top.
+    /// </summary>
+    public bool DrawInsideGames { get; set; } = true;
+
+    /// <summary>
+    /// Programs (file names, e.g. "game.exe") the overlay is never drawn inside, whatever <see cref="DrawInsideGames"/>
+    /// says: its own window is used for them (set from the overlay's settings, or after a game closed unexpectedly with
+    /// the overlay inside it).
+    /// </summary>
+    public List<string> WindowOnlyGames { get; set; } = [];
+
     /// <summary>The overlay's size: Compact, Standard, Expanded or its own scale.</summary>
     public OverlaySize Size { get; set; } = OverlaySize.Standard;
 
@@ -234,6 +248,12 @@ public sealed class OverlaySettings
             Revision = CurrentRevision;
         }
 
+        WindowOnlyGames = (WindowOnlyGames ?? [])
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Select(p => Path.GetFileName(p.Trim()))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(200)
+            .ToList();
         if (!Enum.IsDefined(Position))
         {
             Position = OverlayPosition.TopLeft;

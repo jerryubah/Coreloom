@@ -102,7 +102,7 @@ public class OverlayPlacementViewModelTests
     public void TheSettingsCard_OffersNinePlaces_FineTuning_PerGamePlaces_AndSizes()
     {
         var (monitor, settings, _) = Fixture.Create();
-        var card = new GpuViewModel(Fixture.Context(monitor, settings)).OverlaySettings;
+        var card = new OverlaySettingsViewModel(settings, Fixture.Context(monitor, settings).Overlay);
 
         Assert.Equal(9, card.Positions.Count);
         card.OffsetX = 40;

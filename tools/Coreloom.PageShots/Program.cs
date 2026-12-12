@@ -108,19 +108,6 @@ internal static class Program
         await ShootAsync(Path.Combine(output, "gaming-vram.png"), new GamingPage { DataContext = gaming }, 1000, () => gaming.Refresh(data));
         gaming.Details.CloseCommand.Execute(null);
 
-        // 1.9.5: Reflex low latency's details: the driver's mode and the library's games with Reflex (sample folders).
-        gaming.FindReflex = (folder, _) => folder switch
-        {
-            @"D:\Steam\steamapps\common\Cyberpunk 2077" => "DLSS Frame Generation (with Reflex)",
-            @"D:\Epic\AlanWake2" => "DLSS Frame Generation (with Reflex)",
-            @"D:\Steam\steamapps\common\Ratchet & Clank - Rift Apart" => "NVIDIA Reflex",
-            _ => null,
-        };
-        gaming.ReflexBoost.DetailsCommand!.Execute(null);
-        await gaming.ScanReflexAsync();
-        await ShootAsync(Path.Combine(output, "gaming-reflex.png"), new GamingPage { DataContext = gaming }, 1000, () => gaming.Refresh(data));
-        gaming.Details.CloseCommand.Execute(null);
-
         var memory = data.Page(c => new MemoryViewModel(c));
         await ShootAsync(Path.Combine(output, "memory.png"), new MemoryPage { DataContext = memory }, null, () => memory.Refresh(data));
 
@@ -130,20 +117,20 @@ internal static class Program
         var gpu = data.Page(c => new GpuViewModel(c));
         await ShootAsync(Path.Combine(output, "graphics.png"), new GpuPage { DataContext = gpu }, null, () => gpu.Refresh(data));
 
-        // 1.9.5: the overlay's settings with Real FPS (frame generation) and Input latency in its preview, over a game at
-        // 141 FPS with 2× frame generation (PresentMon's sample readings).
+        // The overlay's settings (on the Gaming page since 1.9.6) with Real FPS (frame generation) and Input latency in its
+        // preview, over a game at 141 FPS with 2× frame generation (sample readings).
         data.Settings.Update("Overlay", s => s.Overlay.Items = OverlayCatalog.Normalize([.. s.Overlay.Items, OverlayCatalog.RealFps, OverlayCatalog.InputLatency]));
-        var preview = gpu.OverlaySettings.Preview;
+        var preview = gaming.OverlaySettings.Preview;
         preview.FrameRates = new SampleFrameRates();
         preview.FrameInsights = new SampleInsights();
         preview.Tick(SampleFrameRates.GameProcess);
-        gpu.OverlaySettings.OpenCommand.Execute(null);
-        await ShootAsync(Path.Combine(output, "graphics-overlay.png"), new GpuPage { DataContext = gpu }, 1500, () =>
+        gaming.OverlaySettings.OpenCommand.Execute(null);
+        await ShootAsync(Path.Combine(output, "gaming-overlay.png"), new GamingPage { DataContext = gaming }, 1500, () =>
         {
-            gpu.Refresh(data);
+            gaming.Refresh(data);
             preview.Tick(SampleFrameRates.GameProcess);
         });
-        gpu.OverlaySettings.CloseCommand.Execute(null);
+        gaming.OverlaySettings.CloseCommand.Execute(null);
         data.Settings.Update("Overlay", s => s.Overlay.Items = OverlayCatalog.Defaults());
         preview.FrameRates = null;
         preview.FrameInsights = null;
@@ -503,34 +490,13 @@ internal static class Program
             pageScroller.ScrollToVerticalOffset(0);
         }
 
-        // 1.9.5: Reflex low latency's details (the library's games with Reflex, from sample folders), the website's
-        // second "New in 1.9.5" picture.
-        shell.Gaming.FindReflex = (folder, _) => folder switch
-        {
-            @"D:\Steam\steamapps\common\Cyberpunk 2077" => "DLSS Frame Generation (with Reflex)",
-            @"D:\Epic\AlanWake2" => "DLSS Frame Generation (with Reflex)",
-            @"D:\Steam\steamapps\common\Ratchet & Clank - Rift Apart" => "NVIDIA Reflex",
-            _ => null,
-        };
-        shell.Gaming.ReflexBoost.DetailsCommand!.Execute(null);
-        await shell.Gaming.ScanReflexAsync();
-        for (int i = 0; i < 10; i++)
-        {
-            shell.OnFrame(data.Poll());
-            await Task.Delay(120);
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        }
-
-        Save(root, Path.Combine(output, "windows-gaming-reflex.png"));
-        shell.Gaming.Details.CloseCommand.Execute(null);
-
-        // 1.9.5: the overlay's settings on the Graphics page, its preview over a game at 141 FPS with 2× frame
-        // generation, with Real FPS and Input latency on (the website's "New in 1.9.5" picture).
+        // The overlay's settings over the Gaming page (since 1.9.6), its preview over a game at 141 FPS with 2× frame
+        // generation, with Real FPS and Input latency on.
         data.Settings.Update("Overlay", s => s.Overlay.Items = OverlayCatalog.Normalize([.. s.Overlay.Items, OverlayCatalog.RealFps, OverlayCatalog.InputLatency]));
         shell.Overlay.FrameRates = new SampleFrameRates();
         shell.Overlay.FrameInsights = new SampleInsights();
-        shell.Navigate(shell.Gpu);
-        shell.Gpu.OverlaySettings.OpenCommand.Execute(null);
+        shell.Navigate(shell.Gaming);
+        shell.Gaming.OverlaySettings.OpenCommand.Execute(null);
         for (int i = 0; i < 20; i++)
         {
             shell.OnFrame(data.Poll());
@@ -540,7 +506,7 @@ internal static class Program
         }
 
         Save(root, Path.Combine(output, "windows-overlay-settings.png"));
-        shell.Gpu.OverlaySettings.CloseCommand.Execute(null);
+        shell.Gaming.OverlaySettings.CloseCommand.Execute(null);
         data.Settings.Update("Overlay", s => s.Overlay.Items = OverlayCatalog.Defaults());
         shell.Overlay.FrameRates = null;
         shell.Overlay.FrameInsights = null;

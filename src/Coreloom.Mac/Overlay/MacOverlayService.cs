@@ -34,7 +34,7 @@ internal sealed class MacOverlayService : IDisposable
     {
         _settings = settings;
         _overlay = shell.Overlay;
-        _card = shell.Gpu.OverlaySettings;
+        _card = shell.Gaming.OverlaySettings;
         _overlay.FrameRates = NoFrameRates.Instance;
         _card.Preview.FrameRates = NoFrameRates.Instance;
         _hotkey = new GlobalHotkey(() => Dispatcher.UIThread.Post(Toggle), () => Dispatcher.UIThread.Post(ToggleMoving));

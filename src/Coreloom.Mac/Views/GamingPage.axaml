@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="using:Coreloom.Mac.Controls"
              xmlns:b="using:Coreloom.Mac.Behaviors"
+             xmlns:v="using:Coreloom.Mac.Views"
              xmlns:pages="using:Coreloom.ViewModels.Pages">
 
   <!-- The Gaming page on a Mac: Game Boost (the macOS switches that matter for games: Game Mode, full power on the
@@ -474,6 +475,42 @@
       </c:SquircleBorder>
 
       <!-- ============================================================ -->
+      <!-- In-game overlay (on the Graphics page before 1.9.6)          -->
+      <!-- ============================================================ -->
+      <StackPanel Margin="2,30,0,14">
+        <TextBlock Text="In-game overlay" Theme="{StaticResource Text.SectionTitle}" />
+        <TextBlock Text="Your Mac's readings in a small window over games and apps, full-screen ones too." Theme="{StaticResource Text.Secondary}"
+                   TextWrapping="Wrap" TextTrimming="None" Margin="0,3,0,0" />
+      </StackPanel>
+      <c:SquircleBorder Theme="{StaticResource Card}" Padding="18,14,14,14" ToolTip.Tip="{Binding OverlaySettings.HotkeyHint}">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <c:SquircleBorder Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Brush.AccentSoft}" VerticalAlignment="Center">
+            <c:GridIcon Theme="{StaticResource IconPath}" Width="18" Height="18" Data="{StaticResource Icon.Gauge}" Stroke="{DynamicResource Brush.Accent}" />
+          </c:SquircleBorder>
+          <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="In-game overlay" Theme="{StaticResource Text.CardTitle}" VerticalAlignment="Center" />
+              <Border Theme="{StaticResource Badge}" Margin="10,0,0,0" Padding="7,2" BorderBrush="{DynamicResource Brush.InputBorder}" BorderThickness="1" VerticalAlignment="Center"
+                      IsVisible="{Binding OverlaySettings.HasHotkey}">
+                <TextBlock Text="{Binding OverlaySettings.HotkeyText}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextSecondary}" />
+              </Border>
+            </StackPanel>
+            <TextBlock Text="{Binding OverlaySettings.DrawStatus}" Theme="{StaticResource Text.Secondary}" Margin="0,3,0,0" TextWrapping="Wrap" TextTrimming="None" />
+          </StackPanel>
+          <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Theme="{StaticResource Button.Secondary}" Padding="12,6" Command="{Binding OverlaySettings.OpenCommand}" Margin="0,0,14,0"
+                    ToolTip.Tip="What the overlay shows, where, and how it looks" AutomationProperties.Name="Customize the overlay">
+              <StackPanel Orientation="Horizontal">
+                <c:GridIcon Theme="{StaticResource IconPath}" Width="14" Height="14" Data="{StaticResource Icon.Edit}" />
+                <TextBlock Text="Customize" Margin="7,0,0,0" FontSize="12.5" />
+              </StackPanel>
+            </Button>
+            <CheckBox Theme="{StaticResource ToggleSwitch}" IsChecked="{Binding OverlaySettings.Enabled}" AutomationProperties.Name="In-game overlay" VerticalAlignment="Center" />
+          </StackPanel>
+        </Grid>
+      </c:SquircleBorder>
+
+      <!-- ============================================================ -->
       <!-- Your games                                                   -->
       <!-- ============================================================ -->
       <StackPanel Margin="2,30,0,12">
@@ -725,5 +762,7 @@
       </StackPanel>
     </c:SquircleBorder>
   </Grid>
+  <!-- The in-game overlay's settings (since 1.9.6 here; on the Graphics page before) -->
+  <v:OverlaySettingsCard DataContext="{Binding OverlaySettings}" />
   </Grid>
 </UserControl>

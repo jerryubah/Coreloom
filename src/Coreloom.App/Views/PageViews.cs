@@ -1,6 +1,7 @@
 using System.Windows.Controls;
 using System.Windows.Input;
 using Coreloom.Core.Settings;
+using Coreloom.ViewModels.Overlay;
 using Coreloom.ViewModels.Pages;
 
 namespace Coreloom.App.Views;
@@ -25,11 +26,17 @@ public partial class BenchmarkingPage : UserControl
 public partial class GpuPage : UserControl
 {
     public GpuPage() => InitializeComponent();
+}
+
+/// <summary>The in-game overlay's settings card (on the Gaming page since 1.9.6; DataContext: its view model).</summary>
+public partial class OverlaySettingsCard : UserControl
+{
+    public OverlaySettingsCard() => InitializeComponent();
 
     /// <summary>While the overlay's hotkey button waits, the next key press (with any modifiers) becomes the hotkey.</summary>
     private void OnHotkeyKeyDown(object sender, KeyEventArgs e)
     {
-        if (DataContext is not GpuViewModel { OverlaySettings: { IsCapturingHotkey: true } settings })
+        if (DataContext is not OverlaySettingsViewModel { IsCapturingHotkey: true } settings)
         {
             return;
         }
@@ -67,7 +74,7 @@ public partial class GpuPage : UserControl
 
     private void OnHotkeyLostFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        if (DataContext is GpuViewModel { OverlaySettings: { IsCapturingHotkey: true } settings })
+        if (DataContext is OverlaySettingsViewModel { IsCapturingHotkey: true } settings)
         {
             settings.CaptureHotkey(0x1B, HotkeyModifiers.None); // clicking elsewhere cancels, like Esc
         }
