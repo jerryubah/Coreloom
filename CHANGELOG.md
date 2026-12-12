@@ -33,7 +33,7 @@ An in-game overlay drawn inside the game so it costs no frames, a Real FPS that 
 - *Curves & fans*: drag the point on the curve to the voltage and clock your card should hold. The curve is raised to pass through it and stays flat after it, the way undervolting guides do it in MSI Afterburner. Memory offsets use Afterburner's numbers, so values from guides work as they are. The fan curve never runs under 70 % from 80 °C, runs at full speed from 87 °C, and goes back to the card's own control when Coreloom closes.
 - Everything goes through NVIDIA's NVML, the documented interface nvidia-smi uses. The curve is read through NVAPI with the layout Green Curve (MIT) worked out. Core offsets stop at +500 MHz and memory at +3,000 MHz, inside your card's own ranges. Tuning needs an NVIDIA card whose driver allows it; most laptops don't, and AMD and Intel cards aren't supported yet. The Mac has no section: macOS doesn't let apps tune Apple's chips.
 - Not tested on a real graphics card before release: GitHub's machines have none. The rules behind the presets, scans, curves and stabilizer have tests of their own.
-- Website: *New in 1.9.6* and new pictures of the app; the README has them too.
+- Website: *New in 1.9.6* with the Overclocking & Undervolting section, and new pictures of the app; the README has them too, with *Curves & fans*.
 - Have 1.9.5 or older? Choose *Check for Updates* (*Settings › Updates* on Windows, the Coreloom menu on a Mac), then *Install update*.
 
 ## [1.9.5] - 2026-12-11

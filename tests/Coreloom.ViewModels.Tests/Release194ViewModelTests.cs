@@ -192,7 +192,7 @@ public class Release194ViewModelTests
 
         // Turned off: the permission is removed.
         boost.IsOn = false;
-        await WaitFor(() => !boost.IsBusy && !boost.IsOn);
+        await WaitFor(() => !boost.IsBusy && !boost.IsOn && mac.Permissions.Count == 2);
         Assert.Equal([true, false], mac.Permissions);
         settings.Dispose();
     }
@@ -341,8 +341,9 @@ public class Release194ViewModelTests
         Assert.Equal("Reopen 1 app now", apps.ReopenText);
 
         // Turning the governor off reopens what it quit.
+        // (The switch can read off and idle before its change has started, so wait for the reopen itself.)
         boost.IsOn = false;
-        await WaitFor(() => !boost.IsBusy && !boost.IsOn);
+        await WaitFor(() => !boost.IsBusy && !boost.IsOn && mac.Reopened.Count > 0 && !apps.CanReopen);
         Assert.Equal(["/Applications/Slack.app"], mac.Reopened);
         Assert.False(apps.CanReopen);
         settings.Dispose();
