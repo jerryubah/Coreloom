@@ -41,6 +41,10 @@ public sealed class AdaptiveGrid : Panel
         nameof(MaxColumnWidth), typeof(double), typeof(AdaptiveGrid),
         new FrameworkPropertyMetadata(double.PositiveInfinity, FrameworkPropertyMetadataOptions.AffectsMeasure));
 
+    public static readonly DependencyProperty BalanceRowsProperty = DependencyProperty.Register(
+        nameof(BalanceRows), typeof(bool), typeof(AdaptiveGrid),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsMeasure));
+
     public static readonly DependencyProperty FillHeightProperty = DependencyProperty.Register(
         nameof(FillHeight), typeof(bool), typeof(AdaptiveGrid),
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsMeasure));
@@ -116,6 +120,15 @@ public sealed class AdaptiveGrid : Panel
     }
 
     /// <summary>
+    /// Never leave one item alone on the last row: one column fewer instead (five cards as three and two, not four and one).
+    /// </summary>
+    public bool BalanceRows
+    {
+        get => (bool)GetValue(BalanceRowsProperty);
+        set => SetValue(BalanceRowsProperty, value);
+    }
+
+    /// <summary>
     /// Given more height than its items need (a card stretched beside a taller one), use fewer columns, down to one, as
     /// long as they still fit: the items spread out to fill the height instead of leaving it empty.
     /// </summary>
@@ -144,6 +157,16 @@ public sealed class AdaptiveGrid : Panel
         double spacing = Spacing;
 
         var (columns, columnWidth) = CardColumns.Fit(width, spacing, MinColumnWidth, MaxColumnWidth, MaxColumns, visible.Count);
+        if (BalanceRows)
+        {
+            int balanced = CardColumns.Balanced(visible.Count, columns);
+            if (balanced != columns)
+            {
+                columns = balanced;
+                columnWidth = CardColumns.ColumnWidth(width, spacing, columns, MaxColumnWidth);
+            }
+        }
+
         double height = MeasureAt(visible, columns, columnWidth, spacing);
         if (FillHeight && double.IsFinite(availableSize.Height) && height < availableSize.Height && columns > 1)
         {

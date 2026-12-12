@@ -214,4 +214,15 @@ public class TuningTests
         Assert.True(settings.FanCurve.Zip(settings.FanCurve.Skip(1)).All(pair => pair.Second.Percent >= pair.First.Percent));
         Assert.True(settings.Stabilizer && settings.ApplyAtStartup && !settings.FanCurveEnabled);
     }
+
+    [Theory]
+    [InlineData(5, 5, 5)]
+    [InlineData(5, 4, 3)]
+    [InlineData(5, 3, 3)]
+    [InlineData(5, 2, 2)]
+    [InlineData(7, 6, 5)]
+    [InlineData(4, 4, 4)]
+    [InlineData(3, 2, 2)]
+    public void PresetRows_NeverLeaveOneCardAlone(int items, int columns, int expected) =>
+        Assert.Equal(expected, Coreloom.Core.Dashboard.CardColumns.Balanced(items, columns));
 }

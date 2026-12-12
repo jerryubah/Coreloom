@@ -38,6 +38,20 @@ public static class CardColumns
         return (columns, ColumnWidth(width, spacing, columns, maxWidth));
     }
 
+    /// <summary>
+    /// Fewer columns while the last row would hold a single item, never under two: five cards as three and two, not four
+    /// and one.
+    /// </summary>
+    public static int Balanced(int items, int columns)
+    {
+        while (columns > 2 && items > columns && items % columns == 1)
+        {
+            columns--;
+        }
+
+        return columns;
+    }
+
     /// <summary>The width of each of <paramref name="columns"/> columns filling a row, but no more than the maximum.</summary>
     public static double ColumnWidth(double width, double spacing, int columns, double maxWidth)
     {

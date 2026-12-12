@@ -635,7 +635,7 @@
                         Visibility="{Binding HasPresets, Converter={StaticResource BoolToVisibility}}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <c:AdaptiveGrid MinColumnWidth="200" MaxColumns="5" Spacing="10" RowSpacing="10" UniformRowHeight="True" FillLastRow="True" />
+                <c:AdaptiveGrid MinColumnWidth="200" MaxColumns="5" Spacing="10" RowSpacing="10" UniformRowHeight="True" BalanceRows="True" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
           </ItemsControl>
@@ -645,7 +645,7 @@
                         Visibility="{Binding HasCustomPresets, Converter={StaticResource BoolToVisibility}}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <c:AdaptiveGrid MinColumnWidth="200" MaxColumns="5" Spacing="10" RowSpacing="10" UniformRowHeight="True" FillLastRow="True" />
+                <c:AdaptiveGrid MinColumnWidth="200" MaxColumns="5" Spacing="10" RowSpacing="10" UniformRowHeight="True" BalanceRows="True" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
           </ItemsControl>
