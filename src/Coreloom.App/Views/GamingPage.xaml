@@ -327,11 +327,17 @@
             <RowDefinition Height="Auto" />
           </Grid.RowDefinitions>
           <Grid>
-            <StackPanel Orientation="Horizontal">
-              <Path Style="{StaticResource IconPath}" Width="15" Height="15" Data="{Binding IconKey, Converter={StaticResource IconKeyToGeometry}}" Stroke="{DynamicResource Brush.Accent}" VerticalAlignment="Center" />
-              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13.5" Foreground="{DynamicResource Brush.Text}" Margin="8,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-            </StackPanel>
-            <TextBlock Text="{Binding KindText}" Style="{StaticResource Text.Caption}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Path Style="{StaticResource IconPath}" Width="15" Height="15" Data="{Binding IconKey, Converter={StaticResource IconKeyToGeometry}}" Stroke="{DynamicResource Brush.Accent}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding Name}" ToolTip="{Binding Name}" FontWeight="SemiBold" FontSize="13.5" Foreground="{DynamicResource Brush.Text}" Margin="8,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <Button Grid.Column="2" Style="{StaticResource Button.Icon}" Width="26" Height="26" Margin="6,-4,-4,-4" Command="{Binding DeleteCommand}" ToolTip="Delete this preset"
+                    AutomationProperties.Name="Delete preset" Visibility="{Binding IsCustom, Converter={StaticResource BoolToVisibility}}">
+              <Path Style="{StaticResource IconPath}" Width="13" Height="13" Data="{StaticResource Icon.Trash}" />
+            </Button>
           </Grid>
           <TextBlock Grid.Row="1" Text="{Binding Summary}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,7,0,0" />
           <TextBlock Grid.Row="2" Text="{Binding Values}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap" Margin="0,8,0,0" />
@@ -341,10 +347,7 @@
               <Path Style="{StaticResource IconPath}" Width="13" Height="13" Data="{StaticResource Icon.Check}" Stroke="{DynamicResource Brush.Success}" />
               <TextBlock Text="Applied" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource Brush.Success}" Margin="6,0,0,0" />
             </StackPanel>
-            <Button Style="{StaticResource Button.Icon}" Width="28" Height="28" HorizontalAlignment="Right" Command="{Binding DeleteCommand}" ToolTip="Delete this preset"
-                    AutomationProperties.Name="Delete preset" Visibility="{Binding IsCustom, Converter={StaticResource BoolToVisibility}}">
-              <Path Style="{StaticResource IconPath}" Width="13" Height="13" Data="{StaticResource Icon.Trash}" />
-            </Button>
+            <TextBlock Text="{Binding KindText}" Style="{StaticResource Text.Caption}" HorizontalAlignment="Right" VerticalAlignment="Center" />
           </Grid>
         </Grid>
       </c:SquircleBorder>
@@ -632,7 +635,7 @@
                         Visibility="{Binding HasPresets, Converter={StaticResource BoolToVisibility}}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <c:AdaptiveGrid MinColumnWidth="230" MaxColumns="5" Spacing="10" RowSpacing="10" UniformRowHeight="True" />
+                <c:AdaptiveGrid MinColumnWidth="200" MaxColumns="5" Spacing="10" RowSpacing="10" UniformRowHeight="True" FillLastRow="True" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
           </ItemsControl>
@@ -642,7 +645,7 @@
                         Visibility="{Binding HasCustomPresets, Converter={StaticResource BoolToVisibility}}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <c:AdaptiveGrid MinColumnWidth="230" MaxColumns="5" Spacing="10" RowSpacing="10" UniformRowHeight="True" />
+                <c:AdaptiveGrid MinColumnWidth="200" MaxColumns="5" Spacing="10" RowSpacing="10" UniformRowHeight="True" FillLastRow="True" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
           </ItemsControl>

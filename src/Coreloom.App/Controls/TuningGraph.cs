@@ -196,7 +196,8 @@ public sealed class TuningGraph : FrameworkElement
         var hot = ChartColors.Theme("Critical");
         var hotStart = ToScreen(FanCurves.HotCelsius, 0);
         dc.DrawRectangle(ChartColors.Solid(Color.FromArgb(22, hot.R, hot.G, hot.B)), null, new Rect(new Point(hotStart.X, plot.Top), new Point(plot.Right, plot.Bottom)));
-        Label(dc, "safety floor", new Point(hotStart.X + 6, plot.Top + 2), hot, center: false, leftAligned: true);
+        // Low in the zone: from 80 °C the curve itself is at 70 % or more, so the label never sits under a point.
+        Label(dc, "safety floor", new Point(hotStart.X + 6, plot.Bottom - 36), hot, center: false, leftAligned: true);
 
         var curve = model.FanPoints;
         if (curve.Count < 2)

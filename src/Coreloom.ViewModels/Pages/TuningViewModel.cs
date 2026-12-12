@@ -34,7 +34,10 @@ public sealed class TuningPresetViewModel : ObservableObject
 
     public GpuTune Tune { get; }
 
-    public string Values => Tune.Describe();
+    /// <summary>The values, each number kept on one line with its unit so a narrow card wraps between them.</summary>
+    public string Values => Tune.IsStock
+        ? "No offsets · the card's own limits"
+        : Tune.Describe().Replace(" MHz", "\u00A0MHz", StringComparison.Ordinal).Replace(" %", "\u00A0%", StringComparison.Ordinal);
 
     public string KindText => Kind switch
     {
