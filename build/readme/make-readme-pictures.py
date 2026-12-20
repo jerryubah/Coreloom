@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""Makes the README's pictures of the app (assets/readme/coreloom-hero.webp, coreloom-backgrounds.webp and, since 1.9.6,
-coreloom-tuning.webp).
+"""Makes the README's pictures of the app (assets/readme/coreloom-hero.webp and coreloom-backgrounds.webp; 1.9.6–1.9.8's
+coreloom-tuning.webp went with Overclocking & Undervolting in 1.9.9).
 
   coreloom-hero.webp         Coreloom on Windows and, in front of it, on a Mac, on Coreloom's gradient.
   coreloom-backgrounds.webp  The Mac's Overview cut into three bands, each over another background (Coreloom's
                              gradient, Aurora, Dunes): the same window, three looks.
-  coreloom-tuning.webp       Overclocking & Undervolting's Curves & fans editor on Windows (1.9.6), on the gradient.
 
 From the same 2x window pictures as the website (build/site/make-site-shots.py): the MacShots folder with
-overview.png, backdrop-aurora.png and backdrop-dunes.png, and the PageShots folder with windows-overview.png and
-windows-tuning-editor.png.
+overview.png, backdrop-aurora.png and backdrop-dunes.png, and the PageShots folder with windows-overview.png.
 
     python3 build/readme/make-readme-pictures.py <MacShots folder> <PageShots folder>
 """
@@ -102,21 +100,6 @@ def main():
     save(hero(Image.open(mac / "overview.png"), Image.open(windows / "windows-overview.png")), "coreloom-hero", 2000)
     pictures = [Image.open(mac / n) for n in ("overview.png", "backdrop-aurora.png", "backdrop-dunes.png")]
     save(bands(pictures, ["Coreloom", "Aurora", "Dunes"]), "coreloom-backgrounds", 1800)
-    tuning = windows / "windows-tuning-editor.png"
-    if tuning.exists():
-        save(single(Image.open(tuning)), "coreloom-tuning", 1800)
-
-
-def single(picture):
-    """One window on Coreloom's gradient with its shadow."""
-    W, H = 2400, 1700
-    canvas = stage(W, H)
-    front = window(picture, 2160)
-    x, y = (W - front.width) // 2, (H - front.height) // 2
-    s, pad = shadow(front.size, 22)
-    canvas.alpha_composite(s, (x - pad, y - pad + 18))
-    canvas.alpha_composite(front, (x, y))
-    return canvas
 
 
 if __name__ == "__main__":

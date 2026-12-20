@@ -132,13 +132,6 @@ Kageyu (https://github.com/TsudaKageyu/minhook), under the BSD 2-Clause License:
 MinHook's Hacker Disassembler Engine 64 (`hde64`) is by Vyacheslav Patkov, under the same license terms (see
 `native/overlay/minhook/LICENSE.txt`).
 
-## Green Curve (a reference, since 1.9.6)
-
-Coreloom reads the graphics card's voltage/frequency curve with NVAPI calls NVIDIA doesn't document. The function
-ids and buffer layouts it uses are the ones Green Curve by aufkrawall (https://github.com/aufkrawall/green-curve, MIT
-License, Copyright (c) 2026 aufkrawall) worked out and validated on real cards. No Green Curve code is included;
-Coreloom only reads the curve and sets its clocks, power limit and fans through NVIDIA's documented NVML.
-
 ## Inno Setup
 
 The Windows installer is built with Inno Setup (© Jordan Russell and Martijn Laan,

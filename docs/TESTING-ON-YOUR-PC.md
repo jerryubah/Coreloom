@@ -174,14 +174,24 @@ Work through each area and tick what works.
       rising into place one after another; the title types itself in; a chart draws its line in from the left when
       its page appears; an export error shows as a light pill rising from the bottom. *Settings › Appearance › Reduce
       motion* turns every one of these off.
+- [ ] (1.9.9) **The tuning is gone and the card is at stock.** The Gaming page has no Overclocking & Undervolting
+      section. If a preset was applied in 1.9.8, *Settings › Logs* (Tuning) has a line saying the card was put back to
+      stock, and GPU-Z or MSI Afterburner shows no core or memory offset and the default power limit, before a restart.
+- [ ] (1.9.9) **Your cooler on the Processor page.** The health card reads *CPU cooler spinning … (CPU Fan #1)*. Choose
+      *Cooler › Liquid cooler*: it reads *Liquid cooler running* with the speed on the CPU fan header, and the note under
+      the picker says it's often the pump's. With the cooler's cables on separate headers (pump on AIO_PUMP), *Automatic*
+      finds the liquid cooler and shows *Pump running* and *Radiator fans*. The overlay's Processor item is *Cooler speed*.
+- [ ] (1.9.9) **Go back to an earlier version.** *Settings › Updates › Other versions › Show versions* lists 1.9.9 down
+      to 1.6.0 with dates and sizes. *Install* on 1.9.8 asks first; *Go back to 1.9.8* closes Coreloom, installs 1.9.8
+      and opens it with your settings (sidebar, background, Game Boost switches). In 1.9.8, *Settings › Updates* says
+      you're up to date until you choose *Check for updates*, which offers 1.9.9 again; install it and the settings 1.9.8
+      doesn't know (your cooler choice) are back. Try it on the installed copy and on a portable copy, and on a Mac.
 - [ ] (1.9.8) **FPS matches the game.** With the overlay on in Shadow of the Tomb Raider (with ReShade/RenoDX) and in
       another game or two, the overlay's FPS is the number the game's or ReShade's own counter shows (e.g. 104, not
       208). *Settings › Logs* (Overlay) has a line every 15 s with the present calls counted and left out; please send it
       if the numbers differ. *Real FPS* is no longer offered.
 - [ ] (1.9.8) **Gaming page layout.** The *In-game overlay* row sits in the Game Boost banner under the four tiles, and
-      the banner's two halves are the same height. Overclocking & Undervolting: the card beside *Automatic*, the presets
-      as compact rows beside the *Stabilizer*, which shows only its latest activity; *Check activity log* opens the list.
-      The card's voltage reads around 0.9–1.1 V under load, not 0.001 V.
+      the banner's two halves are the same height. (1.9.8's Overclocking & Undervolting rows went in 1.9.9.)
 - [ ] (1.9.7) **Games open and run with the overlay on.** After updating, *Customize › Draw inside games
       (experimental)* is off; start the games that crashed with 1.9.6 with the overlay on: they open and run, and the
       overlay shows as its own window over them.
@@ -196,13 +206,6 @@ Work through each area and tick what works.
 - [ ] (1.9.6) **Real FPS.** In a game with DLSS Frame Generation at 2×, the overlay reads e.g. *60 real · 2× FG* beside
       about 120 FPS (with 4× multi frame generation, *30 real · 4× FG* beside 120). The log line *Real FPS in …* every
       15 s says what each source saw (shown FPS, Reflex markers, PresentMon); please send it if the numbers look wrong.
-- [ ] (1.9.6) **Overclocking & Undervolting.** On the Gaming page the section names your card and shows its clock,
-      voltage, temperature, power and fans. Apply *Efficient undervolt*: after a 20-second check the badge reads it,
-      the clock under load stays near your usual one and the voltage and power drop (compare with GPU-Z or HWiNFO);
-      *Reset to stock* puts everything back. *Curves & fans* draws your card's curve (if your driver gives it): drag the
-      point and the summary says the clock and voltage; *Apply and check*. Turn on *Use my curve* for the fans and watch
-      them follow; close Coreloom and they go back to the card's own control. Try *Automatic undervolt* (about 10
-      minutes, play nothing meanwhile). Afterburner or another tuning tool should be closed while you test.
 - [ ] (1.9.6) *Maximum graphics card performance* is back in Game Boost: on, the NVIDIA Control Panel's *Power
       management mode* reads *Prefer maximum performance*; off, the default. If 1.9.5's *Reflex low latency* had set
       *Low Latency Mode: Ultra*, it reads *Off* (the default) after updating.

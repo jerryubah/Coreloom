@@ -1203,6 +1203,31 @@ release built, signed and opened the Apple silicon app); started again, it passe
 - Updating from 1.9.4 to 1.9.5 inside the Windows app (*Settings › Updates*); the release carries the versioned installer and portable zip the Windows updater looks for, as every release since 1.2.0 has.
 - The 1.9.0–1.9.4 items still open.
 
+## 1.9.9: Overclocking & Undervolting removed, Other versions, the processor's cooler
+
+Jerry's request (2026-12-19): remove Overclocking & Undervolting from the Gaming page; a way in Settings › Updates to pick
+the version he prefers; his CPU has a 420 mm Arctic Liquid Freezer III, not a fan, so the Processor page's health card
+(and anywhere else relevant) should say so.
+
+### Verified
+
+| What | How | Result |
+|---|---|---|
+| Tests | Core (`Release199Tests`: 1.9.8's saved tuning read and reset only when not stock, then dropped from the file; the versions offered from 1.6.0 with this copy's package and checksums, newest first; skipping the newest when going back, and an older checker staying quiet about it but not the next one; the release list newest first without drafts; settings an older version leaves out put back, its own changes kept, a shortened list of names restored; the kept copy merged at load and deleted; the X870E Nova's header names sorted; a liquid cooler on one cable, with a pump header, a stopped pump and a warm coolant) and view models (`Release199ViewModelTests`: the list, going back with the question first, the checked download installed, the newest skipped and the settings kept; reinstalling; a bad checksum; cancel; six then all; Jerry's board with Automatic and Liquid cooler; a pump header found and stopped; no picker on a Mac; no tuning on the Gaming page) | ✅ Core 842, view models 256 |
+| Older versions read 1.9.9's settings | Each release's `Coreloom.Core` built from its tag (v1.2.0–v1.9.8) and loading a default and a well-used 1.9.9 settings file with its own `SettingsStore.Deserialize` | ✅ every version from 1.6.0 reads both; 1.3.0–1.4.6 fail on the well-used one (`OverlayPosition` "Center", 1.4.7), so 1.6.0 is the oldest offered |
+| Settings come back | The same file saved by 1.6.0's, 1.8.2's and 1.9.8's own code (they drop 13, 8 and 1 settings: background, sidebar, noise, cooler, newer Gaming switches, the overlay's *Input latency*), then merged back by 1.9.9's `KeptSettings` | ✅ none differ |
+| Going back works the same way as an update | Read in the code: the installer replaces files with `ignoreversion` and has no version check; the portable swap's `--apply-update --wait-for` is unchanged since 1.6.0 (`FolderUpdate.cs` identical); the Mac swap checks only signature and bundle id; every version since 1.6.0 skips the skipped newest release unless the person checks | ✅ by reading |
+| Jerry's board | LibreHardwareMonitor 0.9.6's source names the ASRock X870E Nova WiFi's headers *Chassis Fan #1*, *CPU Fan #1*, *CPU Fan #2*, *AIO Pump*, *Water Pump*, *Chassis Fan #2/#3*; Arctic says the Liquid Freezer III's all-in-one cable carries the pump's speed | ✅ the sample PC in the pictures uses these names |
+| Pictures | Page shots run 50567424233 (shots-199a): the Gaming page with no tuning section; the Processor page as 1.9.9 with *Liquid cooler running · 2,140 RPM on average (CPU Fan #1)* and the *Cooler* picker; Settings › Updates › Other versions (20 versions, 1.6.0 to 1.9.9) with *Go back to Coreloom 1.9.6?*; 31 pages, no icon button cut off. MacShots: 57 pictures, 0 binding errors, Settings › Updates › Other versions on the Mac (20 versions). Website: New in 1.9.9 as Mac, Windows and phone visitors, nothing cut, no overflow | ✅ reviewed |
+| CI | Run 50567421955 on fe2b534 (Windows build and tests, Linux, macOS) | ✅ |
+
+### Not verified yet
+
+- Going back for real: installing an older version with the installer, a portable copy and on a Mac, then returning to
+  1.9.9 (the pieces are tested; the whole hand-off runs on GitHub's runners only after 1.9.9 is published).
+- The stock reset on Jerry's RTX 5090 after 1.9.8's Performance overclock (needs his PC; the log line says what it did).
+- His board's real readings: which header his cooler is on and what *AIO Pump* reads.
+
 ## 1.9.8: FPS counted once per frame, no Real FPS, the Gaming page rearranged
 
 Jerry's screenshot (2026-12-12): the overlay read *208 FPS · 208 real* in Shadow of the Tomb Raider while ReShade's own

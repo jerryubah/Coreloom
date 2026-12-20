@@ -8,14 +8,14 @@ A native hardware monitor for **Windows 11 and macOS** with a calm, modern dashb
 storage and network telemetry, animated charts with up to an hour of history, a gaming hub, benchmarks, smart
 clean-up, threshold alerts, a tray or menu bar icon and verified in-app updates.
 
-Coreloom **reads** your sensors and changes nothing on its own: your graphics card's clocks, power limit and fans
-change only when you pick a tuning, it never sets a voltage or touches firmware, never installs drivers or services,
-and never sends your data to the internet. New in 1.9.8: FPS counts each frame once (test presents and presents made
-inside another present are left out), the in-game overlay in the Game Boost banner, and the tuning section in two rows
-with an activity log. Since 1.9.7: the in-game overlay back in its own window, because drawing it inside games made some
-games crash in 1.9.6 (drawing inside is now an experimental switch, off). Since 1.9.6: **Overclocking & Undervolting**
-on the Gaming page (presets for your NVIDIA card, an automatic overclock and undervolt, a voltage/frequency curve you
-drag, a fan curve and a stabilizer that steps back after a crash), and *Maximum graphics card performance* back in Game
+Coreloom **reads** your sensors and changes nothing on its own: it never touches your graphics card's clocks,
+voltages or firmware, never installs drivers or services, and never sends your data to the internet. New in 1.9.9:
+**go back to an earlier version** from *Settings › Updates › Other versions* (checked like any update, with your
+settings kept), the Processor page's health card speaks of **your cooler** (a liquid cooler's pump and radiator fans,
+not a "CPU fan"), and Overclocking & Undervolting (1.9.6–1.9.8) is gone, with any tuning it left on the card put back
+to stock. Since 1.9.8: FPS counts each frame once (test presents and presents made inside another present are left
+out) and the in-game overlay sits in the Game Boost banner. Since 1.9.7: the in-game overlay back in its own window
+(drawing it inside games is an experimental switch, off). Since 1.9.6: *Maximum graphics card performance* back in Game
 Boost (Windows); since 1.9.5, an input latency reading; since 1.9.4, eight new Game Boost
 helpers on the Mac (High Power Mode that follows your games, memory, heat, the cores, MetalFX, your displays, Rosetta 2
 and background apps), a card glow that fades out, and icons centred in their tiles; since 1.9.3, a new picture of the
@@ -105,21 +105,6 @@ Each button downloads the newest version. Once installed, Coreloom keeps itself 
   an A/B test in that game shows a clear gain and you keep it, never against AMD's own scheduling. (The frame limiter
   and adaptive frame pacing were removed in 1.8.4; a limit already in the NVIDIA driver shows there as Max Frame Rate.
   1.8.4's DirectStorage check made way for CPU cache optimization in 1.8.5.)
-- **Overclocking & Undervolting** (1.9.6, Windows, NVIDIA). On the Gaming page: **presets** for your card (stock, an
-  efficient and a quiet undervolt, a balanced and a performance overclock, from results commonly reported for each
-  GeForce RTX 50, 40, 30 and 20 and GTX 16 card) and **your own presets** from results you find online; an **automatic
-  undervolt** (the clock your card holds at stock, at a lower voltage) and an **automatic overclock** (core, then
-  memory), which test the card step by step with Coreloom's GPU stress test and keep the last step that held less a
-  safety step; **Curves & fans**, the card's voltage/frequency curve with a point you drag to the voltage and clock it
-  should hold (the curve is raised through it and flattened after it, as undervolting guides do in MSI Afterburner),
-  the core and memory offsets, power limit and clock cap, and a **fan curve**; and a **stabilizer** that steps the
-  tuning back after a driver reset, an unexpected restart or the second game crash with it. Every preset and manual
-  change gets a 20-second check on your card first. Coreloom never sets a voltage: the card's firmware keeps choosing
-  it from its curve, and the power limit stays inside the range the firmware allows. AMD and Intel cards aren't
-  supported yet, most laptops' drivers don't allow tuning, and the Mac has no tuning (macOS doesn't allow it).
-
-  <img src="assets/readme/coreloom-tuning.webp" width="100%" alt="Curves and fans on Windows for an RTX 5090: the voltage/frequency curve raised and flattened at 2,790 MHz with its point to drag over the dashed stock curve, then the core and memory offsets, power limit and clock cap">
-
 - **Benchmarking.** A CPU benchmark (eight tests of everyday and demanding work — compression, text processing,
   cryptography, navigation, ray tracing, machine learning, a photo filter and physics — on one core and on every
   thread, for a single-core and a multi-core score) and a GPU benchmark (two graphics tests and three compute tests on
@@ -148,7 +133,11 @@ Each button downloads the newest version. Once installed, Coreloom keeps itself 
   you drag it in the game and resize it by its corner; where you drop it is kept.
 - **Health cards** on the Overview, Graphics, Processor, Memory and Storage pages: Excellent, Good or Needs attention,
   from the last minute of temperatures, clock slowdowns, fans, memory and commit charge, free space and drive wear,
-  with the reasons.
+  with the reasons. On Windows the Processor card has a **Cooler** choice (*Automatic*, *Air cooler*, *Liquid
+  cooler*, since 1.9.9): a liquid cooler shows its pump, radiator fans and coolant temperature when the board reports
+  them (a stopped pump needs attention even when the processor is cool), or, on one cable like Arctic's Liquid Freezer
+  III, the cooler's speed on the CPU fan header. With a pump header that turns, Coreloom finds the liquid cooler by
+  itself.
 - **Smart Optimize.** One Smart Scan finds junk files (temporary files, browser and shader caches, crash reports,
   Windows Update leftovers, the Recycle Bin), checks Microsoft Defender's protection and threats, memory use and
   startup apps; one click then cleans up, removes threats, frees memory and refreshes the network cache. Each part
@@ -213,6 +202,10 @@ Each button downloads the newest version. Once installed, Coreloom keeps itself 
   - A badge in the sidebar and a notification say when a new version is available or ready.
   - Downloads can resume and are SHA-256 verified before anything runs. Files are replaced only after Coreloom
     has exited, by the installer or (portable copies) by the new version, and a failed update is rolled back.
+  - **Other versions** (1.9.9): *Settings → Updates* lists every version from 1.6.0 this copy can install, to go back
+    to an earlier one or install a particular one. It asks first, then downloads and verifies it like an update.
+    Going back skips the newest version so automatic updates don't reinstall it (*Check for updates* still offers it),
+    and the settings the older version doesn't know are kept and put back when you return to 1.9.9 or newer.
 - **Low overhead.** Coreloom polls on a dedicated thread and does no UI work while minimized or covered by a game.
   While a game is in front it reads sensors less often (every 2 s by default; 1 s, 2 s or 5 s), at low priority, and
   gives the game priority; the refresh interval otherwise is yours to choose (0.25 s to 5 s). *Settings › Diagnostics*
@@ -335,7 +328,7 @@ How it works is in [src/Coreloom.Phone/README.md](src/Coreloom.Phone/README.md).
 | Installed games and their pictures | The launchers' own files (Steam `libraryfolders.vdf`, app manifests and library picture cache; Epic manifests; GOG and Xbox game folders) and Windows' installed-apps list; for games without a picture, Epic's catalog pictures or Steam's public store | No |
 | GPU scheduling, power plan, Game Mode, windowed-game and Game Bar settings | Windows: the graphics kernel (D3DKMT), the registry values Windows Settings uses, `powercfg` | Changing GPU scheduling: **yes** |
 | NVIDIA frame limit (read only), shader cache size, power management mode (maximum performance), G-SYNC, driver version | **NVAPI** driver settings (the store the NVIDIA Control Panel uses) and display info | Changing them: **yes** |
-| Overclocking & Undervolting (1.9.6): clock offsets, clock cap, power limit, fans | **NVML**: `nvmlDeviceSetClockOffsets` (or `SetGpcClkVfOffset`/`SetMemClkVfOffset`), `SetGpuLockedClocks`, `SetPowerManagementLimit` inside its constraints, `SetFanSpeed_v2`/`SetDefaultFanSpeed_v2`; the voltage/frequency curve read through NVAPI; driver resets and game crashes from the System and Application event logs | **Yes** |
+| Putting back to stock a tuning 1.9.6–1.9.8 left on the graphics card (once, 1.9.9) | **NVML**: clock offsets to zero, `ResetGpuLockedClocks`, the default power limit, `SetDefaultFanSpeed_v2` | **Yes** |
 | Frame rates in the overlay | A real-time Event Tracing for Windows session with DXGI's and Direct3D 9's present start and stop events only (since 1.9.5; stops since 1.9.8, to leave out presents made inside another present) | **Yes** |
 | The overlay drawn inside games (1.9.6) | Coreloom's overlay DLL (`native/overlay`, MinHook), loaded with a window hook into eligible 64-bit DirectX 11 and 12 games; it draws the overlay's picture from shared memory into each frame before it's presented | **Yes** |
 | Input latency (1.9.5) | Intel PresentMon 2.6.0 (bundled, MIT), for the game in front while it's shown: Windows' graphics, display and input events and NVIDIA's PC Latency markers | **Yes** |
@@ -433,9 +426,9 @@ too for a clean removal. If you enabled *Start with Windows*, the uninstaller al
 **Administrator rights.** Coreloom always runs as administrator: Windows shows its normal approval prompt each
 time you start it by hand. *Settings → Desktop → Start with Windows* registers a Task Scheduler task with the
 highest privileges instead of a Run entry, so it starts at sign-in **without** a prompt. Running as
-administrator is what lets the PawnIO driver expose CPU temperature, package power and motherboard sensors, and (since
-1.9.6) NVIDIA's NVML take the graphics card's clock, power and fan settings; Coreloom changes those only when you pick
-a tuning, and never writes to firmware.
+administrator is what lets the PawnIO driver expose CPU temperature, package power and motherboard sensors. Coreloom
+never changes the graphics card's clocks, power or fans (Overclocking & Undervolting, 1.9.6–1.9.8, was removed in
+1.9.9), and never writes to firmware.
 
 **Upgrading from Vigil.** Coreloom is Vigil under a new name. The first start copies your `settings.json` from
 `%APPDATA%\Vigil` (the old folder is left alone). Uninstall Vigil separately if you installed it, and turn on
@@ -499,11 +492,8 @@ LibreHardwareMonitor's own report. See [docs/TESTING-ON-YOUR-PC.md](docs/TESTING
 
 ## Privacy and safety
 
-- **The graphics card is tuned only when you choose.** Overclocking & Undervolting (1.9.6) changes the NVIDIA card's
-  clock offsets, clock cap, power limit and fans through NVML (the documented interface nvidia-smi uses) only when you
-  apply a preset, a scan's result or your own values; it never sets a voltage, keeps the power limit inside the range
-  the card's firmware reports, stops at +500 MHz core and +3,000 MHz memory, and puts the fans back under the card's
-  own control when Coreloom closes. Reset to stock undoes it all. The curve is only read (NVAPI). Nothing else is
+- **The graphics card isn't tuned.** Overclocking & Undervolting (1.9.6–1.9.8) was removed in 1.9.9; the first 1.9.9
+  start puts a tuning it left on an NVIDIA card back to stock once (only what Coreloom itself applied). Nothing is
   written to hardware or the BIOS, no driver is installed behind your back, and the AMD processor card stays
   read-only: power limits, PBO and Curve Optimizer are shown, never changed.
 - **The Gaming page changes settings only when you flip a switch.** Each switch sets one documented Windows setting

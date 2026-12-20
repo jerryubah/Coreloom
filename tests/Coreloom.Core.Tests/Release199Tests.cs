@@ -161,6 +161,15 @@ public class Release199Tests
         Assert.Equal(CoolerKind.Liquid, back.Monitoring.CpuCooler);
         Assert.Equal("#1AD96B", back.Appearance.Accent); // changed in 1.6.0: stays
 
+        // A list the older version only shortened (it drops overlay items it doesn't know) gets them back; a list
+        // changed there stays as it is.
+        var list = JsonNode.Parse("""{ "overlay": { "items": ["fps", "frame-time", "input-latency", "cpu-fan", "ram"] } }""")!;
+        string keptList = new JsonObject { ["version"] = "1.9.9", ["settings"] = list }.ToJsonString();
+        Assert.Equal("""["fps","frame-time","input-latency","cpu-fan","ram"]""",
+            JsonNode.Parse(KeptSettings.MergeBack("""{ "overlay": { "items": ["fps", "frame-time", "cpu-fan", "ram"] } }""", keptList, SemanticVersion.Parse("1.9.9"))!)!["overlay"]!["items"]!.ToJsonString());
+        Assert.Equal("""["fps","gpu-load"]""",
+            JsonNode.Parse(KeptSettings.MergeBack("""{ "overlay": { "items": ["fps", "gpu-load"] } }""", keptList, SemanticVersion.Parse("1.9.9"))!)!["overlay"]!["items"]!.ToJsonString());
+
         // Kept by a newer version than the one running: it waits for that one.
         Assert.Null(KeptSettings.MergeBack(older.ToJsonString(), kept, SemanticVersion.Parse("1.9.8")));
         Assert.Null(KeptSettings.MergeBack(older.ToJsonString(), "not json", SemanticVersion.Parse("1.9.9")));

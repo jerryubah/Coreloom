@@ -443,7 +443,7 @@
 
 <main id="top">
   <div class="wrap hero">
-    <a class="badge rise" style="--i:0" id="whats-new" href="https://github.com/jerryubah/Coreloom/releases/latest"><b id="badge-version">New</b><span id="badge-text">FPS counted once per frame, and a tidier Gaming page</span></a>
+    <a class="badge rise" style="--i:0" id="whats-new" href="https://github.com/jerryubah/Coreloom/releases/latest"><b id="badge-version">New</b><span id="badge-text">Go back to an earlier version, any time</span></a>
     <h1 class="rise" style="--i:1">See everything your <span class="grad os-mac">Mac</span><span class="grad os-windows">PC</span> is doing.</h1>
     <p class="lede rise" style="--i:2">Coreloom is a free, open-source hardware monitor for Mac and Windows. Live readings from every sensor, a gaming hub, benchmarks and a one-click clean-up, in one calm dashboard.</p>
 
@@ -500,7 +500,7 @@
         <div class="eyebrow">Features</div>
         <h2>One app for the whole machine.</h2>
         <p class="sub os-mac">Built for macOS: Metal, Apple's own sensors and the menu bar, with your readings right at the top of the screen.</p>
-        <p class="sub os-windows">Built for Windows 11: NVML, Direct3D and the tray, with an in-game overlay and graphics card tuning you control.</p>
+        <p class="sub os-windows">Built for Windows 11: NVML, Direct3D and the tray, with an in-game overlay and Game Boost switches you control.</p>
       </div>
 
       <div class="figures">
@@ -584,24 +584,25 @@
         </div>
       </div>
 
-      <!-- New in 1.9.8 -->
+      <!-- New in 1.9.9 -->
       <div class="showcase" id="new">
         <div class="shot reveal">
           <div class="frame">
-            <img src="assets/windows-tuning.webp" width="1600" height="1067" loading="lazy" alt="Overclocking and Undervolting on the Gaming page on Windows: an RTX 5090 on an automatic undervolt at 2,790 MHz, presets for the card, the automatic scans and the stabilizer's history.">
+            <img class="os-windows" src="assets/windows-versions.webp" width="1600" height="1067" loading="lazy" alt="Settings › Updates on Windows: Other versions lists Coreloom 1.9.9 down to 1.6.0, each with its date, size and summary, and asks whether to go back to 1.9.6.">
+            <img class="os-mac" src="assets/mac-versions.webp" width="1600" height="1067" loading="lazy" alt="Settings › Updates on a Mac: Other versions lists Coreloom 1.9.9 down to 1.6.0, each with its date, size and summary, and asks whether to go back to 1.9.6.">
           </div>
         </div>
         <div class="story reveal" style="--i:1">
-          <div class="eyebrow">New in 1.9.8</div>
-          <h3>Tune your graphics card, safely.</h3>
-          <p>Overclocking &amp; Undervolting on the Gaming page, now in two tidy rows with an activity log, an FPS that counts each frame once, and the in-game overlay in its own window, right in the Game Boost banner.</p>
+          <div class="eyebrow">New in 1.9.9</div>
+          <h3>Go back a version, any time.</h3>
+          <p>Pick an earlier version in <i>Settings › Updates</i> and Coreloom installs it, checked like any update, with your settings kept. On Windows, the processor's health card now speaks of your cooler.</p>
           <ul class="points">
-            <li><span class="dot"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17c4-1 6-4 8-8s5-6 10-6"/><circle cx="11" cy="9" r="2"/></svg></span><span><b>Overclock or undervolt.</b> Presets for your card, automatic scans that find its own stable values, and a curve you drag. NVIDIA cards.</span></li>
-            <li><span class="dot"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/></svg></span><span><b>A stabilizer.</b> After a crash it steps your tuning back to the last point your card was stable at, and its activity log shows each step. No voltage is ever raised.</span></li>
-            <li><span class="dot"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></span><span><b>Your own fan curve.</b> Drag the points; it never runs slow when the card is hot.</span></li>
-            <li><span class="dot"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M7 13l3-3 3 2 4-4"/></svg></span><span><b>An honest frame rate.</b> FPS counts each frame once, so it matches the game. The overlay stays in its own window.</span></li>
-            <li class="os-mac"><span class="dot"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><span><b>On your Mac.</b> The in-game overlay now sits in the Game Boost banner. The rest of this update is for PCs.</span></li>
-            <li class="os-windows"><span class="dot"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span><b>Update in a click.</b> <i>Settings › Updates</i> shows 1.9.8; <i>Install update</i> does the rest.</span></li>
+            <li><span class="dot"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span><b>Other versions.</b> Every version from 1.6.0, newest first. Coreloom asks first, then checks the download against its release's checksums.</span></li>
+            <li><span class="dot"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/></svg></span><span><b>Your settings come along.</b> What an older version doesn't know is kept, and put back when you return.</span></li>
+            <li><span class="dot"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span><b>It stays put.</b> Going back skips the newest version, so automatic updates don't undo it. <i>Check for updates</i> still offers it.</span></li>
+            <li class="os-windows"><span class="dot"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/></svg></span><span><b>Your cooler, not a fan.</b> Choose <i>Liquid cooler</i> and the Processor's health card shows the cooler, its pump and radiator fans.</span></li>
+            <li class="os-windows"><span class="dot"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M7 13l3-3 3 2 4-4"/></svg></span><span><b>No more tuning.</b> Overclocking &amp; Undervolting is gone; a tuning it left on your card goes back to stock.</span></li>
+            <li class="os-mac"><span class="dot"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><span><b>On your Mac.</b> Any Mac version from 1.6.0 is a click away. The cooler card and the tuning change are for PCs.</span></li>
           </ul>
         </div>
       </div>
@@ -781,7 +782,7 @@
         <h2>It reads. It never meddles.</h2>
       </div>
       <div class="promises reveal">
-        <div><b>Tuning only when you choose</b><span>Monitoring only reads. Your graphics card is tuned only when you pick a tuning, and no voltage or firmware is ever changed.</span></div>
+        <div><b>Hands off your hardware</b><span>Monitoring only reads. No clock, voltage, power limit or firmware is ever changed.</span></div>
         <div><b>No telemetry</b><span>Only update checks to GitHub, and Cloudflare when you run a speed test.</span></div>
         <div><b>Nothing added to games</b><span>No injection unless you turn on the experimental <i>Draw inside games</i>, and never into games with anti-cheat.</span></div>
         <div><b>Changes only on your click</b><span>Every switch says what it does and turns off again.</span></div>
@@ -798,7 +799,7 @@
       </div>
       <div class="faq">
         <details class="glass reveal"><summary>Is Coreloom really free?</summary><div class="answer"><p>Yes. It's open source under the MIT License, with no ads, accounts or paid tier. The code is on GitHub for anyone to read.</p></div></details>
-        <details class="glass reveal"><summary>Does it change anything on my computer?</summary><div class="answer"><p>Only when you flip a switch, and each switch says what it does and turns off again. Monitoring only reads. On Windows, your NVIDIA graphics card's clocks, power limit and fans change only when you pick a tuning on the Gaming page; Coreloom never sets a voltage, never goes past the card's own power limit, and <i>Reset to stock</i> undoes it all.</p></div></details>
+        <details class="glass reveal"><summary>Does it change anything on my computer?</summary><div class="answer"><p>Only when you flip a switch, and each switch says what it does and turns off again. Monitoring only reads. Coreloom never changes your graphics card's clocks, voltages, power limit or fans, and never writes to firmware.</p></div></details>
         <details class="glass reveal"><summary>Is it safe with anti-cheat?</summary><div class="answer"><p>Coreloom adds nothing to games. The in-game overlay is its own window, and frame times come from what <span class="os-windows">Windows</span><span class="os-mac">the system</span> already records.<span class="os-windows"> Its hotkey listens without a keyboard hook, and over a game in exclusive fullscreen the overlay steps aside.</span></p></div></details>
         <details class="glass reveal"><summary>What does it send over the internet?</summary><div class="answer"><p>Nothing about your hardware. It asks GitHub for updates, and Cloudflare only while you run a speed test. Your phone talks to your computer over your own network, encrypted.</p></div></details>
         <details class="glass reveal"><summary>Which computers does it run on?</summary><div class="answer"><p>Macs with Apple silicon or Intel on macOS 14 Sonoma or later, and 64-bit Windows 11 PCs. The phone app works in the browser on iPhone and Android.</p></div></details>

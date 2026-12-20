@@ -1189,47 +1189,66 @@ rows that are worth a look are blue (`Tone.Normal`), red only for critical memor
   they quit, and their bundles go to `AppsToReopen`, reopened with `open -g -j` ten seconds after the game is gone, or
   when the governor is turned off.
 
-## Overclocking & Undervolting (1.9.6, Windows)
+## Overclocking & Undervolting (1.9.6–1.9.8, removed in 1.9.9)
 
-A section of the Gaming page (`TuningViewModel`, `GamingViewModel.Tuning`; hidden on the Mac) over
-`IGpuTuningService` (`GpuTuningService` in the app, `UnsupportedGpuTuningService` elsewhere). Settings live in `Tuning`
-(`TuningSettings`: the applied `GpuTune` and its name and card, apply at startup, the stabilizer switch, the fan curve,
-the user's presets, a 40-line history, the scan in progress and the marks that find a crash at the next start).
+The Gaming page had a tuning section from 1.9.6 to 1.9.8 (presets per NVIDIA card, automatic overclock and undervolt
+scans, a voltage/frequency curve and fan curve editor, a stabilizer) over NVML. 1.9.9 removed it with its model
+(`Core/Tuning`), view model, service, NVAPI curve read and editor. What's left:
 
-- **The model (Core, unit-tested).** `GpuTune` is a core offset (MHz), a memory offset in MSI Afterburner's units (half
-  NVML's "effective" figure), a power limit (% of the card's default) and an optional core clock cap; an offset with a
-  cap is an undervolt. `GpuTuneLimits.Clamp` keeps it inside the driver's ranges and Coreloom's own (core ±500 MHz in
-  15 MHz steps, memory ≤ +3,000 MHz, power inside the firmware's constraints). `TuningPresets` recognises GeForce RTX
-  50/40/30/20 and GTX 16 desktop cards (laptops excluded) and gives stock, an efficient and a quiet undervolt, a
-  balanced and a performance overclock per family. `VfCurve` applies a tuning to the curve, finds where it tops out,
-  and turns a dragged point into an offset and cap (`Through`). `FanCurves` normalises points (rising, inside the
-  card's range, ≥ 70 % from 80 °C, 100 % from 87 °C) and steps the speed (up at once, down 5 points a second after
-  3 °C of margin). `Stabilizer.StepBack` takes 15 MHz of core (30 after a driver reset or PC crash), and 100 (200) MHz
-  of memory every other time or once the core has nothing left, then stock. `TuningScan` is the automatic overclock and
-  undervolt as a state machine over test results (25 s steps, 30 MHz core and 250 MHz memory, a memory step that does
-  ≥ 1 % less work fails, a safety step off the last pass, a 60 s confirmation up to three times; `AfterCrash` ends a
-  scan the PC crashed during).
-- **The view model.** Applying a preset or the editor's values runs a 20 s `TestAsync` first and puts the previous
-  tuning back if it fails. Scans save their state before each test. `InitializeAsync` (at the app's start) ends a
-  crashed scan, steps the tuning back after an unexpected restart with it (System log Kernel-Power 41 / EventLog 6008
-  since it was applied, while no clean exit was recorded) or leaves it off with a warning when the stabilizer is off,
-  else applies it again, starts the fan curve and the watch; `OnExit` records the clean exit and gives the fans back.
-- **The service.** `NvmlControl` loads System32's `nvml.dll`: `nvmlDeviceGet/SetClockOffsets` (P0; the older
-  `Get/SetGpcClkVfOffset`, `Get/SetMemClkVfOffset` and `Get…MinMaxVfOffset` as fallback), the power-limit
-  constraints, default and setter, `SetGpuLockedClocks(0, cap)` (or `(210, cap)`) and `ResetGpuLockedClocks`,
-  `GetNumFans`/`GetMinMaxFanSpeed`/`SetFanSpeed_v2`/`SetDefaultFanSpeed_v2`, temperature, clocks and power. An
-  undervolt's cap goes on before its offset and comes off after it; if the cap fails the offset isn't set. Fans follow
-  the curve on a 1 s timer and go back to the card's control on exit, `ProcessExit`, an unhandled exception, three
-  failed temperature reads or a failed write. The stability test is `GpuStressLoad` (answers checked every 4 s) on the
-  NVIDIA adapter, failing on an error, a lost device or a driver reset seen meanwhile; it reports the median core
-  clock of its last two thirds and the work rate. `EventLogWatcher`s report driver resets (System: Display 4101,
-  nvlddmkm 13/14/153) and crashes of library games (Application Error 1000 with the program's path). The curve is read
-  once through NVAPI (`NvApi.ReadCurve`: EnumPhysicalGPUs, the undocumented VF GetInfo 0x507B4B59 and GetStatus
-  0x21537AD4 with the buffer layout Green Curve (MIT) validated on Pascal–Blackwell, Pascal's frequencies halved; the
-  graphics domain cut where the voltage falls back; the offset in force taken back out); nothing writes it.
-- **The UI.** The section (card status with live clock, voltage, temperature, power and fans; presets; Automatic;
-  Stabilizer) and `TuningEditorCard` (the curve and fan graphs, `TuningGraph`, a drawn control whose handle and points
-  are dragged; the values; saving a preset).
+- `RetiredTuning` (`AppSettings.Tuning`, written only while not null) reads the two parts of 1.9.6–1.9.8's saved
+  section that say the card may still be tuned: the applied tuning (offsets, power %, clock cap) and the fan curve
+  switch. The driver keeps offsets, a clock cap and a power limit until Windows restarts.
+- `GpuStockReset.RunOnce` (Windows, at start): when the saved tuning wasn't stock or the fan curve was on, it puts the
+  card back with `NvmlControl` (offsets to zero, `ResetGpuLockedClocks`, the firmware's default power limit, every fan
+  to `SetDefaultFanSpeed_v2`), logs what it did under *Tuning*, and drops the section. A stock saved tuning drops the
+  section without touching the card, so an overclock from another tool stays.
+
+## Other versions (1.9.9)
+
+*Settings › Updates › Other versions* (`VersionsViewModel`, owned by `UpdatesViewModel.Versions`; both apps) installs
+an earlier or a particular version.
+
+- `GitHubReleaseClient.GetReleasesAsync` reads up to 60 releases; `VersionChoices.Installable` keeps the published ones
+  (pre-releases with the setting) from 1.6.0 with this copy's package (`ReleaseInfo.PackageFor`: the installer, the
+  portable zip or the Mac zip) and `SHA256SUMS.txt`, newest first. 1.6.0 is the floor because every release from it
+  reads the settings a current Coreloom saves (checked by building each release's `Coreloom.Core` from its tag and
+  loading a default and a well-used 1.9.9 settings file with its own `SettingsStore.Deserialize`); 1.3.0–1.4.6 fail on
+  newer values (an overlay centred on screen) and would start with defaults.
+- A row's *Install* asks first (`ConfirmTitle`, `ConfirmText`). Installing downloads the package with
+  `ResumableDownloader` into the updates folder, verifies it against the release's checksums and opens it as a
+  `VerifiedPackage`, then `IUpdateInstaller.Prepare` and `LaunchAndExit` as an update does. Nothing in the install path
+  compares versions: the installer replaces files with `ignoreversion`, the portable swap's `--apply-update --wait-for`
+  arguments are unchanged since 1.6.0 (the older version's own exe applies them), and the Mac swap checks only the
+  signature and bundle id.
+- Before it starts: `UpdatesViewModel.ForgetDownloadedUpdate` deletes a downloaded update (the version that starts next
+  would install it at its start); `SkippedVersion` becomes the newest installable release when the chosen one is older
+  (`VersionChoices.SkipAfterInstalling`): every Coreloom since 1.1.0 checks only the newest release and stays quiet
+  about the skipped one unless the person checks, so the next newer release is offered as usual.
+- `KeptSettings`: going back, `SettingsService.KeepForOlderVersion` saves the settings and copies them to
+  `settings-kept.json` with the running version. An older version saves only what it knows; when the kept version or a
+  newer one loads the settings (`SettingsStore.RunningVersion`, set by both apps), `MergeBack` adds every member the kept
+  copy has and the file lacks (objects member by member; a list of names the older version only shortened, such as the
+  overlay's items without one it didn't know, gets them back; other values and lists already there stay, so changes
+  made in the older version are kept) and deletes the copy. A copy kept by a newer version than the one running waits
+  for it. Checked with 1.6.0's, 1.8.2's and 1.9.8's own settings code: they drop 13, 8 and 1 of a well-used 1.9.9 file's
+  settings, and after `MergeBack` none differ.
+
+## The processor's cooler (1.9.9)
+
+The Processor page's health card says what cools the processor (`MonitoringSettings.CpuCooler`: Automatic, Air or
+Liquid; the picker is `CoolerChoiceViewModel` in `HealthReportViewModel.Accessory`, Windows only).
+
+- `CpuCooling` sorts the board's readings by name: pumps (`pump`, AIO_PUMP, W_PUMP), the cooler's fans (CPU, AIO,
+  radiator; not pumps) and coolant temperatures (water, coolant, liquid). LibreHardwareMonitor 0.9.6 names an ASRock
+  X870E Nova WiFi's headers *CPU Fan #1/#2*, *AIO Pump*, *Water Pump* and *Chassis Fan #1–#3*.
+- `SystemHealthViewModel` builds a `CoolerReading` each frame: the fastest cooler fan and its header's name, the fastest
+  pump header that has turned since Coreloom started (an empty header reads 0), a coolant temperature.
+  `CpuCooling.Resolve` turns Automatic into Liquid once a pump has turned or a coolant sensor reports.
+- `HealthMonitor.EvaluateCpu(…, cooler)`: Liquid with a pump shows the pump (stopped is a problem whatever the
+  temperature: pumps have no zero-RPM mode), the radiator fans (the fan check) and the coolant (notice from 50 °C,
+  problem from 60 °C); Liquid on one cable (Arctic's all-in-one cable sends the pump's speed to CPU_FAN) shows the
+  cooler's speed on that header; Air keeps *CPU fan*; Automatic without evidence says *CPU cooler* and names the header.
+- The overlay's Processor item `cpu-fan` is called *Cooler speed*.
 
 ## Processor details (1.4.6)
 

@@ -39,8 +39,8 @@ public static class KeptSettings
 
     /// <summary>
     /// Puts back into <paramref name="settingsJson"/> every setting <paramref name="keptJson"/> has and it lacks: objects
-    /// are merged member by member, while lists and values already there stay as they are (they may have been changed
-    /// since). Returns null when the kept copy is for a newer version than <paramref name="running"/> (it waits for
+    /// are merged member by member, and a list of names the older version only shortened gets its missing names back;
+    /// values and other lists already there stay as they are (they may have been changed since). Returns null when the kept copy is for a newer version than <paramref name="running"/> (it waits for
     /// that version) or can't be read.
     /// </summary>
     public static string? MergeBack(string settingsJson, string keptJson, SemanticVersion running)
@@ -115,8 +115,42 @@ public static class KeptSettings
             {
                 added += AddMissing(into, from);
             }
+            else if (existing is JsonArray now && value is JsonArray before && OnlyShortened(now, before))
+            {
+                // A list of names the older version only shortened (it drops what it doesn't know, such as an overlay
+                // item added later): the missing names come back in their places.
+                added += before.Count - now.Count;
+                target[name] = before.DeepClone();
+            }
         }
 
         return added;
+    }
+
+    /// <summary>True when <paramref name="now"/> is <paramref name="before"/> with some names left out, in the same order.</summary>
+    private static bool OnlyShortened(JsonArray now, JsonArray before)
+    {
+        if (now.Count >= before.Count || before.Any(n => n is not JsonValue v || v.GetValueKind() != JsonValueKind.String))
+        {
+            return false;
+        }
+
+        int i = 0;
+        foreach (var item in now)
+        {
+            while (i < before.Count && !JsonNode.DeepEquals(before[i], item))
+            {
+                i++;
+            }
+
+            if (i == before.Count)
+            {
+                return false;
+            }
+
+            i++;
+        }
+
+        return true;
     }
 }

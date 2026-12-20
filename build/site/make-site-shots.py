@@ -7,12 +7,15 @@ new Windows pages, and mac-memory.webp, the Memory page with its lit ring card o
 {mac,windows}-sidebar.webp, the Memory page over the Bloom picture with the liquid glass sidebar; and since 1.9.3
 mac-appearance.webp, Settings › Appearance scrolled to the sidebar's look and the gradient noise; and since 1.9.4
 mac-boosts.webp, the Gaming page scrolled to its performance boosts; and since 1.9.5 windows-overlay.webp, the overlay's
-settings open with Real FPS and Input latency in its preview (over the Gaming page since 1.9.6); and since 1.9.6
-windows-tuning.webp, the Gaming page scrolled to Overclocking & Undervolting).
+settings open with Real FPS and Input latency in its preview (over the Gaming page since 1.9.6); and since 1.9.9
+{mac,windows}-versions.webp, Settings › Updates scrolled to Other versions with 1.9.6 chosen, and windows-processor.webp,
+the Processor page with its health card speaking of a liquid cooler. (1.9.6–1.9.8's windows-tuning.webp went with
+Overclocking & Undervolting.))
 
 From the 2× window pictures of the sample machines (1440 × 960 points, so 2880 × 1920 pixels):
   Mac:     tools/Coreloom.MacShots (overview.png, overview-light.png, gaming.png, optimize.png, storage-speedtest.png,
-           memory.png, settings-appearance-sidebar.png, gaming-boosts.png, and sidebar-liquid.png: memory.png from a run with
+           memory.png, settings-appearance-sidebar.png, gaming-boosts.png, settings-versions.png from a run with --versions
+           --only=settings, and sidebar-liquid.png: memory.png from a run with
            --backdrop=image:bloom --opacity=100 --blur=0 --sidebar=liquidglass); run with
            --wallpaper=<picture> for the MacBook's desktop picture, and once more with --backdrop=image:aurora and
            --backdrop=image:dunes, its overview.png copied into the folder as backdrop-aurora.png and backdrop-dunes.png. Headless pictures have no window buttons, so the
@@ -21,7 +24,7 @@ From the 2× window pictures of the sample machines (1440 × 960 points, so 2880
   Windows: tools/Coreloom.PageShots on Windows (windows-overview.png, windows-overview-light.png, windows-gaming.png,
            windows-optimize.png, windows-overview-aurora.png, windows-overview-dunes.png, windows-gaming-boosts.png,
            windows-drivers.png, windows-applications.png, windows-sidebar-liquid.png, windows-overlay-settings.png,
-           and windows-gaming-tuning.png on the pageshots-output branch).
+           windows-versions.png and windows-processor.png on the pageshots-output branch).
 
     python3 build/site/make-site-shots.py <MacShots folder> <PageShots folder>
 """
@@ -65,7 +68,7 @@ def main():
                          ("backdrop-aurora", "mac-backdrop-aurora"), ("backdrop-dunes", "mac-backdrop-dunes"),
                          ("storage-speedtest", "mac-speedtest"), ("memory", "mac-memory"),
                          ("sidebar-liquid", "mac-sidebar"), ("settings-appearance-sidebar", "mac-appearance"),
-                         ("gaming-boosts", "mac-boosts")]:
+                         ("gaming-boosts", "mac-boosts"), ("settings-versions", "mac-versions")]:
         path = mac / f"{source}.png"
         if path.exists():
             save(window_buttons(Image.open(path)), name)
@@ -74,7 +77,8 @@ def main():
                          ("windows-overview-aurora", "windows-backdrop-aurora"), ("windows-overview-dunes", "windows-backdrop-dunes"),
                          ("windows-gaming-boosts", "windows-boosts"), ("windows-drivers", "windows-drivers"),
                          ("windows-applications", "windows-applications"), ("windows-sidebar-liquid", "windows-sidebar"),
-                         ("windows-overlay-settings", "windows-overlay"), ("windows-gaming-tuning", "windows-tuning")]:
+                         ("windows-overlay-settings", "windows-overlay"), ("windows-versions", "windows-versions"),
+                         ("windows-processor", "windows-processor")]:
         path = windows / f"{source}.png"
         if path.exists():
             save(Image.open(path), name)
