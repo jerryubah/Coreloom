@@ -1220,6 +1220,8 @@ the version he prefers; his CPU has a 420 mm Arctic Liquid Freezer III, not a fa
 | Jerry's board | LibreHardwareMonitor 0.9.6's source names the ASRock X870E Nova WiFi's headers *Chassis Fan #1*, *CPU Fan #1*, *CPU Fan #2*, *AIO Pump*, *Water Pump*, *Chassis Fan #2/#3*; Arctic says the Liquid Freezer III's all-in-one cable carries the pump's speed | ✅ the sample PC in the pictures uses these names |
 | Pictures | Page shots run 50567424233 (shots-199a): the Gaming page with no tuning section; the Processor page as 1.9.9 with *Liquid cooler running · 2,140 RPM on average (CPU Fan #1)* and the *Cooler* picker; Settings › Updates › Other versions (20 versions, 1.6.0 to 1.9.9) with *Go back to Coreloom 1.9.6?*; 31 pages, no icon button cut off. MacShots: 57 pictures, 0 binding errors, Settings › Updates › Other versions on the Mac (20 versions). Website: New in 1.9.9 as Mac, Windows and phone visitors, nothing cut, no overflow | ✅ reviewed |
 | CI | Run 50567421955 on fe2b534 (Windows build and tests, Linux, macOS) | ✅ |
+| Released | Release 50570661849 on fcd5997: **Coreloom 1.9.9**, Latest, 10 assets; CI 50570661867 ✅; website 50570661921 from fcd5997 (New in 1.9.9, badge "Go back to an earlier version, any time") | ✅ |
+| Mac update test | macupdatetest-199 (run 50571744917, from origin/main fcd5997): 0.9.0 and the published 1.9.8 → 1.9.9 on Apple silicon and Intel, each found, downloaded and verified in about 25 s and reopened as 1.9.9 | ✅ all four, first time |
 
 ### Not verified yet
 
