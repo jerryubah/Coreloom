@@ -4,6 +4,7 @@ using Coreloom.Core.Formatting;
 using Coreloom.Core.Health;
 using Coreloom.Core.Settings;
 using Coreloom.Core.Telemetry;
+using Coreloom.ViewModels.Services;
 
 namespace Coreloom.ViewModels.Pages;
 
@@ -92,6 +93,9 @@ public sealed class HealthReportViewModel : ObservableObject
 
     public ObservableCollection<HealthCheckViewModel> Checks { get; } = [];
 
+    /// <summary>Something shown under the summary on this part's page: the cooler choice on the Processor page (Windows).</summary>
+    public object? Accessory { get; internal set; }
+
     public static string StatusLabel(HealthStatus status) => status switch
     {
         HealthStatus.Excellent => "Excellent",
@@ -144,12 +148,21 @@ public sealed class SystemHealthViewModel : ObservableObject
     private int _fanCatalogVersion = -1;
     private int _gpuSlot = int.MinValue;
     private IReadOnlyList<PcFanSensor> _cpuFans = [];
+    private IReadOnlyList<PcFanSensor> _pumps = [];
+    private IReadOnlyList<PcFanSensor> _coolantSensors = [];
+    private readonly HashSet<string> _pumpsSeenRunning = new(StringComparer.Ordinal);
     private HealthStatus _overall;
     private (int Rated, int Configured)? _moduleSpeeds;
 
     public SystemHealthViewModel(PageContext context)
     {
         _context = context;
+        Cooler = new CoolerChoiceViewModel(context.Settings);
+        if (!context.IsMac)
+        {
+            Cpu.Accessory = Cooler; // a Mac's fans aren't the processor's cooler
+        }
+
         if (context.IsMac)
         {
             // A Mac's volumes have names, not drive letters: "Macintosh HD 55 % full".
@@ -157,6 +170,9 @@ public sealed class SystemHealthViewModel : ObservableObject
                 .FirstOrDefault(d => d.Kind == "Volume" && string.Equals(d.Id, "vol/" + key, StringComparison.OrdinalIgnoreCase))?.Name;
         }
     }
+
+    /// <summary>The processor's cooler: the choice and what Coreloom found (since 1.9.9).</summary>
+    public CoolerChoiceViewModel Cooler { get; }
 
     public HealthReportViewModel Gpu { get; } = new("Graphics card", "Icon.Gpu");
 
@@ -206,13 +222,16 @@ public sealed class SystemHealthViewModel : ObservableObject
             _monitor.Clear(); // another card: start over
         }
 
-        _monitor.Record(frame, slot, CpuFanRpm(frame));
+        var cooler = CoolerReadingOf(frame);
+        _monitor.Record(frame, slot, cooler);
+        var coolerKind = CpuCooling.Resolve(settings.Current.Monitoring.CpuCooler, cooler);
+        Cooler.Found(cooler, coolerKind);
         var f = settings.Formatter;
         var catalog = _context.Monitor.Engine.Catalog;
         string? cpuTempReason = catalog.Get(MetricIds.CpuTemperature)?.UnavailableReason ?? catalog.GetUnavailableReason(MetricIds.CpuTemperature);
 
         Gpu.Apply(_monitor.EvaluateGpu(f, AlertThresholds(settings.Current, "gpu-temp", Thresholds.GpuTemperature, 8)));
-        Cpu.Apply(_monitor.EvaluateCpu(f, AlertThresholds(settings.Current, "cpu-temp", Thresholds.CpuTemperature, 10), cpuTempReason));
+        Cpu.Apply(_monitor.EvaluateCpu(f, AlertThresholds(settings.Current, "cpu-temp", Thresholds.CpuTemperature, 10), cpuTempReason, coolerKind));
         var (rated, configured) = ModuleSpeeds();
         Memory.Apply(_monitor.EvaluateMemory(f, rated, configured));
         Storage.Apply(_monitor.EvaluateStorage(f));
@@ -241,30 +260,143 @@ public sealed class SystemHealthViewModel : ObservableObject
         return (rated, configured);
     }
 
-    /// <summary>The processor fan's speed (the fastest fan the board names as CPU, AIO or radiator), when there is one.</summary>
-    private double? CpuFanRpm(TelemetryFrame frame)
+    /// <summary>
+    /// What the board says about the processor's cooler: the fastest fan it names for the CPU (CPU, AIO, radiator), the
+    /// fastest pump header that has turned since Coreloom started, and a coolant temperature (since 1.9.9).
+    /// </summary>
+    private CoolerReading CoolerReadingOf(TelemetryFrame frame)
     {
         var catalog = _context.Monitor.Engine.Catalog;
         if (catalog.Version != _fanCatalogVersion)
         {
             _fanCatalogVersion = catalog.Version;
-            _cpuFans = PcFans.Classify(catalog
-                .Where(d => d.Kind == MetricKind.Fan && d.Id.StartsWith("board/fan/", StringComparison.Ordinal))
-                .Select(d => new PcFanSensor(d.Id, d.Name))).Cpu;
+            var fans = catalog.Where(d => d.Kind == MetricKind.Fan && d.Id.StartsWith("board/fan/", StringComparison.Ordinal))
+                .Select(d => new PcFanSensor(d.Id, d.Name)).ToList();
+            _cpuFans = PcFans.Classify(fans).Cpu;
+            _pumps = [.. fans.Where(f => CpuCooling.IsPump(f.Name))];
+            _coolantSensors = [.. catalog.Where(d => d.Kind == MetricKind.Temperature && d.Id.StartsWith("board/temp/", StringComparison.Ordinal) && CpuCooling.IsCoolant(d.Name))
+                .Select(d => new PcFanSensor(d.Id, d.Name))];
         }
 
-        double? rpm = null;
-        foreach (var fan in _cpuFans)
+        double? fan = null;
+        string? fanName = null;
+        foreach (var sensor in _cpuFans)
         {
-            if (frame.TryGetValue(fan.Id, out double value))
+            if (frame.TryGetValue(sensor.Id, out double value) && (fan is null || value > fan))
             {
-                rpm = Math.Max(rpm ?? 0, value);
+                fan = value;
+                fanName = sensor.Name;
             }
         }
 
-        return rpm;
+        double? pump = null;
+        foreach (var sensor in _pumps)
+        {
+            if (frame.TryGetValue(sensor.Id, out double value))
+            {
+                if (value > 0)
+                {
+                    _pumpsSeenRunning.Add(sensor.Id); // a header with nothing on it reads 0: only one that has turned is a pump
+                }
+
+                if (_pumpsSeenRunning.Contains(sensor.Id))
+                {
+                    pump = Math.Max(pump ?? 0, value);
+                }
+            }
+        }
+
+        double? coolant = null;
+        foreach (var sensor in _coolantSensors)
+        {
+            if (frame.TryGetValue(sensor.Id, out double celsius) && celsius > 0)
+            {
+                coolant = celsius;
+                break;
+            }
+        }
+
+        return new CoolerReading(fan, pump, coolant, fanName);
     }
 }
+
+/// <summary>
+/// The processor's cooler on the Processor page's health card (since 1.9.9): Automatic, Air cooler or Liquid cooler,
+/// and what Coreloom found on the board. A liquid cooler on one cable reports a single speed on the CPU fan header, which
+/// Coreloom can't tell from a fan, so the choice is the person's.
+/// </summary>
+public sealed class CoolerChoiceViewModel : ObservableObject
+{
+    private readonly SettingsService _settings;
+    private CoolerKind _resolved;
+    private CoolerReading _reading;
+
+    public CoolerChoiceViewModel(SettingsService settings)
+    {
+        _settings = settings;
+    }
+
+    public IReadOnlyList<CoolerOption> Options { get; } =
+    [
+        new(CoolerKind.Automatic, "Automatic"),
+        new(CoolerKind.Air, "Air cooler"),
+        new(CoolerKind.Liquid, "Liquid cooler"),
+    ];
+
+    public CoolerKind Selected
+    {
+        get => _settings.Current.Monitoring.CpuCooler;
+        set
+        {
+            if (_settings.Current.Monitoring.CpuCooler == value)
+            {
+                return;
+            }
+
+            _settings.Update("Monitoring", s => s.Monitoring.CpuCooler = value);
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(Note));
+        }
+    }
+
+    /// <summary>The cooler the card speaks of now.</summary>
+    public CoolerKind Resolved => _resolved;
+
+    /// <summary>Under the picker: what Coreloom found, or what choosing does.</summary>
+    public string Note => Selected switch
+    {
+        CoolerKind.Liquid when _reading.PumpRpm is null => "One speed on the CPU fan header: often the pump's",
+        CoolerKind.Liquid => "Pump and radiator fans",
+        CoolerKind.Air => "The fan on the CPU fan header",
+        _ when _resolved == CoolerKind.Liquid => "Found a liquid cooler's pump",
+        _ => "Choose Liquid cooler for an all-in-one",
+    };
+
+    /// <summary>Hover text on the picker.</summary>
+    public string ToolTip => "What cools your processor. A liquid cooler on one cable (an all-in-one) reports a single speed on the CPU fan header, "
+        + "which Coreloom can't tell from a fan's: choose Liquid cooler and the card speaks of the cooler, its pump and radiator fans instead of a CPU fan.";
+
+    internal void Found(CoolerReading reading, CoolerKind resolved)
+    {
+        _reading = reading;
+        if (_resolved != resolved)
+        {
+            _resolved = resolved;
+            OnPropertyChanged(nameof(Resolved));
+        }
+
+        OnPropertyChanged(nameof(Note));
+    }
+
+    public void Reload()
+    {
+        OnPropertyChanged(nameof(Selected));
+        OnPropertyChanged(nameof(Note));
+    }
+}
+
+/// <summary>A cooler in the picker.</summary>
+public sealed record CoolerOption(CoolerKind Kind, string Label);
 
 /// <summary>The Overview's "System health" card (a dashboard tile): the three reports side by side.</summary>
 public sealed class HealthPanelViewModel : DashboardPanelViewModel

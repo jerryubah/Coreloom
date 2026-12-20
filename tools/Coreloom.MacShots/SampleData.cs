@@ -116,7 +116,9 @@ internal sealed class SampleData
     public ShellViewModel Shell(Coreloom.ViewModels.Services.IThemeService theme)
     {
         var stubs = new Stubs();
-        var app = new AppVersionInfo(SemanticVersion.Parse("1.6.0"), "1.6.0", "jerryubah/Coreloom", null);
+        // --versions: Settings › Updates › Other versions as 1.9.9 (1.9.9), with the published versions listed.
+        string version = Environment.GetCommandLineArgs().Contains("--versions") ? "1.9.9" : "1.6.0";
+        var app = new AppVersionInfo(SemanticVersion.Parse(version), version, "jerryubah/Coreloom", null);
         var updates = new UpdatesViewModel(app, Settings, stubs, stubs, new HttpClient(new SampleReleases()), Path.GetTempPath());
 
         // Settings › Connect: on, on a home Wi-Fi address, with two paired phones.
@@ -356,8 +358,40 @@ internal sealed class SampleProcesses : IProcessSampler
 /// </summary>
 internal sealed class SampleReleases : HttpMessageHandler
 {
+    private const string ListFile = "tools/Coreloom.PageShots/releases.json";
+
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+        // Other versions (1.9.9) asks for the whole list: the published releases as they were when the pictures were set up
+        // (the Windows page shots' releases.json), with 1.9.9 on top.
+        if (request.RequestUri?.Query.Contains("per_page=60", StringComparison.Ordinal) == true && File.Exists(ListFile))
+        {
+            var list = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(ListFile))!.AsArray();
+            if (!list.Any(r => (string?)r?["tag_name"] == "v1.9.9"))
+            {
+                list.Insert(0, new System.Text.Json.Nodes.JsonObject
+                {
+                    ["tag_name"] = "v1.9.9",
+                    ["name"] = "Coreloom 1.9.9",
+                    ["body"] = "Overclocking & Undervolting is gone, Settings › Updates can install an earlier version, and the processor's health card speaks of your cooler.",
+                    ["html_url"] = "https://github.com/jerryubah/Coreloom/releases/tag/v1.9.9",
+                    ["published_at"] = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"),
+                    ["draft"] = false,
+                    ["prerelease"] = false,
+                    ["assets"] = new System.Text.Json.Nodes.JsonArray
+                    {
+                        new System.Text.Json.Nodes.JsonObject { ["name"] = "Coreloom-1.9.9-macos-arm64.zip", ["size"] = 61_000_000, ["browser_download_url"] = "https://example.test/mac.zip" },
+                        new System.Text.Json.Nodes.JsonObject { ["name"] = "SHA256SUMS.txt", ["size"] = 900, ["browser_download_url"] = "https://example.test/SHA256SUMS.txt" },
+                    },
+                });
+            }
+
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent(list.ToJsonString(), System.Text.Encoding.UTF8, "application/json"),
+            });
+        }
+
         string? notes = Environment.GetEnvironmentVariable("MACSHOTS_RELEASE") is { Length: > 0 } path && File.Exists(path) ? File.ReadAllText(path) : null;
         var releases = new System.Text.Json.Nodes.JsonArray();
         if (notes is not null)

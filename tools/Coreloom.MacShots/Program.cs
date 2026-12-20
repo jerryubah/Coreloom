@@ -427,6 +427,34 @@ internal static class Program
                 settingsScroller.Offset = default;
             }
 
+            // 1.9.9: Settings › Updates scrolled to Other versions, the published versions listed and 1.9.6 chosen (--versions).
+            if (Environment.GetCommandLineArgs().Contains("--versions"))
+            {
+                shell.Settings.SelectedSection = "Updates";
+                var list = shell.Updates.Versions.ShowCommand.ExecuteAsync(null);
+                for (int i = 0; i < 400 && !list.IsCompleted; i++)
+                {
+                    Dispatcher.UIThread.RunJobs();
+                    Thread.Sleep(5);
+                }
+
+                shell.Updates.Versions.Rows.FirstOrDefault(r => r.Version == "1.9.6")?.InstallCommand.Execute(null);
+                Settle(window, data, 3);
+                if (window.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(b => b.Text == "Other versions" && b.IsEffectivelyVisible) is { } versionsTitle
+                    && versionsTitle.GetVisualAncestors().OfType<ScrollViewer>().FirstOrDefault() is { } versionsScroller
+                    && versionsScroller.Content is Visual versionsContent && versionsTitle.TranslatePoint(default, versionsContent) is { } versionsAt)
+                {
+                    versionsScroller.Offset = new Vector(0, Math.Max(0, versionsAt.Y - 40));
+                    Settle(window, data, 3);
+                }
+
+                Capture(window, Path.Combine(output, "settings-versions.png"));
+                if (window.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault(v => v.Offset.Y > 0) is { } scrolled)
+                {
+                    scrolled.Offset = default;
+                }
+            }
+
             // Settings › Connect turned off, and in the light theme.
             if (shell.Settings.Connect is { } connect)
             {

@@ -334,7 +334,8 @@ public class HealthMonitorTests
         Feed(cool, Frame((MetricIds.CpuTemperature, 58)), 5, cpuFan: 900);
         var coolReport = cool.EvaluateCpu(F, Thresholds.CpuTemperature);
         Assert.Equal(HealthStatus.Excellent, coolReport.Status);
-        Assert.Contains(coolReport.Checks, c => c.Title == "CPU fan spinning");
+        Assert.Contains(coolReport.Checks, c => c.Title == "CPU cooler spinning"); // not knowing the cooler (1.9.9)
+        Assert.Contains(cool.EvaluateCpu(F, Thresholds.CpuTemperature, cooler: CoolerKind.Air).Checks, c => c.Title == "CPU fan spinning");
 
         var stalled = new HealthMonitor();
         Feed(stalled, Frame((MetricIds.CpuTemperature, 72)), 5, cpuFan: 0);

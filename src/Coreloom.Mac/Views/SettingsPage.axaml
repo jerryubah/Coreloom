@@ -298,6 +298,22 @@
     <Style Selector="ItemsControl.whatsNew > ContentPresenter:nth-child(1) Border.rule">
       <Setter Property="IsVisible" Value="False" />
     </Style>
+    <!-- Other versions (1.9.9): hairlines between the versions, not above the first; the chosen one and Latest in the accent. -->
+    <Style Selector="ItemsControl.versions > ContentPresenter:nth-child(1) Border.rule">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="TextBlock.versionName">
+      <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+    </Style>
+    <Style Selector="TextBlock.versionName.chosen">
+      <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />
+    </Style>
+    <Style Selector="TextBlock.versionTag">
+      <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+    </Style>
+    <Style Selector="TextBlock.versionTag.latest">
+      <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />
+    </Style>
     <!-- A menu bar module's icon: the accent while it's in the menu bar. -->
     <Style Selector="c|SquircleBorder.moduleIcon">
       <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
@@ -1214,6 +1230,98 @@
                   </Button>
                 </StackPanel>
               </Grid>
+            </c:SquircleBorder>
+
+            <!-- Other versions (1.9.9): go back to an earlier version, or install a particular one. Asks first, then downloads,
+                 checks and installs it like an update. -->
+            <c:SquircleBorder Theme="{StaticResource Card}" Margin="0,12,0,0" DataContext="{Binding Versions}">
+              <StackPanel>
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <c:SquircleBorder Width="40" Height="40" CornerRadius="12" Background="{DynamicResource Brush.Surface}" VerticalAlignment="Top">
+                    <c:GridIcon Theme="{StaticResource IconPath}" Width="18" Height="18" Data="{StaticResource Icon.History}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </c:SquircleBorder>
+                  <StackPanel Grid.Column="1" Margin="14,0,16,0" VerticalAlignment="Center">
+                    <TextBlock Theme="{StaticResource Text.CardTitle}" Text="Other versions" />
+                    <TextBlock Theme="{StaticResource Text.Secondary}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Text="Go back to an earlier version if this one gives you trouble, or install a particular one. Each is checked against its release's SHA-256 checksums first." />
+                  </StackPanel>
+                  <Button Grid.Column="2" Theme="{StaticResource Button.Secondary}" Command="{Binding ShowCommand}" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                      <c:GridIcon Theme="{StaticResource IconPath}" Width="12" Height="12" Data="{StaticResource Icon.List}" />
+                      <TextBlock Text="{Binding ShowText}" Margin="6,0,0,0" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+                <ProgressBar Theme="{StaticResource ProgressBar.Thin}" Margin="54,14,0,0" IsIndeterminate="True" IsVisible="{Binding IsLoading}" />
+                <TextBlock Text="{Binding Problem}" Foreground="{DynamicResource Brush.Critical}" TextWrapping="Wrap" Margin="54,12,0,0"
+                           IsVisible="{Binding Problem, Converter={StaticResource HasValue}}" />
+
+                <!-- the versions, newest first -->
+                <StackPanel Margin="54,16,0,0" IsVisible="{Binding IsLoaded}">
+                  <TextBlock Theme="{StaticResource Text.Caption}" Text="{Binding ListCaption}" Margin="0,0,0,6" />
+                  <ItemsControl Classes="versions" ItemsSource="{Binding VisibleRows}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <StackPanel>
+                          <Border Classes="rule" Height="1" Background="{DynamicResource Brush.Divider}" />
+                          <Grid ColumnDefinitions="*,Auto" Margin="0,11">
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                              <StackPanel Orientation="Horizontal">
+                                <TextBlock Classes="versionName" Classes.chosen="{Binding IsChosen}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center">
+                                  <Run Text="Coreloom " /><Run Text="{Binding Version, Mode=OneWay}" />
+                                </TextBlock>
+                                <Border Theme="{StaticResource Badge}" Margin="10,1,0,0" VerticalAlignment="Center" IsVisible="{Binding HasTag}">
+                                  <TextBlock Classes="versionTag" Classes.latest="{Binding IsLatest}" Text="{Binding Tag}" FontSize="11" FontWeight="SemiBold" />
+                                </Border>
+                              </StackPanel>
+                              <TextBlock Theme="{StaticResource Text.Secondary}" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"
+                                         ToolTip.Tip="{Binding Summary}" IsVisible="{Binding Summary, Converter={StaticResource HasValue}}" />
+                              <TextBlock Theme="{StaticResource Text.Caption}" Text="{Binding MetaText}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                              <Button Theme="{StaticResource Button.Icon}" Width="30" Height="30" Command="{Binding NotesCommand}" ToolTip.Tip="Release notes on GitHub"
+                                      AutomationProperties.Name="Release notes" Margin="0,0,6,0">
+                                <c:GridIcon Theme="{StaticResource IconPath}" Width="13" Height="13" Data="{StaticResource Icon.External}" />
+                              </Button>
+                              <Button Theme="{StaticResource Button.Secondary}" Content="{Binding InstallText}" Command="{Binding InstallCommand}" MinWidth="86" />
+                            </StackPanel>
+                          </Grid>
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <Button Theme="{StaticResource Button.Link}" Content="{Binding MoreText}" Command="{Binding ToggleAllCommand}" HorizontalAlignment="Left" Margin="0,6,0,0" FontSize="12"
+                          IsVisible="{Binding HasMore}" />
+                </StackPanel>
+
+                <!-- Install the chosen version? Then its download and install. -->
+                <c:SquircleBorder Theme="{StaticResource Card.Inset}" Padding="16,14" Margin="54,14,0,0" IsVisible="{Binding ShowPanel}">
+                  <StackPanel>
+                    <StackPanel IsVisible="{Binding IsConfirming}">
+                      <TextBlock Theme="{StaticResource Text.CardTitle}" Text="{Binding ConfirmTitle}" />
+                      <TextBlock Theme="{StaticResource Text.Secondary}" Text="{Binding ConfirmText}" TextWrapping="Wrap" Margin="0,4,0,12" />
+                      <WrapPanel>
+                        <Button Theme="{StaticResource Button.Primary}" Command="{Binding ConfirmCommand}" Margin="0,0,8,0">
+                          <StackPanel Orientation="Horizontal">
+                            <c:GridIcon Theme="{StaticResource IconPath}" Width="12" Height="12" Data="{StaticResource Icon.Download}" Stroke="{DynamicResource Brush.OnAccent}" />
+                            <TextBlock Text="{Binding ConfirmButtonText}" Margin="6,0,0,0" />
+                          </StackPanel>
+                        </Button>
+                        <Button Theme="{StaticResource Button.Secondary}" Content="Cancel" Command="{Binding CancelCommand}" />
+                      </WrapPanel>
+                    </StackPanel>
+                    <StackPanel IsVisible="{Binding IsBusy}">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Theme="{StaticResource Text.Secondary}" Text="{Binding ProgressText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        <Button Grid.Column="1" Theme="{StaticResource Button.Secondary}" Content="Cancel" Command="{Binding CancelCommand}" Margin="12,0,0,0"
+                                IsVisible="{Binding IsDownloading}" />
+                      </Grid>
+                      <ProgressBar Theme="{StaticResource ProgressBar.Thin}" Margin="0,10,0,0" Maximum="100"
+                                   Value="{Binding Progress, Mode=OneWay, Converter={StaticResource FractionToPercent}}" />
+                    </StackPanel>
+                  </StackPanel>
+                </c:SquircleBorder>
+              </StackPanel>
             </c:SquircleBorder>
           </StackPanel>
 

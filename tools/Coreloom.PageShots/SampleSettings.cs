@@ -16,7 +16,7 @@ namespace Coreloom.PageShots;
 /// <summary>Settings with Coreloom Connect turned on, on a home Wi-Fi address, with two paired phones.</summary>
 internal static class SampleSettings
 {
-    public static (SettingsViewModel Page, ConnectHost Host) Create(SampleData data)
+    public static (SettingsViewModel Page, ConnectHost Host) Create(SampleData data, string version = "1.7.0")
     {
         string folder = Path.Combine(Path.GetTempPath(), "coreloom-shots-connect-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
@@ -28,7 +28,7 @@ internal static class SampleSettings
         data.Settings.Current.Connect.Enabled = true;
         data.Settings.Current.Connect.Port = 47121;
         var stubs = new Stubs();
-        var app = new AppVersionInfo(SemanticVersion.Parse("1.7.0"), "1.7.0", "jerryubah/Coreloom", null);
+        var app = new AppVersionInfo(SemanticVersion.Parse(version), version, "jerryubah/Coreloom", null);
         ConnectHost? host = null;
         var page = data.Page(context =>
         {
@@ -64,10 +64,10 @@ internal static class SampleSettings
     /// The whole app (sidebar and Overview) as 1.8.0, with no update waiting until <paramref name="releases"/> offers the
     /// newest version in CHANGELOG.md, for the website's pictures of Coreloom on Windows.
     /// </summary>
-    public static ShellViewModel Shell(SampleData data, SampleReleases releases)
+    public static ShellViewModel Shell(SampleData data, SampleReleases releases, string version = "1.8.0")
     {
         var stubs = new Stubs();
-        var app = new AppVersionInfo(SemanticVersion.Parse("1.8.0"), "1.8.0", "jerryubah/Coreloom", null);
+        var app = new AppVersionInfo(SemanticVersion.Parse(version), version, "jerryubah/Coreloom", null);
         return new ShellViewModel(new ShellDependencies
         {
             Monitor = data.Monitor,
@@ -171,11 +171,56 @@ internal static class SampleSettings
 /// </summary>
 internal sealed class SampleReleases(bool none = false) : HttpMessageHandler
 {
+    private const string ListFile = "tools/Coreloom.PageShots/releases.json";
+
+    /// <summary>The newest version in CHANGELOG.md and its notes.</summary>
+    private static (string Version, string Notes)? Newest()
+    {
+        if (!File.Exists("CHANGELOG.md"))
+        {
+            return null;
+        }
+
+        var match = System.Text.RegularExpressions.Regex.Match(File.ReadAllText("CHANGELOG.md"), @"^## \[(\d+\.\d+\.\d+)\][^\n]*\n(.*?)(?=^## \[)",
+            System.Text.RegularExpressions.RegexOptions.Multiline | System.Text.RegularExpressions.RegexOptions.Singleline);
+        return match.Success ? (match.Groups[1].Value, match.Groups[2].Value) : null;
+    }
+
     /// <summary>No releases newer than the app (until set to false).</summary>
     public bool None { get; set; } = none;
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+        // Settings › Updates › Other versions (1.9.9) asks for the whole list: the published releases as they were when
+        // the picture was set up (releases.json), with the newest version in CHANGELOG.md on top.
+        if (request.RequestUri?.Query.Contains("per_page=60", StringComparison.Ordinal) == true && File.Exists(ListFile))
+        {
+            var list = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(ListFile))!.AsArray();
+            if (Newest() is { } newest && !list.Any(r => (string?)r?["tag_name"] == "v" + newest.Version))
+            {
+                list.Insert(0, new System.Text.Json.Nodes.JsonObject
+                {
+                    ["tag_name"] = "v" + newest.Version,
+                    ["name"] = "Coreloom " + newest.Version,
+                    ["body"] = newest.Notes,
+                    ["html_url"] = $"https://github.com/jerryubah/Coreloom/releases/tag/v{newest.Version}",
+                    ["published_at"] = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"),
+                    ["draft"] = false,
+                    ["prerelease"] = false,
+                    ["assets"] = new System.Text.Json.Nodes.JsonArray
+                    {
+                        new System.Text.Json.Nodes.JsonObject { ["name"] = $"Coreloom-{newest.Version}-win-x64-Setup.exe", ["size"] = 67_100_000, ["browser_download_url"] = "https://example.test/setup.exe" },
+                        new System.Text.Json.Nodes.JsonObject { ["name"] = "SHA256SUMS.txt", ["size"] = 900, ["browser_download_url"] = "https://example.test/SHA256SUMS.txt" },
+                    },
+                });
+            }
+
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent(list.ToJsonString(), System.Text.Encoding.UTF8, "application/json"),
+            });
+        }
+
         if (None)
         {
             return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent("[]", System.Text.Encoding.UTF8, "application/json") });

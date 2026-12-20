@@ -79,6 +79,16 @@ internal static class Program
 
         try
         {
+            await Shoot199WindowAsync(output);
+        }
+        catch (Exception e)
+        {
+            Console.Error.WriteLine($"The 1.9.9 window shots failed: {e}");
+            File.WriteAllText(Path.Combine(output, "windows-199-error.txt"), e.ToString());
+        }
+
+        try
+        {
             await ShootSplashAsync(output);
         }
         catch (Exception e)
@@ -100,18 +110,21 @@ internal static class Program
         await ShootAsync(Path.Combine(output, "settings-updates.png"), new SettingsPage { DataContext = settings }, 1500, () => settings.Refresh(data));
         await connect.DisposeAsync();
 
+        // 1.9.9: Settings › Updates › Other versions, as 1.9.9 with the published versions listed and 1.9.6 chosen.
+        var (versions, versionsConnect) = SampleSettings.Create(data, "1.9.9");
+        versions.SelectedSection = "Updates";
+        await versions.Updates.CheckCommand.ExecuteAsync(null);
+        await versions.Updates.Versions.ShowCommand.ExecuteAsync(null);
+        versions.Updates.Versions.Rows.FirstOrDefault(r => r.Version == "1.9.6")?.InstallCommand.Execute(null);
+        await ShootAsync(Path.Combine(output, "settings-versions.png"), new SettingsPage { DataContext = versions }, null, () => versions.Refresh(data));
+        File.WriteAllText(Path.Combine(output, "versions-check.txt"),
+            $"{versions.Updates.Versions.ListCaption}{Environment.NewLine}{string.Join(Environment.NewLine, versions.Updates.Versions.Rows.Select(r => $"{r.Version}  {r.Tag}  {r.MetaText}  {r.Summary}"))}{Environment.NewLine}"
+            + $"{versions.Updates.Versions.ConfirmTitle}{Environment.NewLine}{versions.Updates.Versions.ConfirmText}{Environment.NewLine}");
+        await versionsConnect.DisposeAsync();
+
         var gaming = data.Gaming();
-        await PrepareTuningAsync(gaming.Tuning, data.Settings);
         await ShootAsync(Path.Combine(output, "gaming.png"), new GamingPage { DataContext = gaming }, null, () => gaming.Refresh(data));
 
-        // 1.9.6: Overclocking & Undervolting's editor (the curve with an undervolt, the values, the fan curve).
-        gaming.Tuning.IsEditorOpen = true;
-        await ShootAsync(Path.Combine(output, "gaming-tuning-editor.png"), new GamingPage { DataContext = gaming }, 1500, () =>
-        {
-            gaming.Refresh(data);
-            gaming.Tuning.Refresh();
-        });
-        gaming.Tuning.IsEditorOpen = false;
         await ShootAsync(Path.Combine(output, "gaming-narrow.png"), new GamingPage { DataContext = gaming }, null, () => gaming.Refresh(data), 1000);
         gaming.CoreScheduling.OpenDetailsCommand.Execute(null);
         await ShootAsync(Path.Combine(output, "gaming-core-scheduling.png"), new GamingPage { DataContext = gaming }, 1150, () => gaming.Refresh(data));
@@ -129,8 +142,14 @@ internal static class Program
         var memory = data.Page(c => new MemoryViewModel(c));
         await ShootAsync(Path.Combine(output, "memory.png"), new MemoryPage { DataContext = memory }, null, () => memory.Refresh(data));
 
+        // The processor with its health card fed (1.9.9: Jerry's liquid cooler on the CPU fan header, the cooler choice).
         var cpu = data.Page(c => new CpuViewModel(c));
-        await ShootAsync(Path.Combine(output, "processor.png"), new CpuPage { DataContext = cpu }, null, () => cpu.Refresh(data));
+        var cpuHealth = HealthOf(cpu);
+        await ShootAsync(Path.Combine(output, "processor.png"), new CpuPage { DataContext = cpu }, null, () =>
+        {
+            cpu.Refresh(data);
+            cpuHealth.Update(data.Engine.LatestFrame);
+        });
 
         var gpu = data.Page(c => new GpuViewModel(c));
         await ShootAsync(Path.Combine(output, "graphics.png"), new GpuPage { DataContext = gpu }, null, () => gpu.Refresh(data));
@@ -508,57 +527,6 @@ internal static class Program
             pageScroller.ScrollToVerticalOffset(0);
         }
 
-        // 1.9.6: the Gaming page scrolled to Overclocking & Undervolting, then its editor open.
-        await PrepareTuningAsync(shell.Gaming.Tuning, data.Settings);
-        shell.Navigate(shell.Gaming);
-        for (int i = 0; i < 10; i++)
-        {
-            shell.OnFrame(data.Poll());
-            await Task.Delay(120);
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        }
-
-        if (Descendants(root).OfType<GamingPage>().FirstOrDefault() is { } tuningPage
-            && Descendants(tuningPage).OfType<ScrollViewer>().FirstOrDefault() is { } tuningScroller
-            && Descendants(tuningPage).OfType<TextBlock>().FirstOrDefault(b => b.Text == "Overclocking & Undervolting") is { } tuningTitle
-            && tuningScroller.Content is UIElement tuningScrolled)
-        {
-            double y = tuningTitle.TranslatePoint(new Point(0, 0), tuningScrolled).Y;
-            tuningScroller.ScrollToVerticalOffset(Math.Max(0, y - 18));
-            for (int i = 0; i < 8; i++)
-            {
-                shell.OnFrame(data.Poll());
-                await Task.Delay(120);
-                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            }
-
-            Save(root, Path.Combine(output, "windows-gaming-tuning.png"));
-            tuningScroller.ScrollToVerticalOffset(0);
-        }
-
-        shell.Gaming.Tuning.IsEditorOpen = true;
-        for (int i = 0; i < 10; i++)
-        {
-            shell.OnFrame(data.Poll());
-            await Task.Delay(120);
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        }
-
-        Save(root, Path.Combine(output, "windows-tuning-editor.png"));
-        shell.Gaming.Tuning.IsEditorOpen = false;
-
-        // 1.9.8: the stabilizer's activity log, behind Check activity log.
-        shell.Gaming.Tuning.IsActivityLogOpen = true;
-        for (int i = 0; i < 6; i++)
-        {
-            shell.OnFrame(data.Poll());
-            await Task.Delay(120);
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        }
-
-        Save(root, Path.Combine(output, "windows-tuning-log.png"));
-        shell.Gaming.Tuning.IsActivityLogOpen = false;
-
         // The overlay's settings over the Gaming page (since 1.9.6), its preview over a game at 141 FPS, with Input latency on.
         data.Settings.Update("Overlay", s => s.Overlay.Items = OverlayCatalog.Normalize([.. s.Overlay.Items, OverlayCatalog.InputLatency]));
         shell.Overlay.FrameRates = new SampleFrameRates();
@@ -621,6 +589,85 @@ internal static class Program
         window.AllowClose = true;
         window.Close();
     }
+
+    /// <summary>
+    /// 1.9.9 in the whole window, as 1.9.9: the Processor page with its health card speaking of Jerry's liquid cooler
+    /// (windows-processor.png), and Settings › Updates scrolled to Other versions with 1.9.6 chosen (windows-versions.png).
+    /// </summary>
+    private static async Task Shoot199WindowAsync(string output)
+    {
+        var data = new SampleData(sampleClock: true);
+        for (int i = 0; i < 120; i++)
+        {
+            data.Poll();
+        }
+
+        var shell = SampleSettings.Shell(data, new SampleReleases(), "1.9.9");
+        var window = new MainWindow(shell)
+        {
+            Width = 1440,
+            Height = 960,
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = -3000,
+            Top = 0,
+            ShowActivated = false,
+            ShowInTaskbar = false,
+        };
+        window.Show();
+        var root = (FrameworkElement)window.Content;
+        window.Content = null;
+        root.Width = 1440;
+        root.Height = 960;
+        var canvas = new Canvas();
+        canvas.Children.Add(root);
+        window.Content = canvas;
+        window.IsCompactSidebar = false;
+        shell.DismissBannerCommand.Execute(null);
+        ThemeService.Instance?.Apply(new AppearanceSettings { Theme = ThemePreference.Dark, ReducedMotion = true });
+
+        async Task Settle(int frames)
+        {
+            for (int i = 0; i < frames; i++)
+            {
+                shell.OnFrame(data.Poll());
+                await Task.Delay(120);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            }
+        }
+
+        shell.Navigate(shell.Cpu);
+        window.NavList.SelectedItem = shell.Cpu;
+        await Settle(40);
+        Save(root, Path.Combine(output, "windows-processor.png"));
+        File.WriteAllText(Path.Combine(output, "processor-health.txt"),
+            $"{shell.Health.Cpu.StatusText}: {shell.Health.Cpu.Summary}{Environment.NewLine}"
+            + string.Join(Environment.NewLine, shell.Health.Cpu.Checks.Select(c => $"{c.Title} · {c.Detail}"))
+            + $"{Environment.NewLine}Cooler: {shell.Health.Cooler.Selected} ({shell.Health.Cooler.Note}){Environment.NewLine}");
+
+        await shell.Updates.CheckCommand.ExecuteAsync(null);
+        await shell.Updates.Versions.ShowCommand.ExecuteAsync(null);
+        shell.Updates.Versions.Rows.FirstOrDefault(r => r.Version == "1.9.6")?.InstallCommand.Execute(null);
+        shell.Settings.SelectedSection = "Updates";
+        shell.Navigate(shell.Settings);
+        window.NavList.SelectedItem = shell.Settings;
+        await Settle(20);
+        if (Descendants(root).OfType<SettingsPage>().FirstOrDefault() is { } settingsPage
+            && Descendants(settingsPage).OfType<TextBlock>().FirstOrDefault(b => b.Text == "Other versions" && b.IsVisible) is { } title
+            && Descendants(settingsPage).OfType<ScrollViewer>().FirstOrDefault(v => title.IsDescendantOf(v)) is { } scroller
+            && scroller.Content is UIElement content)
+        {
+            scroller.ScrollToVerticalOffset(Math.Max(0, title.TranslatePoint(new Point(0, 0), content).Y - 40));
+            await Settle(6);
+        }
+
+        Save(root, Path.Combine(output, "windows-versions.png"));
+        window.AllowClose = true;
+        window.Close();
+    }
+
+    /// <summary>The health of a page's context (pages keep it in their protected context; the app's shell feeds it).</summary>
+    private static SystemHealthViewModel HealthOf(PageViewModel page) =>
+        ((PageContext)typeof(PageViewModel).GetProperty("Context", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(page)!).Health;
 
     /// <summary>
     /// The in-game overlay on the real screen (since 1.8.3), over a black window, after the theme has been applied again
@@ -720,33 +767,6 @@ internal static class Program
                 yield return deeper;
             }
         }
-    }
-
-    /// <summary>
-    /// 1.9.6: the sample RTX 5090 with an automatic undervolt the stabilizer stepped back once after a driver reset, and
-    /// the fan curve on: the state the section is pictured in.
-    /// </summary>
-    private static async Task PrepareTuningAsync(TuningViewModel tuning, SettingsService settings)
-    {
-        tuning.Refresh();
-        tuning.IsEditorOpen = true;
-        tuning.DraftCore = 210;
-        tuning.DraftCapOn = true;
-        tuning.DraftCap = 2790;
-        await tuning.ApplyDraftCommand.ExecuteAsync(null);
-        tuning.IsEditorOpen = false;
-        settings.Update("Tuning", s =>
-        {
-            var t = s.Tuning;
-            t.AppliedName = "Automatic undervolt";
-            t.FanCurveEnabled = true;
-            t.History.Clear();
-            t.AddEvent(new DateTimeOffset(2026, 12, 9, 21, 12, 0, TimeSpan.Zero), "Automatic undervolt: your card holds 2,790 MHz with the curve raised 240 MHz, the same clock at a lower voltage.");
-            t.AddEvent(new DateTimeOffset(2026, 12, 11, 22, 41, 0, TimeSpan.Zero), "The graphics driver stopped responding in Cyberpunk2077.exe with +240 MHz core · capped at 2,790 MHz: stepped back to +210 MHz core · capped at 2,790 MHz.");
-            t.AddEvent(new DateTimeOffset(2026, 12, 12, 19, 5, 0, TimeSpan.Zero), "Cyberpunk2077.exe crashed with +210 MHz core · capped at 2,790 MHz: the stabilizer steps back if it happens again.");
-        });
-        tuning.Reload();
-        tuning.Refresh();
     }
 
     private static async Task ShootAsync(string file, FrameworkElement page, double? height, Action tick, double width = PageWidth)

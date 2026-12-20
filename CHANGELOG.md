@@ -7,6 +7,26 @@ into the GitHub release notes, so keep each version's heading in the form `## [x
 
 ## [Unreleased]
 
+## [1.9.9] - 2026-12-19
+
+Overclocking & Undervolting is gone, *Settings › Updates* can install an earlier version, and the processor's health card speaks of your cooler.
+
+### Highlights
+
+- **Overclocking & Undervolting is gone (Windows).** The section, its presets, scans, curves, fan curve and Stabilizer are removed from the Gaming page. If a tuning from 1.9.6–1.9.8 is still on your graphics card (the driver keeps it until Windows restarts), Coreloom puts the card back to stock once when 1.9.9 starts: offsets to zero, no clock cap, the card's default power limit, and its fans under its own control again.
+- **Go back to an earlier version.** *Settings › Updates › Other versions* lists every version from 1.6.0 this copy can install. Pick one and Coreloom asks first, then downloads it, checks it against its release's SHA-256 checksums like any update, installs it and opens again. Going back skips the newest version, so automatic updates don't put it straight back; *Check for updates* still offers it.
+- **Your settings come back too.** An older version only keeps the settings it knows. Before going back, Coreloom keeps a copy, and when you return to 1.9.9 or newer, it puts back everything the older version left out, along with any changes you made in the meantime.
+- **The processor's cooler, not a "CPU fan" (Windows).** The Processor page's health card has a *Cooler* choice: *Automatic*, *Air cooler* or *Liquid cooler*. A liquid cooler on one cable, like Arctic's Liquid Freezer III, sends a single speed to the CPU fan header, which Coreloom can't tell from a fan's, so choose *Liquid cooler* and the card says *Liquid cooler running* instead of *CPU fan spinning*.
+- **A pump that stops needs attention.** With a pump on its own header (AIO_PUMP, W_PUMP), Coreloom finds the liquid cooler by itself and shows the pump, the radiator fans and a coolant temperature when the board has one. A pump has no zero-RPM mode, so a stopped pump is flagged even when the processor is cool.
+
+### In detail
+
+- When Coreloom doesn't know your cooler, the card now says *CPU cooler* and names the header the speed comes from (*CPU Fan #1*). The overlay's *Fan speed* in the Processor group is now *Cooler speed*.
+- On an ASRock X870E Nova WiFi, Coreloom reads the headers as *CPU Fan #1*, *CPU Fan #2*, *AIO Pump*, *Water Pump* and *Chassis Fan #1–#3*. A header with nothing on it reads 0 RPM, so a pump header only counts once it has turned.
+- Coreloom checked every version from 1.6.0 with its own settings code: each one reads the settings a current Coreloom saves. Versions before 1.6.0 aren't offered (1.3.0–1.4.6 can't read some newer settings and would start with defaults).
+- The log (*Settings › Logs*, Tuning) says what was put back to stock, if anything. An overclock set by another tool is left alone when Coreloom's own tuning was stock.
+- Have 1.9.8 or older? Choose *Check for Updates* (*Settings › Updates* on Windows, the Coreloom menu on a Mac), then *Install update*.
+
 ## [1.9.8] - 2026-12-12
 
 FPS counts each frame once, Real FPS is gone, and the Gaming page is rearranged: the overlay sits in the Game Boost banner, and the tuning section is two rows of two.

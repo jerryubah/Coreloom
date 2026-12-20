@@ -101,6 +101,7 @@ public sealed class HealthMonitor
     private readonly Dictionary<string, Series> _series = new(StringComparer.Ordinal);
     private int _frames;
     private string? _fullestVolume;
+    private string? _coolerFanName;
 
     /// <summary>Frames seen (capped at the window).</summary>
     public int Samples => _frames;
@@ -112,8 +113,13 @@ public sealed class HealthMonitor
     public Func<string, string?>? VolumeName { get; set; }
 
     /// <summary>Records the readings of one frame. <paramref name="cpuFanRpm"/> is the processor fan, when known.</summary>
-    public void Record(TelemetryFrame frame, int gpuSlot, double? cpuFanRpm = null)
+    public void Record(TelemetryFrame frame, int gpuSlot, double? cpuFanRpm = null) =>
+        Record(frame, gpuSlot, new CoolerReading(cpuFanRpm, null, null));
+
+    /// <summary>Records the readings of one frame with what the board says about the processor's cooler (since 1.9.9).</summary>
+    public void Record(TelemetryFrame frame, int gpuSlot, CoolerReading cooler)
     {
+        _coolerFanName = cooler.FanName ?? _coolerFanName;
         _frames = Math.Min(_frames + 1, Window);
         Add("gpu.temp", frame.GetValue(MetricIds.GpuTemperature(gpuSlot)));
         Add("gpu.hotspot", frame.GetValue(MetricIds.GpuHotSpotTemperature(gpuSlot)));
@@ -122,7 +128,9 @@ public sealed class HealthMonitor
         Add("gpu.reasons", frame.GetValue(MetricIds.GpuClockEventReasons(gpuSlot)));
         Add("gpu.fan", frame.GetValue(MetricIds.GpuFanRpm(gpuSlot, 1)));
         Add("cpu.temp", frame.GetValue(MetricIds.CpuTemperature));
-        Add("cpu.fan", cpuFanRpm);
+        Add("cpu.fan", cooler.FanRpm);
+        Add("cpu.pump", cooler.PumpRpm);
+        Add("cpu.coolant", cooler.CoolantCelsius);
         Add("mem.load", frame.GetValue(MetricIds.MemoryLoad));
         Add("mem.pressure", frame.GetValue(MetricIds.MemoryPressure));
         Add("mem.commit", frame.TryGetValue(MetricIds.MemoryCommitUsed, out double committed)
@@ -256,8 +264,12 @@ public sealed class HealthMonitor
         return HealthReport.From(checks);
     }
 
-    /// <summary>The processor: temperature against <paramref name="thresholds"/>, and its fan when it can be told apart.</summary>
-    public HealthReport EvaluateCpu(UnitFormatter f, Thresholds thresholds, string? temperatureUnavailableReason = null)
+    /// <summary>
+    /// The processor: temperature against <paramref name="thresholds"/>, and its cooler (since 1.9.9) as
+    /// <paramref name="cooler"/> says: a liquid cooler's pump, radiator fans and coolant, an air cooler's fan, or, not
+    /// knowing which, the CPU cooler's speed.
+    /// </summary>
+    public HealthReport EvaluateCpu(UnitFormatter f, Thresholds thresholds, string? temperatureUnavailableReason = null, CoolerKind cooler = CoolerKind.Automatic)
     {
         if (_frames < MinimumSamples)
         {
@@ -282,13 +294,59 @@ public sealed class HealthMonitor
             checks.Add(new HealthCheck("cpu-temp", CheckState.Unknown, "Temperature not available", temperatureUnavailableReason ?? "Not reported on this PC"));
         }
 
-        if (Get("cpu.fan") is { Count: > 0 } fan)
-        {
-            checks.Add(FanCheck("cpu-fan", fan, temp, 60, "CPU fan", "the processor"));
-        }
-
+        checks.AddRange(CoolerChecks(f, cooler, temp));
         return HealthReport.From(checks);
     }
+
+    private IEnumerable<HealthCheck> CoolerChecks(UnitFormatter f, CoolerKind cooler, double? temperature)
+    {
+        var fan = Get("cpu.fan") is { Count: > 0 } fans ? fans : null;
+        var pump = Get("cpu.pump") is { Count: > 0 } pumps ? pumps : null;
+        string header = _coolerFanName is { Length: > 0 } name ? $" ({name})" : string.Empty;
+        if (cooler == CoolerKind.Liquid)
+        {
+            if (pump is not null)
+            {
+                // A pump has no zero-RPM mode: stopped is a problem however cool the processor is.
+                yield return pump.Max <= 0
+                    ? new HealthCheck("cpu-pump", CheckState.Problem, "Pump stopped", "The liquid cooler's pump reads 0 RPM: check its cable and header")
+                    : new HealthCheck("cpu-pump", CheckState.Ok, "Pump running", $"{Rpm(pump.Average)} RPM on average");
+                if (fan is not null)
+                {
+                    yield return FanCheck("cpu-fan", fan, temperature, 60, "Radiator fans", "the processor");
+                }
+            }
+            else if (fan is not null)
+            {
+                // One cable for the whole cooler: the board sees one speed on the CPU fan header (often the pump's).
+                yield return fan.Max <= 0 && temperature >= 60
+                    ? new HealthCheck("cpu-fan", CheckState.Problem, "Liquid cooler not reporting", $"0 RPM on the CPU fan header{header} while the processor is warm")
+                    : fan.Max <= 0
+                        ? new HealthCheck("cpu-fan", CheckState.Ok, "Liquid cooler resting", $"0 RPM on the CPU fan header{header} while cool")
+                        : new HealthCheck("cpu-fan", CheckState.Ok, "Liquid cooler running", $"{Rpm(fan.Average)} RPM on average{header}");
+            }
+
+            if (Average("cpu.coolant") is double coolant)
+            {
+                yield return coolant >= 60
+                    ? new HealthCheck("cpu-coolant", CheckState.Problem, "Coolant hot", $"{f.Temperature(coolant)} on average: the radiator isn't keeping up")
+                    : coolant >= 50
+                        ? new HealthCheck("cpu-coolant", CheckState.Notice, "Coolant warm", $"{f.Temperature(coolant)} on average")
+                        : new HealthCheck("cpu-coolant", CheckState.Ok, "Coolant normal", $"{f.Temperature(coolant)} on average");
+            }
+
+            yield break;
+        }
+
+        if (fan is not null)
+        {
+            yield return cooler == CoolerKind.Air
+                ? FanCheck("cpu-fan", fan, temperature, 60, "CPU fan", "the processor")
+                : FanCheck("cpu-fan", fan, temperature, 60, "CPU cooler", "the processor", header);
+        }
+    }
+
+    private static string Rpm(double rpm) => rpm.ToString("N0", CultureInfo.CurrentCulture);
 
     /// <summary>
     /// Memory: how much is in use and how close the commit charge (RAM plus page file) is to its limit, and, when the
@@ -407,7 +465,7 @@ public sealed class HealthMonitor
         return HealthReport.From(checks);
     }
 
-    private static HealthCheck FanCheck(string id, Series fan, double? temperature, double hot, string name, string part)
+    private static HealthCheck FanCheck(string id, Series fan, double? temperature, double hot, string name, string part, string where = "")
     {
         double rpm = fan.Average;
         if (fan.Max <= 0 && temperature >= hot)
@@ -417,7 +475,7 @@ public sealed class HealthMonitor
 
         return fan.Max <= 0
             ? new HealthCheck(id, CheckState.Ok, $"{name} resting", "Stopped while cool (zero-RPM mode)")
-            : new HealthCheck(id, CheckState.Ok, $"{name} spinning", $"{rpm.ToString("N0", CultureInfo.CurrentCulture)} RPM on average");
+            : new HealthCheck(id, CheckState.Ok, $"{name} spinning", $"{rpm.ToString("N0", CultureInfo.CurrentCulture)} RPM on average{where}");
     }
 
     private static string Percent(double fraction) => $"{Math.Round(fraction * 100).ToString(CultureInfo.CurrentCulture)}%";

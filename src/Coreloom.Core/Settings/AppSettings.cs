@@ -40,8 +40,12 @@ public sealed class AppSettings
 
     public GamingSettings Gaming { get; set; } = new();
 
-    /// <summary>Overclocking and undervolting the graphics card (since 1.9.6).</summary>
-    public TuningSettings Tuning { get; set; } = new();
+    /// <summary>
+    /// What 1.9.6–1.9.8 saved for Overclocking &amp; Undervolting (removed in 1.9.9): read once so a tuning they left on
+    /// the graphics card can be put back to stock, then dropped (null is not written).
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public RetiredTuning? Tuning { get; set; }
 
     public DesktopSettings Desktop { get; set; } = new();
 
@@ -103,6 +107,10 @@ public sealed class AppSettings
 
         Monitoring.PollingIntervalMs = Math.Clamp(Monitoring.PollingIntervalMs, (int)TelemetryEngine.MinimumInterval.TotalMilliseconds, (int)TelemetryEngine.MaximumInterval.TotalMilliseconds);
         Monitoring.GamingIntervalMs = AdaptiveMonitoring.NormalizeGamingInterval(Monitoring.GamingIntervalMs);
+        if (!Enum.IsDefined(Monitoring.CpuCooler))
+        {
+            Monitoring.CpuCooler = Health.CoolerKind.Automatic;
+        }
         if (!Enum.IsDefined(Monitoring.DefaultWindow))
         {
             Monitoring.DefaultWindow = HistoryWindow.Seconds60;
@@ -116,8 +124,6 @@ public sealed class AppSettings
 
         Overlay.Normalize();
         Gaming.Normalize();
-        Tuning ??= new TuningSettings();
-        Tuning.Normalize();
         Alerts.CooldownMinutes = Math.Clamp(Alerts.CooldownMinutes, 1, 24 * 60);
         Alerts.Rules ??= AlertSettings.DefaultRules();
         foreach (var rule in Alerts.Rules)
@@ -218,6 +224,12 @@ public sealed class MonitoringSettings
     public bool ScanUsbControllers { get; set; }
 
     public bool ShowPerThreadGraphs { get; set; } = true;
+
+    /// <summary>
+    /// The processor's cooler (since 1.9.9, chosen on the Processor page): what its health card and readings speak of —
+    /// a liquid cooler's pump and radiator fans, an air cooler's fan, or, automatically, what the board's readings show.
+    /// </summary>
+    public Health.CoolerKind CpuCooler { get; set; } = Health.CoolerKind.Automatic;
 
     /// <summary>Preferred GPU slot for the Overview page; null = automatic (first discrete GPU).</summary>
     public int? PreferredGpuSlot { get; set; }

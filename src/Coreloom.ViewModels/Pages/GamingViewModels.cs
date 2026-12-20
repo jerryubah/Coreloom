@@ -550,7 +550,6 @@ public sealed class GamingViewModel : PageViewModel
     {
         _service = context.Tools.Gaming;
         OverlaySettings = new OverlaySettingsViewModel(Settings, context.Overlay, IsMac);
-        Tuning = new TuningViewModel(Settings, context.Tools.Tuning, IsMac);
         CoreScheduling = new CoreSchedulingController(this, context.Tools.CoreScheduling);
         Vram = new VramController(this);
         CacheOptimization = new CacheOptimizationController(this, context.Tools.CoreScheduling);
@@ -1128,13 +1127,9 @@ public sealed class GamingViewModel : PageViewModel
     /// <summary>Loads the library and settings once (adaptive pacing needs them before the page has been opened).</summary>
     internal Task EnsureLoadedAsync() => IsLoaded || IsScanning ? Task.CompletedTask : LoadAsync();
 
-    /// <summary>Overclocking &amp; Undervolting (since 1.9.6; Windows).</summary>
-    public TuningViewModel Tuning { get; }
-
     protected override void OnActivated()
     {
         DismissDriverNoticeLater();
-        Tuning.Refresh();
         if (!IsLoaded && !IsScanning)
         {
             _ = LoadAsync();
@@ -1154,11 +1149,6 @@ public sealed class GamingViewModel : PageViewModel
 
     protected override void OnUpdate(TelemetryFrame frame)
     {
-        if (Tuning.IsShown && IsActive)
-        {
-            Tuning.Refresh(); // the section's live clock, voltage, temperature and fans
-        }
-
         if (!IsSupported || !IsLoaded)
         {
             return;
@@ -1180,11 +1170,6 @@ public sealed class GamingViewModel : PageViewModel
 
     public override void OnSettingsChanged(string section)
     {
-        if (section == "All")
-        {
-            Tuning.Reload(); // settings imported or reset
-        }
-
         if (section is "Monitoring" or "All")
         {
             var now = Now();

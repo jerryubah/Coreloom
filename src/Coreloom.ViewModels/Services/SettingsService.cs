@@ -44,6 +44,21 @@ public sealed class SettingsService : IDisposable
         Changed?.Invoke(section);
     }
 
+    /// <summary>
+    /// Before an older version is installed (Settings › Updates › Other versions): saves now and keeps a copy that this
+    /// version, or a newer one, puts back what the older version drops (see <see cref="KeptSettings"/>).
+    /// </summary>
+    public void KeepForOlderVersion(Coreloom.Core.Updates.SemanticVersion running)
+    {
+        lock (_gate)
+        {
+            _dirty = true;
+        }
+
+        Flush();
+        KeptSettings.Keep(_store.FilePath, SettingsStore.Serialize(Current), running);
+    }
+
     /// <summary>Writes pending changes immediately (called on exit).</summary>
     public void Flush()
     {

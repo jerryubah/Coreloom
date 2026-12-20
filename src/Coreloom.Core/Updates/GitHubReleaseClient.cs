@@ -62,6 +62,26 @@ public sealed class GitHubReleaseClient
         return SelectLatest(ParseReleases(document.RootElement), includePreReleases);
     }
 
+    /// <summary>
+    /// The published releases (drafts left out), newest version first: the list Settings › Updates offers to install
+    /// another version from (since 1.9.9). <paramref name="count"/> is how many GitHub returns (at most 100).
+    /// </summary>
+    public async Task<IReadOnlyList<ReleaseInfo>> GetReleasesAsync(int count = 60, CancellationToken cancellationToken = default)
+    {
+        using var request = CreateRequest($"repos/{_repository}/releases?per_page={Math.Clamp(count, 1, 100)}");
+        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            throw new UpdateException($"Repository '{_repository}' was not found or is private.");
+        }
+
+        ThrowIfRateLimited(response);
+        response.EnsureSuccessStatusCode();
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return [.. ParseReleases(document.RootElement).OrderByDescending(r => r.Version)];
+    }
+
     /// <summary>The published release for a tag (e.g. "v1.1.0"), or null when there is none. Used for "What's new".</summary>
     public async Task<ReleaseInfo?> GetByTagAsync(string tag, CancellationToken cancellationToken = default)
     {

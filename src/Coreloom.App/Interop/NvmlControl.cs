@@ -5,8 +5,9 @@ using System.Text;
 namespace Coreloom.App.Interop;
 
 /// <summary>
-/// NVIDIA's NVML, for changing the graphics card's clocks, power limit and fans (since 1.9.6): the documented calls
-/// nvidia-smi and NVIDIA's own tools use. Offsets go through nvmlDeviceSetClockOffsets (drivers from 555) or the older
+/// NVIDIA's NVML, for the graphics card's clocks, power limit and fans: the documented calls nvidia-smi and NVIDIA's
+/// own tools use. Since 1.9.9 (Overclocking &amp; Undervolting removed) only <see cref="Services.GpuStockReset"/> uses
+/// it, to put back to stock what 1.9.6–1.9.8 may have left on the card. Offsets go through nvmlDeviceSetClockOffsets (drivers from 555) or the older
 /// SetGpcClkVfOffset/SetMemClkVfOffset; the cap through SetGpuLockedClocks; the power limit stays inside the range the
 /// card's firmware reports. NVML takes administrator rights for these, which Coreloom has. Loaded from the driver's own
 /// nvml.dll (System32), never from anywhere else.
@@ -94,7 +95,7 @@ internal sealed unsafe class NvmlControl
         string path = Path.Combine(Environment.SystemDirectory, "nvml.dll");
         if (!File.Exists(path) || !NativeLibrary.TryLoad(path, out IntPtr library))
         {
-            problem = "No NVIDIA graphics driver was found. Overclocking and undervolting need an NVIDIA graphics card (AMD and Intel cards aren't supported yet).";
+            problem = "No NVIDIA graphics driver was found.";
             return null;
         }
 
@@ -118,7 +119,7 @@ internal sealed unsafe class NvmlControl
         }
         catch (EntryPointNotFoundException)
         {
-            problem = "This NVIDIA driver is too old for overclocking from Coreloom. Update it on the Drivers page.";
+            problem = "This NVIDIA driver doesn't have the clock controls Coreloom used.";
             return null;
         }
     }

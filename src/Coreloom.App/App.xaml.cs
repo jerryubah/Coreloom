@@ -55,7 +55,6 @@ public partial class App : Application
     private Overlay.EtwFrameRateSource? _frameRates;
     private Overlay.PresentMonSource? _insights;
     private Services.GamingModeService? _gamingMode;
-    private Services.GpuTuningService? _tuning;
     private Services.VramWatchService? _vramWatch;
     private Services.CoreSchedulingTicker? _coreScheduling;
     private bool _telemetryThreadRegistered;
@@ -176,7 +175,7 @@ public partial class App : Application
         Log.Info("App", $"Coreloom {app.InformationalVersion} starting (args: {string.Join(' ', e.Args)}; portable: {paths.IsPortable}; installed: {paths.IsInstalled}; elevated: {Environment.IsPrivilegedProcess}; OS: {Environment.OSVersion.VersionString}; animation {AnimationFrameRate} fps).");
 
         // ---- Settings & theme ---------------------------------------------------------------------
-        var store = new SettingsStore(paths.SettingsFile);
+        var store = new SettingsStore(paths.SettingsFile) { RunningVersion = app.Version }; // puts back settings an older version left out
         var settings = store.Load();
         var settingsService = new SettingsService(store, settings);
         _settings = settingsService;
@@ -300,17 +299,6 @@ public partial class App : Application
             },
             Tools = new ToolServices
             {
-                Tuning = _tuning = new Services.GpuTuningService(
-                    () =>
-                    {
-                        int slot = settingsService.Current.Monitoring.PreferredGpuSlot ?? host.PrimaryGpuSlot;
-                        // The reading is in volts (LibreHardwareMonitor's GPU core voltage); the tuning service works in millivolts.
-                        // 1.9.6–1.9.7 passed the volts on as they were, so the card read "0.001 V".
-                        return host.Engine.LatestFrame.TryGetValue(MetricIds.GpuVoltage(slot), out double volts) && volts > 0 ? (volts < 10 ? volts * 1000 : volts) : null;
-                    },
-                    () => _shell?.Gaming.LibrarySnapshot()
-                        .Where(g => g.Store != Coreloom.Core.Gaming.GameStore.Custom || !Coreloom.Core.Gaming.CustomGames.IsBroadFolder(g.InstallPath))
-                        .Select(g => g.InstallPath).OfType<string>().ToList() ?? []),
                 Benchmarks = new Services.WindowsBenchmarkService(paths.SettingsDirectory),
                 SpeedTest = new SpeedTestService($"Coreloom/{app.DisplayVersion}"),
                 Optimizer = new WindowsOptimizeService(),
@@ -323,9 +311,9 @@ public partial class App : Application
         });
         _shell = shell;
 
-        // Overclocking & undervolting (1.9.6): a crash during a scan or with a tuning is found now, then the saved tuning
-        // and fan curve go back on (Windows, NVIDIA).
-        _ = shell.Gaming.Tuning.InitializeAsync();
+        // Overclocking & Undervolting was removed in 1.9.9: a tuning 1.9.6–1.9.8 left on the graphics card (the driver keeps
+        // it until Windows restarts) is put back to stock once.
+        Services.GpuStockReset.RunOnce(settingsService);
         shellService.Messages = shell.ShowToast; // "Export failed" and the like show over the page, then leave
 
         // ---- Window & tray ----------------------------------------------------------------------
@@ -832,15 +820,12 @@ public partial class App : Application
                 }
             }
 
-            _shell?.Gaming.Tuning.OnExit(); // a clean exit (saved below); the fans go back to the card's own control
             _settings?.Flush();
             if (_shell?.Connect is { } connect)
             {
                 connect.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(3)); // phones see the computer go away
             }
 
-            _tuning?.Dispose();
-            _tuning = null;
             _vramWatch?.Dispose();
             _vramWatch = null;
             _coreScheduling?.Dispose();

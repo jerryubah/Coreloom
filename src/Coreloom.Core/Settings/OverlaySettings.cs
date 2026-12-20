@@ -359,7 +359,7 @@ public static class OverlayCatalog
         (CpuTemperature, "Temperature", OverlayGroup.Processor),
         (CpuPower, "Power", OverlayGroup.Processor),
         (CpuClock, "Clock", OverlayGroup.Processor),
-        (CpuFan, "Fan speed", OverlayGroup.Processor),
+        (CpuFan, "Cooler speed", OverlayGroup.Processor), // "Fan speed" before 1.9.9: on a liquid cooler it is often the pump
         (Ram, "RAM used", OverlayGroup.Memory),
     ];
 

@@ -109,7 +109,11 @@ public sealed class UpdatesViewModel : ObservableObject
         OpenInstalledReleaseCommand = new RelayCommand(() => _shell.OpenUrl(InstalledReleaseUrl ?? RepositoryUrl ?? "https://github.com"), () => InstalledReleaseUrl is not null || RepositoryUrl is not null);
         OpenUpdateReleaseCommand = new RelayCommand(() => _shell.OpenUrl(UpdateReleaseUrl!), () => UpdateReleaseUrl is not null);
         DismissUpdatedBannerCommand = new RelayCommand(DismissUpdatedBanner);
+        Versions = new VersionsViewModel(this, app, settings, installer, shell, http, store);
     }
+
+    /// <summary>Settings › Updates › Other versions: installing an earlier (or a particular) version (since 1.9.9).</summary>
+    public VersionsViewModel Versions { get; }
 
     /// <summary>Asks the app to show a notification (a new version is ready or available).</summary>
     public event Action<UpdateNotification>? NotificationRequested;
@@ -909,6 +913,19 @@ public sealed class UpdatesViewModel : ObservableObject
     }
 
     private static bool HashEquals(string a, string b) => string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Another version is being installed (Other versions): a downloaded update must not install at its start.</summary>
+    internal void ForgetDownloadedUpdate()
+    {
+        _downloadCts?.Cancel();
+        DiscardPending();
+        if (_phase == UpdatePhase.Ready)
+        {
+            Phase = UpdatePhase.Idle;
+        }
+
+        RaiseState();
+    }
 
     private void DiscardPending()
     {

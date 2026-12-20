@@ -33,6 +33,12 @@ public sealed class SettingsStore
 
     public string FilePath { get; }
 
+    /// <summary>
+    /// The running version (set by the apps): with it, settings kept before going back to an older version are put
+    /// back when this version or a newer one starts again (see <see cref="KeptSettings"/>).
+    /// </summary>
+    public Updates.SemanticVersion? RunningVersion { get; init; }
+
     public AppSettings Load()
     {
         lock (_gate)
@@ -44,7 +50,7 @@ public sealed class SettingsStore
                     return new AppSettings().Normalize();
                 }
 
-                string json = File.ReadAllText(FilePath);
+                string json = KeptSettings.MergeBackFromFile(FilePath, File.ReadAllText(FilePath), RunningVersion);
                 var settings = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
                 return (settings ?? new AppSettings()).Normalize();
             }

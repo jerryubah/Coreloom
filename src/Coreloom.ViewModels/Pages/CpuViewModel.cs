@@ -229,6 +229,15 @@ public sealed class CpuViewModel : PageViewModel
     /// <summary>The processor's health card.</summary>
     public HealthReportViewModel Health => Context.Health.Cpu;
 
+    public override void OnSettingsChanged(string section)
+    {
+        base.OnSettingsChanged(section);
+        if (section is "All" or "Monitoring")
+        {
+            Context.Health.Cooler.Reload(); // settings imported or reset
+        }
+    }
+
     public MetricViewModel Load { get; }
 
     public MetricViewModel Temperature { get; }

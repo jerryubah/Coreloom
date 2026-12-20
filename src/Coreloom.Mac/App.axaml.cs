@@ -132,7 +132,7 @@ public partial class App : Application
 
         // ---- Settings & theme ---------------------------------------------------------------------
         bool firstRun = !File.Exists(paths.SettingsFile);
-        var store = new SettingsStore(paths.SettingsFile);
+        var store = new SettingsStore(paths.SettingsFile) { RunningVersion = app.Version }; // puts back settings an older version left out
         var settings = store.Load();
         if (firstRun)
         {

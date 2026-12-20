@@ -449,6 +449,19 @@
     </DataTemplate.Triggers>
   </DataTemplate>
 
+  <!-- The processor's cooler on its health card (1.9.9): what the card speaks of (a liquid cooler's pump and radiator fans,
+       an air cooler's fan), and what Coreloom found. -->
+  <DataTemplate DataType="{x:Type pages:CoolerChoiceViewModel}">
+    <StackPanel ToolTip="{Binding ToolTip}" MaxWidth="260" HorizontalAlignment="Left">
+      <StackPanel Orientation="Horizontal">
+        <TextBlock Text="Cooler" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
+        <ComboBox Style="{StaticResource ComboBox.Default}" MinWidth="0" Width="150" Height="30" ItemsSource="{Binding Options}" DisplayMemberPath="Label"
+                  SelectedValuePath="Kind" SelectedValue="{Binding Selected}" AutomationProperties.Name="Processor cooler" />
+      </StackPanel>
+      <TextBlock Text="{Binding Note}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,5,0,0" />
+    </StackPanel>
+  </DataTemplate>
+
   <!-- A part's health across the page: shield and status on the left, the checks on the right.
        Excellent is green, Good blue, Needs attention red. -->
   <DataTemplate x:Key="HealthCard" DataType="{x:Type pages:HealthReportViewModel}">
@@ -470,6 +483,9 @@
             <TextBlock x:Name="Status" Text="{Binding StatusText}" FontSize="20" FontWeight="SemiBold" Margin="0,1,0,0"
                        Foreground="{DynamicResource Brush.TextSecondary}" />
             <TextBlock Text="{Binding Summary}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" MaxWidth="260" />
+            <!-- the Processor page's cooler choice (1.9.9) -->
+            <ContentPresenter Content="{Binding Accessory}" Margin="0,10,0,0"
+                              Visibility="{Binding Accessory, Converter={StaticResource HasValueToVisibility}}" />
           </StackPanel>
         </StackPanel>
         <ItemsControl Grid.Column="1" ItemsSource="{Binding Checks}" ItemTemplate="{StaticResource HealthCheckRow}" Focusable="False"

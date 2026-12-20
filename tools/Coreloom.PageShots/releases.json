@@ -1,0 +1,1310 @@
+[
+ {
+  "tag_name": "v1.9.8",
+  "name": "Coreloom 1.9.8",
+  "body": "FPS counts each frame once, Real FPS is gone, and the Gaming page is rearranged: the overlay sits in the Game Boost banner, and the tuning section is two rows of two.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.9.8",
+  "published_at": "2026-12-12T21:14:10Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.9.8-macos-arm64.zip",
+    "size": 60850226,
+    "browser_download_url": "https://example.test/v1.9.8/Coreloom-1.9.8-macos-arm64.zip"
+   },
+   {
+    "name": "Coreloom-1.9.8-macos-x64.zip",
+    "size": 64040163,
+    "browser_download_url": "https://example.test/v1.9.8/Coreloom-1.9.8-macos-x64.zip"
+   },
+   {
+    "name": "Coreloom-1.9.8-win-x64-Portable.zip",
+    "size": 91273752,
+    "browser_download_url": "https://example.test/v1.9.8/Coreloom-1.9.8-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.9.8-win-x64-Setup.exe",
+    "size": 67043373,
+    "browser_download_url": "https://example.test/v1.9.8/Coreloom-1.9.8-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 868,
+    "browser_download_url": "https://example.test/v1.9.8/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.9.7",
+  "name": "Coreloom 1.9.7",
+  "body": "A fix for games crashing with 1.9.6: the in-game overlay is back in its own window, and drawing it inside games is now an experimental switch that's off.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.9.7",
+  "published_at": "2026-12-12T19:20:03Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.9.7-macos-arm64.zip",
+    "size": 60842847,
+    "browser_download_url": "https://example.test/v1.9.7/Coreloom-1.9.7-macos-arm64.zip"
+   },
+   {
+    "name": "Coreloom-1.9.7-macos-x64.zip",
+    "size": 64035971,
+    "browser_download_url": "https://example.test/v1.9.7/Coreloom-1.9.7-macos-x64.zip"
+   },
+   {
+    "name": "Coreloom-1.9.7-win-x64-Portable.zip",
+    "size": 91278166,
+    "browser_download_url": "https://example.test/v1.9.7/Coreloom-1.9.7-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.9.7-win-x64-Setup.exe",
+    "size": 67066704,
+    "browser_download_url": "https://example.test/v1.9.7/Coreloom-1.9.7-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 868,
+    "browser_download_url": "https://example.test/v1.9.7/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.9.6",
+  "name": "Coreloom 1.9.6",
+  "body": "An in-game overlay drawn inside the game so it costs no frames, a Real FPS that counts the frames the game renders, a frame-time graph as wide as the overlay, the overlay's settings on the Gaming page, *Maximum graphics card performance* back, and a new Overclocking & Undervolting section.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.9.6",
+  "published_at": "2026-12-12T17:49:39Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.9.6-macos-arm64.zip",
+    "size": 60843392,
+    "browser_download_url": "https://example.test/v1.9.6/Coreloom-1.9.6-macos-arm64.zip"
+   },
+   {
+    "name": "Coreloom-1.9.6-macos-x64.zip",
+    "size": 64035132,
+    "browser_download_url": "https://example.test/v1.9.6/Coreloom-1.9.6-macos-x64.zip"
+   },
+   {
+    "name": "Coreloom-1.9.6-win-x64-Portable.zip",
+    "size": 91277345,
+    "browser_download_url": "https://example.test/v1.9.6/Coreloom-1.9.6-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.9.6-win-x64-Setup.exe",
+    "size": 67048849,
+    "browser_download_url": "https://example.test/v1.9.6/Coreloom-1.9.6-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 868,
+    "browser_download_url": "https://example.test/v1.9.6/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.9.5",
+  "name": "Coreloom 1.9.5",
+  "body": "A lighter, safer in-game overlay on Windows, a real FPS counter for frame generation, an input latency reading, and Reflex in place of the maximum-performance power mode.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.9.5",
+  "published_at": "2026-12-11T21:59:26Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.9.5-macos-arm64.zip",
+    "size": 60648765,
+    "browser_download_url": "https://example.test/v1.9.5/Coreloom-1.9.5-macos-arm64.zip"
+   },
+   {
+    "name": "Coreloom-1.9.5-macos-x64.zip",
+    "size": 63819249,
+    "browser_download_url": "https://example.test/v1.9.5/Coreloom-1.9.5-macos-x64.zip"
+   },
+   {
+    "name": "Coreloom-1.9.5-win-x64-Portable.zip",
+    "size": 91011812,
+    "browser_download_url": "https://example.test/v1.9.5/Coreloom-1.9.5-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.9.5-win-x64-Setup.exe",
+    "size": 66843488,
+    "browser_download_url": "https://example.test/v1.9.5/Coreloom-1.9.5-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 868,
+    "browser_download_url": "https://example.test/v1.9.5/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.9.4",
+  "name": "Coreloom 1.9.4",
+  "body": "Eight new Game Boost helpers on the Mac, a card glow that fades out instead of stopping at an edge, icons centred in their tiles, and a PC picture with room around it on Windows.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.9.4",
+  "published_at": "2026-11-05T14:17:44Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.9.4-macos-arm64.zip",
+    "size": 60596687,
+    "browser_download_url": "https://example.test/v1.9.4/Coreloom-1.9.4-macos-arm64.zip"
+   },
+   {
+    "name": "Coreloom-1.9.4-macos-x64.zip",
+    "size": 63772984,
+    "browser_download_url": "https://example.test/v1.9.4/Coreloom-1.9.4-macos-x64.zip"
+   },
+   {
+    "name": "Coreloom-1.9.4-win-x64-Portable.zip",
+    "size": 90492191,
+    "browser_download_url": "https://example.test/v1.9.4/Coreloom-1.9.4-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.9.4-win-x64-Setup.exe",
+    "size": 66499039,
+    "browser_download_url": "https://example.test/v1.9.4/Coreloom-1.9.4-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 868,
+    "browser_download_url": "https://example.test/v1.9.4/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.9.3",
+  "name": "Coreloom 1.9.3",
+  "body": "A new picture of the PC on Windows, one slider for the grain over the gradients, and a header in step: the selected range has its shape back and the Live badge is as tall as the picker.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.9.3",
+  "published_at": "2026-11-05T04:12:15Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.9.3-macos-arm64.zip",
+    "size": 60234510,
+    "browser_download_url": "https://example.test/v1.9.3/Coreloom-1.9.3-macos-arm64.zip"
+   },
+   {
+    "name": "Coreloom-1.9.3-macos-x64.zip",
+    "size": 63362610,
+    "browser_download_url": "https://example.test/v1.9.3/Coreloom-1.9.3-macos-x64.zip"
+   },
+   {
+    "name": "Coreloom-1.9.3-win-x64-Portable.zip",
+    "size": 90349895,
+    "browser_download_url": "https://example.test/v1.9.3/Coreloom-1.9.3-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.9.3-win-x64-Setup.exe",
+    "size": 66381776,
+    "browser_download_url": "https://example.test/v1.9.3/Coreloom-1.9.3-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 868,
+    "browser_download_url": "https://example.test/v1.9.3/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.9.2",
+  "name": "Coreloom 1.9.2",
+  "body": "Choose what the sidebar is made of. The memory and drive rings join the gradient dials, buttons take the 1.9.0 colours, and the switches, the green and the Windows splash are as they were before 1.9.0.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.9.2",
+  "published_at": "2026-11-05T01:13:19Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.9.2-macos-arm64.zip",
+    "size": 60230217,
+    "browser_download_url": "https://example.test/v1.9.2/Coreloom-1.9.2-macos-arm64.zip"
+   },
+   {
+    "name": "Coreloom-1.9.2-macos-x64.zip",
+    "size": 63361380,
+    "browser_download_url": "https://example.test/v1.9.2/Coreloom-1.9.2-macos-x64.zip"
+   },
+   {
+    "name": "Coreloom-1.9.2-win-x64-Portable.zip",
+    "size": 90186705,
+    "browser_download_url": "https://example.test/v1.9.2/Coreloom-1.9.2-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.9.2-win-x64-Setup.exe",
+    "size": 66270747,
+    "browser_download_url": "https://example.test/v1.9.2/Coreloom-1.9.2-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 868,
+    "browser_download_url": "https://example.test/v1.9.2/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.9.1",
+  "name": "Coreloom 1.9.1",
+  "body": "The type, corners, sidebar highlight and gauges of 1.8.6 are back, by request; the rest of 1.9.0 stays. The core scheduling details are coloured by what they mean.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.9.1",
+  "published_at": "2026-11-04T21:49:57Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.9.1-macos-arm64.zip",
+    "size": 60206027,
+    "browser_download_url": "https://example.test/v1.9.1/Coreloom-1.9.1-macos-arm64.zip"
+   },
+   {
+    "name": "Coreloom-1.9.1-macos-x64.zip",
+    "size": 63346595,
+    "browser_download_url": "https://example.test/v1.9.1/Coreloom-1.9.1-macos-x64.zip"
+   },
+   {
+    "name": "Coreloom-1.9.1-win-x64-Portable.zip",
+    "size": 90175307,
+    "browser_download_url": "https://example.test/v1.9.1/Coreloom-1.9.1-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.9.1-win-x64-Setup.exe",
+    "size": 66251907,
+    "browser_download_url": "https://example.test/v1.9.1/Coreloom-1.9.1-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 868,
+    "browser_download_url": "https://example.test/v1.9.1/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.9.0",
+  "name": "Coreloom 1.9.0",
+  "body": "A new look, from the type up. Coreloom is redrawn in one design language on Windows, the Mac and your phone: Outfit for every word and number, cards of dark glass with a hairline rim, pill buttons and switches, thin ring gauges, and pages that settle into place as you open them. Everything is where it was; it just looks and moves differently. Windows gets a new splash in the same look.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.9.0",
+  "published_at": "2026-11-04T20:31:41Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.9.0-macos-arm64.zip",
+    "size": 60386807,
+    "browser_download_url": "https://example.test/v1.9.0/Coreloom-1.9.0-macos-arm64.zip"
+   },
+   {
+    "name": "Coreloom-1.9.0-macos-x64.zip",
+    "size": 63527317,
+    "browser_download_url": "https://example.test/v1.9.0/Coreloom-1.9.0-macos-x64.zip"
+   },
+   {
+    "name": "Coreloom-1.9.0-win-x64-Portable.zip",
+    "size": 90363332,
+    "browser_download_url": "https://example.test/v1.9.0/Coreloom-1.9.0-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.9.0-win-x64-Setup.exe",
+    "size": 66291676,
+    "browser_download_url": "https://example.test/v1.9.0/Coreloom-1.9.0-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 868,
+    "browser_download_url": "https://example.test/v1.9.0/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.8.6",
+  "name": "Coreloom 1.8.6",
+  "body": "Two new pages on Windows: Drivers, which finds updates and installs the ones you pick, and Applications, with every app's size, its startup switch and Uninstall. Smooth gradients on the Mac, X buttons that aren't cut off, and a website with room to breathe.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.8.6",
+  "published_at": "2026-10-31T01:00:45Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.8.6-macos-arm64.zip",
+    "size": 60196908,
+    "browser_download_url": "https://example.test/v1.8.6/Coreloom-1.8.6-macos-arm64.zip"
+   },
+   {
+    "name": "Coreloom-1.8.6-macos-x64.zip",
+    "size": 63331544,
+    "browser_download_url": "https://example.test/v1.8.6/Coreloom-1.8.6-macos-x64.zip"
+   },
+   {
+    "name": "Coreloom-1.8.6-win-x64-Portable.zip",
+    "size": 90163240,
+    "browser_download_url": "https://example.test/v1.8.6/Coreloom-1.8.6-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.8.6-win-x64-Setup.exe",
+    "size": 66229836,
+    "browser_download_url": "https://example.test/v1.8.6/Coreloom-1.8.6-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 868,
+    "browser_download_url": "https://example.test/v1.8.6/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.8.5",
+  "name": "Coreloom 1.8.5",
+  "body": "CPU cache optimization joins the Gaming boosts on Windows, every boost has its switch and nothing on them is yellow, the speed tests get the Gaming banner's light, and main actions such as Connect are filled with your accent again.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.8.5",
+  "published_at": "2026-10-30T05:33:17Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.8.5-macos-arm64.zip",
+    "size": 60045284,
+    "browser_download_url": "https://example.test/v1.8.5/Coreloom-1.8.5-macos-arm64.zip"
+   },
+   {
+    "name": "Coreloom-1.8.5-macos-x64.zip",
+    "size": 63174675,
+    "browser_download_url": "https://example.test/v1.8.5/Coreloom-1.8.5-macos-x64.zip"
+   },
+   {
+    "name": "Coreloom-1.8.5-win-x64-Portable.zip",
+    "size": 90011732,
+    "browser_download_url": "https://example.test/v1.8.5/Coreloom-1.8.5-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.8.5-win-x64-Setup.exe",
+    "size": 66114705,
+    "browser_download_url": "https://example.test/v1.8.5/Coreloom-1.8.5-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 868,
+    "browser_download_url": "https://example.test/v1.8.5/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.8.4",
+  "name": "Coreloom 1.8.4",
+  "body": "Twelve Gaming boosts on Windows with DirectStorage and graphics memory among them, a VRR tile in place of the frame limit, calmer speed tests, and one dark glass button everywhere.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.8.4",
+  "published_at": "2026-10-30T04:01:52Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.8.4-macos-arm64.zip",
+    "size": 60031944,
+    "browser_download_url": "https://example.test/v1.8.4/Coreloom-1.8.4-macos-arm64.zip"
+   },
+   {
+    "name": "Coreloom-1.8.4-macos-x64.zip",
+    "size": 63179477,
+    "browser_download_url": "https://example.test/v1.8.4/Coreloom-1.8.4-macos-x64.zip"
+   },
+   {
+    "name": "Coreloom-1.8.4-win-x64-Portable.zip",
+    "size": 90020370,
+    "browser_download_url": "https://example.test/v1.8.4/Coreloom-1.8.4-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.8.4-win-x64-Setup.exe",
+    "size": 66120196,
+    "browser_download_url": "https://example.test/v1.8.4/Coreloom-1.8.4-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 868,
+    "browser_download_url": "https://example.test/v1.8.4/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.8.3",
+  "name": "Coreloom 1.8.3",
+  "body": "Banners lit from above, new dials, dark glass buttons you can read, graph fills without edges, no outline around the overlay on Windows, and a Mac readings window that keeps its shape.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.8.3",
+  "published_at": "2026-10-29T05:25:27Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.8.3-macos-arm64.zip",
+    "size": 60028220,
+    "browser_download_url": "https://example.test/v1.8.3/Coreloom-1.8.3-macos-arm64.zip"
+   },
+   {
+    "name": "Coreloom-1.8.3-macos-x64.zip",
+    "size": 63159218,
+    "browser_download_url": "https://example.test/v1.8.3/Coreloom-1.8.3-macos-x64.zip"
+   },
+   {
+    "name": "Coreloom-1.8.3-win-x64-Portable.zip",
+    "size": 89999350,
+    "browser_download_url": "https://example.test/v1.8.3/Coreloom-1.8.3-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.8.3-win-x64-Setup.exe",
+    "size": 66093962,
+    "browser_download_url": "https://example.test/v1.8.3/Coreloom-1.8.3-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 868,
+    "browser_download_url": "https://example.test/v1.8.3/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.8.2",
+  "name": "Coreloom 1.8.2",
+  "body": "A background of your own behind frosted glass: dark colors, gradients and pictures, yours too, with the sidebar and every card made of the same glass and a softer shadow. And System health is exactly as tall as what it says.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.8.2",
+  "published_at": "2026-10-29T03:28:31Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.8.2-macos-arm64.zip",
+    "size": 59996337,
+    "browser_download_url": "https://example.test/v1.8.2/Coreloom-1.8.2-macos-arm64.zip"
+   },
+   {
+    "name": "Coreloom-1.8.2-macos-x64.zip",
+    "size": 63123012,
+    "browser_download_url": "https://example.test/v1.8.2/Coreloom-1.8.2-macos-x64.zip"
+   },
+   {
+    "name": "Coreloom-1.8.2-win-x64-Portable.zip",
+    "size": 89958086,
+    "browser_download_url": "https://example.test/v1.8.2/Coreloom-1.8.2-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.8.2-win-x64-Setup.exe",
+    "size": 66068700,
+    "browser_download_url": "https://example.test/v1.8.2/Coreloom-1.8.2-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 868,
+    "browser_download_url": "https://example.test/v1.8.2/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.8.1",
+  "name": "Coreloom 1.8.1",
+  "body": "Readings in your Mac's menu bar, your own wallpaper on the Overview's MacBook, Bluetooth devices you can rename, and an update that's hard to miss.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.8.1",
+  "published_at": "2026-10-29T00:52:58Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.8.1-macos-arm64.zip",
+    "size": 57053199,
+    "browser_download_url": "https://example.test/v1.8.1/Coreloom-1.8.1-macos-arm64.zip"
+   },
+   {
+    "name": "Coreloom-1.8.1-macos-x64.zip",
+    "size": 60173066,
+    "browser_download_url": "https://example.test/v1.8.1/Coreloom-1.8.1-macos-x64.zip"
+   },
+   {
+    "name": "Coreloom-1.8.1-win-x64-Portable.zip",
+    "size": 87064672,
+    "browser_download_url": "https://example.test/v1.8.1/Coreloom-1.8.1-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.8.1-win-x64-Setup.exe",
+    "size": 63187046,
+    "browser_download_url": "https://example.test/v1.8.1/Coreloom-1.8.1-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 868,
+    "browser_download_url": "https://example.test/v1.8.1/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.8.0",
+  "name": "Coreloom 1.8.0",
+  "body": "Your in-game overlay on your phone: the phone app's new Overlay tab shows the game's frame rate, its frame-time graph and the readings the in-game overlay shows, even with the in-game overlay off. Errors and warnings now leave by themselves after five seconds, and on a Mac the sidebar sits below the window's buttons.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.8.0",
+  "published_at": "2026-10-27T21:20:53Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.8.0-macos-arm64.zip",
+    "size": 56842571,
+    "browser_download_url": "https://example.test/v1.8.0/Coreloom-1.8.0-macos-arm64.zip"
+   },
+   {
+    "name": "Coreloom-1.8.0-macos-x64.zip",
+    "size": 59960358,
+    "browser_download_url": "https://example.test/v1.8.0/Coreloom-1.8.0-macos-x64.zip"
+   },
+   {
+    "name": "Coreloom-1.8.0-win-x64-Portable.zip",
+    "size": 87027799,
+    "browser_download_url": "https://example.test/v1.8.0/Coreloom-1.8.0-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.8.0-win-x64-Setup.exe",
+    "size": 63153561,
+    "browser_download_url": "https://example.test/v1.8.0/Coreloom-1.8.0-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 868,
+    "browser_download_url": "https://example.test/v1.8.0/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.7.0",
+  "name": "Coreloom 1.7.0",
+  "body": "Coreloom on your phone: see your PC's or Mac's temperatures, load and power live on your phone, over your own network. Turn it on in the new *Settings \u203a Connect*, scan the QR code with your phone's camera, and that's it: no app store, no account, no cloud.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.7.0",
+  "published_at": "2026-10-27T10:57:30Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.7.0-macos-arm64.zip",
+    "size": 56808655,
+    "browser_download_url": "https://example.test/v1.7.0/Coreloom-1.7.0-macos-arm64.zip"
+   },
+   {
+    "name": "Coreloom-1.7.0-macos-x64.zip",
+    "size": 59917418,
+    "browser_download_url": "https://example.test/v1.7.0/Coreloom-1.7.0-macos-x64.zip"
+   },
+   {
+    "name": "Coreloom-1.7.0-win-x64-Portable.zip",
+    "size": 86992354,
+    "browser_download_url": "https://example.test/v1.7.0/Coreloom-1.7.0-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.7.0-win-x64-Setup.exe",
+    "size": 63144680,
+    "browser_download_url": "https://example.test/v1.7.0/Coreloom-1.7.0-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 868,
+    "browser_download_url": "https://example.test/v1.7.0/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.6.1",
+  "name": "Coreloom 1.6.1",
+  "body": "On a Mac, the Overview's top card now always fits your Mac's specs.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.6.1",
+  "published_at": "2026-10-25T13:25:08Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.6.1-macos-arm64.zip",
+    "size": 56079517,
+    "browser_download_url": "https://example.test/v1.6.1/Coreloom-1.6.1-macos-arm64.zip"
+   },
+   {
+    "name": "Coreloom-1.6.1-macos-x64.zip",
+    "size": 59178370,
+    "browser_download_url": "https://example.test/v1.6.1/Coreloom-1.6.1-macos-x64.zip"
+   },
+   {
+    "name": "Coreloom-1.6.1-win-x64-Portable.zip",
+    "size": 86343216,
+    "browser_download_url": "https://example.test/v1.6.1/Coreloom-1.6.1-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.6.1-win-x64-Setup.exe",
+    "size": 62547095,
+    "browser_download_url": "https://example.test/v1.6.1/Coreloom-1.6.1-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 868,
+    "browser_download_url": "https://example.test/v1.6.1/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.6.0",
+  "name": "Coreloom 1.6.0",
+  "body": "Coreloom now runs on the Mac, on Apple silicon and Intel with macOS 14 Sonoma or later. Every page of the Windows app is made for the Mac: its readings, its menu bar and Dock, its settings and its words. Download it from the README's buttons or the new website, drag it into Applications, and it keeps itself up to date like the Windows app.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.6.0",
+  "published_at": "2026-10-25T12:40:41Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.6.0-macos-arm64.zip",
+    "size": 56076005,
+    "browser_download_url": "https://example.test/v1.6.0/Coreloom-1.6.0-macos-arm64.zip"
+   },
+   {
+    "name": "Coreloom-1.6.0-macos-x64.zip",
+    "size": 59177035,
+    "browser_download_url": "https://example.test/v1.6.0/Coreloom-1.6.0-macos-x64.zip"
+   },
+   {
+    "name": "Coreloom-1.6.0-win-x64-Portable.zip",
+    "size": 86343180,
+    "browser_download_url": "https://example.test/v1.6.0/Coreloom-1.6.0-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.6.0-win-x64-Setup.exe",
+    "size": 62565208,
+    "browser_download_url": "https://example.test/v1.6.0/Coreloom-1.6.0-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 868,
+    "browser_download_url": "https://example.test/v1.6.0/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.5.1",
+  "name": "Coreloom 1.5.1",
+  "body": "The Benchmarking page's cards show your latest run, and GPU scores move to a bigger scale.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.5.1",
+  "published_at": "2026-10-22T12:08:23Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.5.1-win-x64-Portable.zip",
+    "size": 86291987,
+    "browser_download_url": "https://example.test/v1.5.1/Coreloom-1.5.1-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.5.1-win-x64-Setup.exe",
+    "size": 62508607,
+    "browser_download_url": "https://example.test/v1.5.1/Coreloom-1.5.1-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.5.1/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.5.0",
+  "name": "Coreloom 1.5.0",
+  "body": "A new **Benchmarking** page: benchmark your processor and graphics card, keep every result with a Best badge on your top scores, open any result for its clocks, voltages and overclocking, and stress test your hardware.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.5.0",
+  "published_at": "2026-10-22T02:07:07Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.5.0-win-x64-Portable.zip",
+    "size": 86291308,
+    "browser_download_url": "https://example.test/v1.5.0/Coreloom-1.5.0-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.5.0-win-x64-Setup.exe",
+    "size": 62531887,
+    "browser_download_url": "https://example.test/v1.5.0/Coreloom-1.5.0-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.5.0/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.4.9",
+  "name": "Coreloom 1.4.9",
+  "body": "The Gaming page's boost count matches its switches, and core scheduling's power plan note is no longer red.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.4.9",
+  "published_at": "2026-10-17T17:47:53Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.4.9-win-x64-Portable.zip",
+    "size": 86070830,
+    "browser_download_url": "https://example.test/v1.4.9/Coreloom-1.4.9-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.4.9-win-x64-Setup.exe",
+    "size": 62350583,
+    "browser_download_url": "https://example.test/v1.4.9/Coreloom-1.4.9-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.4.9/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.4.8",
+  "name": "Coreloom 1.4.8",
+  "body": "A tidier Gaming page and pages whose cards line up: rows of cards now start and end on one line, the CPU core scheduling card moved into its boost's Details, and the extra lines under Ultimate Performance and the shader cache are gone.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.4.8",
+  "published_at": "2026-10-17T14:21:55Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.4.8-win-x64-Portable.zip",
+    "size": 86070902,
+    "browser_download_url": "https://example.test/v1.4.8/Coreloom-1.4.8-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.4.8-win-x64-Setup.exe",
+    "size": 62334692,
+    "browser_download_url": "https://example.test/v1.4.8/Coreloom-1.4.8-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.4.8/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.4.7",
+  "name": "Coreloom 1.4.7",
+  "body": "Intelligent CPU core scheduling for Ryzen X3D in place of Auto HDR, an overlay you can move and resize in the game, cards that fit their content, a compact AMD card and a leaner frame limiter.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.4.7",
+  "published_at": "2026-10-17T13:24:55Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.4.7-win-x64-Portable.zip",
+    "size": 86065729,
+    "browser_download_url": "https://example.test/v1.4.7/Coreloom-1.4.7-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.4.7-win-x64-Setup.exe",
+    "size": 62356547,
+    "browser_download_url": "https://example.test/v1.4.7/Coreloom-1.4.7-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.4.7/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.4.6",
+  "name": "Coreloom 1.4.6",
+  "body": "Adaptive frame pacing, games you add yourself, a log viewer with every process the memory clean-up touched, lighter monitoring while you play, and a detailed AMD processor card.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.4.6",
+  "published_at": "2026-10-17T03:50:04Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.4.6-win-x64-Portable.zip",
+    "size": 85940312,
+    "browser_download_url": "https://example.test/v1.4.6/Coreloom-1.4.6-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.4.6-win-x64-Setup.exe",
+    "size": 62247917,
+    "browser_download_url": "https://example.test/v1.4.6/Coreloom-1.4.6-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.4.6/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.4.5",
+  "name": "Coreloom 1.4.5",
+  "body": "The frame-time graph is back in the in-game overlay, and the frame limiter's mark next to FPS is gone.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.4.5",
+  "published_at": "2026-10-16T03:03:50Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.4.5-win-x64-Portable.zip",
+    "size": 85746306,
+    "browser_download_url": "https://example.test/v1.4.5/Coreloom-1.4.5-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.4.5-win-x64-Setup.exe",
+    "size": 62109961,
+    "browser_download_url": "https://example.test/v1.4.5/Coreloom-1.4.5-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.4.5/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.4.4",
+  "name": "Coreloom 1.4.4",
+  "body": "Covers for every game without asking, no G-SYNC warning while G-SYNC is on, and a quieter search box.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.4.4",
+  "published_at": "2026-10-16T02:11:03Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.4.4-win-x64-Portable.zip",
+    "size": 85745802,
+    "browser_download_url": "https://example.test/v1.4.4/Coreloom-1.4.4-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.4.4-win-x64-Setup.exe",
+    "size": 62111834,
+    "browser_download_url": "https://example.test/v1.4.4/Coreloom-1.4.4-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.4.4/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.4.3",
+  "name": "Coreloom 1.4.3",
+  "body": "A smoother, lighter in-game overlay and three new boosts: the frame-time graph now glides at your display's pace and reacts at once, the overlay drops its outline and stays out of your game's way, the frame pacer is now the frame limiter, and the Boosts section adds G-SYNC, a sized NVIDIA shader cache and Auto HDR.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.4.3",
+  "published_at": "2026-10-16T01:17:01Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.4.3-win-x64-Portable.zip",
+    "size": 85720071,
+    "browser_download_url": "https://example.test/v1.4.3/Coreloom-1.4.3-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.4.3-win-x64-Setup.exe",
+    "size": 62085061,
+    "browser_download_url": "https://example.test/v1.4.3/Coreloom-1.4.3-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.4.3/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.4.2",
+  "name": "Coreloom 1.4.2",
+  "body": "Polish for the new design: temperatures take their own colors, the edge glow matches each card, the collapsed sidebar shows its icons in full, dropdowns stay with their box, the search list sits centered under the search box, and Coreloom's shortcuts switch to the dark-mode icon too.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.4.2",
+  "published_at": "2026-10-15T22:38:35Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.4.2-win-x64-Portable.zip",
+    "size": 85664403,
+    "browser_download_url": "https://example.test/v1.4.2/Coreloom-1.4.2-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.4.2-win-x64-Setup.exe",
+    "size": 62055707,
+    "browser_download_url": "https://example.test/v1.4.2/Coreloom-1.4.2-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.4.2/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.4.1",
+  "name": "Coreloom 1.4.1",
+  "body": "A design overhaul: smooth squircle cards that glow in their own colors, a darker dark mode, a floating glass sidebar, tick-ring gauges, liquid toggles, quick search and eased scrolling, crisper text, an animated splash with a dark-mode icon, and a redesigned in-game overlay with a frame-time graph. The frame pacer can now limit one game on its own.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.4.1",
+  "published_at": "2026-10-15T21:22:54Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.4.1-win-x64-Portable.zip",
+    "size": 85547378,
+    "browser_download_url": "https://example.test/v1.4.1/Coreloom-1.4.1-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.4.1-win-x64-Setup.exe",
+    "size": 62034190,
+    "browser_download_url": "https://example.test/v1.4.1/Coreloom-1.4.1-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.4.1/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.4.0",
+  "name": "Coreloom 1.4.0",
+  "body": "A new Gaming tab brings your games and the settings that make them run best into one place: your library as cards or covers, one-click boosts for Windows and the graphics card, a frame pacer for even frame times on high-refresh displays, and shader-cache care for fewer stutters.\r\n\r\n### Highlights\r\n\r\n- **Gaming tab.** A new tab above Graphics. The banner shows how many boosts are on, the game you'r",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.4.0",
+  "published_at": "2026-10-15T02:44:22Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.4.0-win-x64-Portable.zip",
+    "size": 85075323,
+    "browser_download_url": "https://example.test/v1.4.0/Coreloom-1.4.0-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.4.0-win-x64-Setup.exe",
+    "size": 61571927,
+    "browser_download_url": "https://example.test/v1.4.0/Coreloom-1.4.0-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.4.0/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.3.5",
+  "name": "Coreloom 1.3.5",
+  "body": "Smart Optimize's cards now fit their content with no empty space, and the Devices page reads more clearly.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.3.5",
+  "published_at": "2026-10-15T00:09:27Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.3.5-win-x64-Portable.zip",
+    "size": 84888307,
+    "browser_download_url": "https://example.test/v1.3.5/Coreloom-1.3.5-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.3.5-win-x64-Setup.exe",
+    "size": 61425988,
+    "browser_download_url": "https://example.test/v1.3.5/Coreloom-1.3.5-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.3.5/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.3.4",
+  "name": "Coreloom 1.3.4",
+  "body": "The Devices page lines everything up on one grid and sorts wired devices more sensibly, and the Smart Optimize banner gets a vivid accent gradient with a ring you can actually see.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.3.4",
+  "published_at": "2026-10-14T21:02:43Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.3.4-win-x64-Portable.zip",
+    "size": 84886282,
+    "browser_download_url": "https://example.test/v1.3.4/Coreloom-1.3.4-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.3.4-win-x64-Setup.exe",
+    "size": 61427758,
+    "browser_download_url": "https://example.test/v1.3.4/Coreloom-1.3.4-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.3.4/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.3.3",
+  "name": "Coreloom 1.3.3",
+  "body": "The Bluetooth cards on the Devices page are now compact, so more of your devices fit on screen at once.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.3.3",
+  "published_at": "2026-10-14T19:52:18Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.3.3-win-x64-Portable.zip",
+    "size": 84867871,
+    "browser_download_url": "https://example.test/v1.3.3/Coreloom-1.3.3-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.3.3-win-x64-Setup.exe",
+    "size": 61438482,
+    "browser_download_url": "https://example.test/v1.3.3/Coreloom-1.3.3-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.3.3/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.3.2",
+  "name": "Coreloom 1.3.2",
+  "body": "A new Devices page shows everything connected to your PC and lets you connect and disconnect Bluetooth devices with one click.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.3.2",
+  "published_at": "2026-10-14T18:55:18Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.3.2-win-x64-Portable.zip",
+    "size": 84867252,
+    "browser_download_url": "https://example.test/v1.3.2/Coreloom-1.3.2-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.3.2-win-x64-Setup.exe",
+    "size": 61423272,
+    "browser_download_url": "https://example.test/v1.3.2/Coreloom-1.3.2-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.3.2/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.3.1",
+  "name": "Coreloom 1.3.1",
+  "body": "Smart Optimize cleans up, protects and speeds up your PC in one click, the Storage and Network pages can test drive and internet speed, and every gauge now speaks the same colors.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.3.1",
+  "published_at": "2026-10-14T16:12:55Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.3.1-win-x64-Portable.zip",
+    "size": 77723435,
+    "browser_download_url": "https://example.test/v1.3.1/Coreloom-1.3.1-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.3.1-win-x64-Setup.exe",
+    "size": 57374433,
+    "browser_download_url": "https://example.test/v1.3.1/Coreloom-1.3.1-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.3.1/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.3.0",
+  "name": "Coreloom 1.3.0",
+  "body": "A new in-game overlay shows your frame rate and sensors on top of games, and health cards tell you at a glance how your PC is doing.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.3.0",
+  "published_at": "2026-10-14T02:06:21Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.3.0-win-x64-Portable.zip",
+    "size": 77464348,
+    "browser_download_url": "https://example.test/v1.3.0/Coreloom-1.3.0-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.3.0-win-x64-Setup.exe",
+    "size": 57171032,
+    "browser_download_url": "https://example.test/v1.3.0/Coreloom-1.3.0-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.3.0/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.2.7",
+  "name": "Coreloom 1.2.7",
+  "body": "Arrange the Overview your way: move and resize its cards right on the dashboard.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.2.7",
+  "published_at": "2026-10-13T22:04:35Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.2.7-win-x64-Portable.zip",
+    "size": 77355442,
+    "browser_download_url": "https://example.test/v1.2.7/Coreloom-1.2.7-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.2.7-win-x64-Setup.exe",
+    "size": 57090802,
+    "browser_download_url": "https://example.test/v1.2.7/Coreloom-1.2.7-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.2.7/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.2.6",
+  "name": "Coreloom 1.2.6",
+  "body": "Customizing the Overview now happens right on the Overview.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.2.6",
+  "published_at": "2026-10-13T19:07:48Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.2.6-win-x64-Portable.zip",
+    "size": 77277794,
+    "browser_download_url": "https://example.test/v1.2.6/Coreloom-1.2.6-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.2.6-win-x64-Setup.exe",
+    "size": 57019375,
+    "browser_download_url": "https://example.test/v1.2.6/Coreloom-1.2.6-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.2.6/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.2.5",
+  "name": "Coreloom 1.2.5",
+  "body": "The PC on the Overview gets a premium new look: pick its glow color and watch its fans turn with yours.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.2.5",
+  "published_at": "2026-10-13T18:42:21Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.2.5-win-x64-Portable.zip",
+    "size": 77276087,
+    "browser_download_url": "https://example.test/v1.2.5/Coreloom-1.2.5-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.2.5-win-x64-Setup.exe",
+    "size": 57007555,
+    "browser_download_url": "https://example.test/v1.2.5/Coreloom-1.2.5-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.2.5/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.2.0",
+  "name": "Coreloom 1.2.0",
+  "body": "Updating Coreloom now takes one click, and portable copies can update themselves too.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.2.0",
+  "published_at": "2026-10-13T16:19:04Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.2.0-win-x64-Portable.zip",
+    "size": 76592685,
+    "browser_download_url": "https://example.test/v1.2.0/Coreloom-1.2.0-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.2.0-win-x64-Setup.exe",
+    "size": 56337233,
+    "browser_download_url": "https://example.test/v1.2.0/Coreloom-1.2.0-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.2.0/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.1.0",
+  "name": "Coreloom 1.1.0",
+  "body": "Coreloom now keeps itself up to date, and the Overview opens with your PC and its specs at a glance.",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.1.0",
+  "published_at": "2026-10-13T15:13:17Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.1.0-win-x64-Portable.zip",
+    "size": 76567229,
+    "browser_download_url": "https://example.test/v1.1.0/Coreloom-1.1.0-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.1.0-win-x64-Setup.exe",
+    "size": 56312960,
+    "browser_download_url": "https://example.test/v1.1.0/Coreloom-1.1.0-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.1.0/SHA256SUMS.txt"
+   }
+  ]
+ },
+ {
+  "tag_name": "v1.0.0",
+  "name": "Coreloom 1.0.0",
+  "body": "<img width=\"1325\" height=\"1080\" alt=\"Screenshot 2026-10-13 082800\" src=\"https://github.com/user-attachments/assets/b2746bd1-e1e7-4f65-92e0-c0503210c8a5\" />\r\n\r\n\r\n**The first release of Coreloom**: a native Windows 11 hardware monitor with a calm, modern dashboard for your GPU, CPU, memory, storage and network.\r\n\r\nCoreloom only *reads* sensors. It never changes clocks, voltages, fan curves or firmwa",
+  "html_url": "https://github.com/jerryubah/Coreloom/releases/tag/v1.0.0",
+  "published_at": "2026-10-13T12:56:03Z",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+   {
+    "name": "Coreloom-1.0.0-win-x64-Portable.zip",
+    "size": 76424476,
+    "browser_download_url": "https://example.test/v1.0.0/Coreloom-1.0.0-win-x64-Portable.zip"
+   },
+   {
+    "name": "Coreloom-1.0.0-win-x64-Setup.exe",
+    "size": 56203952,
+    "browser_download_url": "https://example.test/v1.0.0/Coreloom-1.0.0-win-x64-Setup.exe"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "size": 201,
+    "browser_download_url": "https://example.test/v1.0.0/SHA256SUMS.txt"
+   }
+  ]
+ }
+]
