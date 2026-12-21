@@ -113,7 +113,7 @@ public class TuningTests
     }
 
     [Fact]
-    public void TheStabilizer_StepsBackOneNotch_TheCoreFirst_TheMemoryEveryOtherTime_ThenToStock()
+    public void TheStabilizer_StepsBackOneNotch_TheCoreFirst_TheMemoryEveryOtherTime_NeverUpwards()
     {
         // 2.0.0: one notch for any fault of the card (1.9.8 took two for a driver reset or a PC crash).
         var tune = new GpuTune { CoreOffsetMHz = 225, MaxClockMHz = 2700, MemoryOffsetMHz = 1000 };
@@ -125,7 +125,11 @@ public class TuningTests
         Assert.Equal(195, second.CoreOffsetMHz);
         Assert.Equal(900, second.MemoryOffsetMHz);
         Assert.Equal(900, Stabilizer.StepBack(new GpuTune { MemoryOffsetMHz = 1000 }, 0).MemoryOffsetMHz);
-        Assert.True(Stabilizer.StepBack(new GpuTune { MaxClockMHz = 2500, PowerPercent = 85 }, 4).IsStock);
+        // Nothing raised left: a raised power limit goes back to 100 %, and anything at or under stock stays as it is.
+        Assert.Equal(new GpuTune { PowerPercent = 100, MaxClockMHz = 2500 }, Stabilizer.StepBack(new GpuTune { PowerPercent = 104, MaxClockMHz = 2500 }, 2));
+        var under = new GpuTune { MaxClockMHz = 2500, PowerPercent = 85 };
+        Assert.Equal(under, Stabilizer.StepBack(under, 4)); // not up to stock's 100 % and no cap
+        Assert.Equal(new GpuTune { CoreOffsetMHz = -50 }, Stabilizer.StepBack(new GpuTune { CoreOffsetMHz = -50 }, 0));
     }
 
     [Fact]

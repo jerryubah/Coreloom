@@ -195,7 +195,13 @@ Work through each area and tick what works.
 - [ ] (2.0.0) **After a restart.** Restart Windows: the proven tuning comes back by itself (GPU-Z shows the offsets
       again). Apply a preset, don't prove it, restart: the card stays at stock and the page says why.
 - [ ] (2.0.0) **Stop and the 95 °C guard.** Start *Find settings* and choose *Stop* in the middle: the card goes back to
-      what you had. The long test stops by itself if the core stays at 95 °C (it shouldn't get there with working fans).
+      what you had. The long test stops by itself if the core stays at 95 °C (it shouldn't get there with working fans),
+      and puts back what you had too.
+- [ ] (2.0.0) **Closing Coreloom in the middle of a test.** Start *Find settings*, wait for a step with an offset on the
+      card (the step line names it), then *Exit* from the tray: GPU-Z shows the offsets go back to what you had before
+      Coreloom closes, and the activity log says *Coreloom closed during the search, so it put back …*.
+- [ ] (2.0.0) **The PC sleeps again afterwards.** After a search or a long test, the PC goes to sleep on its usual
+      schedule (`powercfg /requests` in a terminal lists nothing from Coreloom).
 - [ ] (1.9.9) **Your cooler on the Processor page.** The health card reads *CPU cooler spinning … (CPU Fan #1)*. Choose
       *Cooler › Liquid cooler*: it reads *Liquid cooler running* with the speed on the CPU fan header, and the note under
       the picker says it's often the pump's. With the cooler's cables on separate headers (pump on AIO_PUMP), *Automatic*

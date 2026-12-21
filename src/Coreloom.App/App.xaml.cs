@@ -307,9 +307,7 @@ public partial class App : Application
                         // The reading is in volts (LibreHardwareMonitor's GPU core voltage); the tuning service works in millivolts.
                         return host.Engine.LatestFrame.TryGetValue(MetricIds.GpuVoltage(slot), out double volts) && volts > 0 ? (volts < 10 ? volts * 1000 : volts) : null;
                     },
-                    () => _shell?.Gaming.LibrarySnapshot()
-                        .Where(g => g.Store != Coreloom.Core.Gaming.GameStore.Custom || !Coreloom.Core.Gaming.CustomGames.IsBroadFolder(g.InstallPath))
-                        .Select(g => g.InstallPath).OfType<string>().ToList() ?? []),
+                    () => _shell?.Gaming.GameFolders() ?? []),
                 Benchmarks = new Services.WindowsBenchmarkService(paths.SettingsDirectory),
                 SpeedTest = new SpeedTestService($"Coreloom/{app.DisplayVersion}"),
                 Optimizer = new WindowsOptimizeService(),

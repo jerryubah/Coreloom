@@ -104,6 +104,12 @@ public sealed record ScoreSearchState
     /// <summary>What was applied before the search (put back when it's stopped).</summary>
     public GpuTune Start { get; init; } = GpuTune.Stock;
 
+    /// <summary><see cref="Start"/> passed the long test on this card: a search that fails puts it back rather than stock.</summary>
+    public bool StartProven { get; init; }
+
+    /// <summary>Where the PC stopped in an earlier search: a step at or above it in both clocks isn't tried.</summary>
+    public GpuTune? Avoid { get; init; }
+
     public GpuTune Testing { get; init; } = GpuTune.Stock;
 
     /// <summary>The last step kept: it passed its check, and made the card faster.</summary>
@@ -158,6 +164,9 @@ public sealed record ScoreSearchState
     public int ProveMinutes { get; init; } = ScoreSearch.DefaultProveMinutes;
 
     public int ProveTries { get; init; }
+
+    /// <summary>The climb had nothing left to raise: the tuning under the long test is the most the search found, not one that reached the target.</summary>
+    public bool Topped { get; init; }
 
     public List<ScorePoint> Points { get; init; } = [];
 
@@ -217,32 +226,22 @@ public static class ScoreSearch
     /// <summary>A memory step whose bandwidth falls under the best by more than this is the memory correcting itself.</summary>
     public const double BandwidthDrop = 0.995;
 
-    public static ScoreSearchState Start(int target, GpuTuneLimits limits, GpuTune start, int proveMinutes = DefaultProveMinutes, GpuTune? avoid = null)
+    /// <param name="startProven"><paramref name="start"/> passed the long test on this card.</param>
+    /// <param name="avoid">Where the PC stopped in an earlier search on this card.</param>
+    public static ScoreSearchState Start(int target, GpuTuneLimits limits, GpuTune start, int proveMinutes = DefaultProveMinutes, GpuTune? avoid = null, bool startProven = false)
     {
         ArgumentNullException.ThrowIfNull(limits);
         ArgumentNullException.ThrowIfNull(start);
         var baseTune = limits.CanSetPower && limits.PowerMaxPercent > 100 ? limits.Clamp(new GpuTune { PowerPercent = limits.PowerMaxPercent }) : GpuTune.Stock;
         int coreCeiling = Math.Min(CoreCeiling, Math.Min(limits.CoreMax, GpuTuneLimits.HardCoreMax));
         int memoryCeiling = Math.Min(MemoryCeiling, Math.Min(limits.MemoryMax, GpuTuneLimits.HardMemoryMax));
-        if (avoid is { } a)
-        {
-            // The PC stopped at this tuning in an earlier search: stay a step under it.
-            if (a.CoreOffsetMHz > 0)
-            {
-                coreCeiling = Math.Min(coreCeiling, a.CoreOffsetMHz - Stabilizer.CoreStepMHz);
-            }
-
-            if (a.MemoryOffsetMHz > 0)
-            {
-                memoryCeiling = Math.Min(memoryCeiling, a.MemoryOffsetMHz - MemoryStep);
-            }
-        }
-
         return new ScoreSearchState
         {
             Target = Math.Max(0, target),
             Phase = ScoreSearchPhase.WarmUp,
             Start = start,
+            StartProven = startProven && !start.IsStock,
+            Avoid = avoid is { IsStock: false } a ? a : null,
             Testing = baseTune,
             LastGood = baseTune,
             PreviousGood = baseTune,
@@ -445,8 +444,9 @@ public static class ScoreSearch
             {
                 if (step.Inconclusive)
                 {
-                    return Done(s, s.Testing, ScoreSearchEnd.Stopped,
-                        $"The long test stopped: {step.Problem ?? "the card couldn't be tested"}. {s.Testing.Describe()} stays applied, but it isn't proven.");
+                    // Too hot, or the card couldn't be tested: nothing is proven, and the tuning under test doesn't stay.
+                    return Done(s, s.Start, ScoreSearchEnd.Stopped,
+                        $"The long test of {s.Testing.Describe()} stopped: {step.Problem ?? "the card couldn't be tested"}. Nothing was proven; Coreloom put back what you had.");
                 }
 
                 if (!step.Passed)
@@ -461,8 +461,8 @@ public static class ScoreSearch
             {
                 if (step.Inconclusive)
                 {
-                    return Done(s, s.Testing, ScoreSearchEnd.Stopped,
-                        $"{s.Testing.Describe()} passed the long test, but the runs after it couldn't be made ({step.Problem ?? "the card couldn't be measured"}). It stays applied, not proven.");
+                    return Done(s, s.Start, ScoreSearchEnd.Stopped,
+                        $"{s.Testing.Describe()} passed the long test, but the runs after it couldn't be made ({step.Problem ?? "the card couldn't be measured"}). Nothing was proven; Coreloom put back what you had.");
                 }
 
                 if (Failed(step) is { } problem)
@@ -482,8 +482,12 @@ public static class ScoreSearch
                             : $"Proven: {held}, all above {Number(s.Target)}.");
                 }
 
-                return Done(s, s.Testing, ScoreSearchEnd.ProvenBelowTarget,
-                    $"{s.Testing.Describe()} is proven stable ({s.ProveMinutes} minutes of load with every answer checked), but with the card hot it scored {Range(scores)}, under {Number(s.Target)}. Try one step more, or set a lower target.");
+                string stable = $"{s.ProveMinutes} minutes of load with every answer checked";
+                return Done(s, s.Testing, ScoreSearchEnd.ProvenBelowTarget, s.ProveTries > 0
+                    ? $"{s.Testing.Describe()} is proven stable ({stable}), but with the card hot it scored {Range(scores)}, under {Number(s.Target)}. The step above it failed the long test, so this is the most your card holds through one; it's applied."
+                    : s.Topped
+                        ? $"{s.Testing.Describe()} is the most Coreloom could raise your card{Why(s)}. It's proven stable ({stable}) and scored {Range(scores)} with the card hot, under {Number(s.Target)}: that's as far as your card goes, so it's applied as is."
+                        : $"{s.Testing.Describe()} is proven stable ({stable}), but with the card hot it scored {Range(scores)}, under {Number(s.Target)}. Try one step more, or set a lower target.");
             }
 
             default:
@@ -491,18 +495,32 @@ public static class ScoreSearch
         }
     }
 
-    /// <summary>From a proven result under the target: one more step up, then confirm and prove it again.</summary>
+    /// <summary>One step more is worth trying: the search proved a tuning under the target that isn't the most the card holds.</summary>
+    public static bool CanStepUp(ScoreSearchState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return state.End == ScoreSearchEnd.ProvenBelowTarget && !state.Topped && state.ProveTries == 0 && !(state.CoreDone && state.MemoryDone);
+    }
+
+    /// <summary>
+    /// From a proven result under the target (applied now): one more step up, then confirm and prove it again. If that
+    /// doesn't hold, the proven result is put back.
+    /// </summary>
     public static ScoreSearchState StepUp(ScoreSearchState state, GpuTuneLimits limits)
     {
         ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(limits);
         var from = state.Result;
         var s = state with
         {
             Phase = ScoreSearchPhase.Climb,
+            Start = from,
+            StartProven = !from.IsStock,
             LastGood = from,
             PreviousGood = from,
             Testing = from,
             ProveTries = 0,
+            Topped = false,
             FinalScores = [],
             End = ScoreSearchEnd.None,
             Outcome = null,
@@ -522,17 +540,19 @@ public static class ScoreSearch
             return state;
         }
 
+        string what = state.Target > 0 ? "The search" : "The stability test";
         if (!pcStopped)
         {
-            return Done(state, state.Start, ScoreSearchEnd.Stopped, "The search stopped when Coreloom closed, before it finished. Nothing was proven; find settings again when you're ready.");
+            return Done(state, state.Start, ScoreSearchEnd.Stopped, $"{what} stopped when Coreloom closed, before it finished. Nothing was proven.");
         }
 
         string at = state.Phase is ScoreSearchPhase.WarmUp or ScoreSearchPhase.Baseline
             ? "at your card's own settings"
             : $"testing {state.Testing.Describe()}";
         string during = state.Phase is ScoreSearchPhase.Prove or ScoreSearchPhase.Final ? "during the long test" : "during the search";
-        return Done(state, GpuTune.Stock, ScoreSearchEnd.Unstable,
-            $"The PC stopped {during}, {at}. Your card is back at stock; the next search stays under that point.");
+        return Done(state, state.Start, ScoreSearchEnd.Unstable, CrashPoint(state) is null
+            ? $"The PC stopped {during}, {at}. Nothing was proven."
+            : $"The PC stopped {during}, {at}. Nothing was proven, and the next search won't go that high.");
     }
 
     /// <summary>The tuning the PC stopped at, for the next search to stay under (null when it says nothing).</summary>
@@ -593,6 +613,12 @@ public static class ScoreSearch
                 }
 
                 var tune = limits.Clamp(s.LastGood with { MemoryOffsetMHz = next });
+                if (Avoided(s, tune))
+                {
+                    s = s with { MemoryDone = true, MemoryNote = $"stopped under {GpuTune.Signed(next)} MHz, where the PC stopped in an earlier search", MemoryNext = false };
+                    continue;
+                }
+
                 return s with { Testing = tune, RaisingMemory = true, MemoryTried = next, MemoryNext = false };
             }
             else
@@ -605,11 +631,39 @@ public static class ScoreSearch
                 }
 
                 var tune = limits.Clamp(s.LastGood with { CoreOffsetMHz = next });
+                if (Avoided(s, tune))
+                {
+                    s = s with { CoreDone = true, CoreNote = $"stopped under {GpuTune.Signed(next)} MHz, where the PC stopped in an earlier search", MemoryNext = true };
+                    continue;
+                }
+
                 return s with { Testing = tune, RaisingMemory = false, CoreTried = next, MemoryNext = !s.MemoryDone };
             }
         }
 
         // Nothing left to raise: the target is out of reach.
+        s = s with { Topped = true };
+        if (s.StartProven && s.LastGood == s.Start)
+        {
+            // One step more (from a proven result) didn't hold: the proven result stays.
+            return Done(s, s.Start, ScoreSearchEnd.ProvenBelowTarget,
+                $"One step more didn't work{Why(s)}, so {s.Start.Describe()} stays: it's proven, and the most your card holds with Coreloom's steps.");
+        }
+
+        bool nothingKept = s.Points.Count <= 1;
+        if (nothingKept)
+        {
+            return Done(s, s.Start, ScoreSearchEnd.OutOfReach,
+                $"Your card didn't get past {Number(s.BaseScore)}{Why(s)}, so it can't reach {Number(s.Target)} with Coreloom's steps. Coreloom put back what you had.");
+        }
+
+        // The most the card gave is proven before it's used (it's the best you can get, so it's worth having).
+        return s with { Phase = ScoreSearchPhase.Prove, Testing = s.LastGood, Outcome = $"The most Coreloom found was {Number(s.LastGoodScore)} at {s.LastGood.Describe()}, under {Number(s.Target)}: proving it." };
+    }
+
+    /// <summary>" (the core failed its check at +270 MHz; the memory stopped getting faster at +1,750 MHz)"</summary>
+    private static string Why(ScoreSearchState s)
+    {
         var notes = new List<string>();
         if (s.CoreNote is { } c)
         {
@@ -621,14 +675,15 @@ public static class ScoreSearch
             notes.Add($"the memory {m}");
         }
 
-        string why = notes.Count > 0 ? $" ({string.Join("; ", notes)})" : "";
-        bool nothingKept = s.Points.Count <= 1;
-        return nothingKept
-            ? Done(s, s.Start, ScoreSearchEnd.OutOfReach,
-                $"Your card didn't get past {Number(s.BaseScore)}{why}, so it can't reach {Number(s.Target)} with Coreloom's steps. It's back at what you had.")
-            : Done(s, s.LastGood, ScoreSearchEnd.OutOfReach,
-                $"The most Coreloom found was {Number(s.LastGoodScore)} at {s.LastGood.Describe()}{why}, under {Number(s.Target)}. It's applied, but not proven: run the stability test before long sessions, or set a lower target.");
+        return notes.Count > 0 ? $" ({string.Join("; ", notes)})" : "";
     }
+
+    private static bool Avoided(ScoreSearchState s, GpuTune tune) =>
+        s.Avoid is { } a && tune.CoreOffsetMHz >= a.CoreOffsetMHz && tune.MemoryOffsetMHz >= a.MemoryOffsetMHz;
+
+    /// <summary><paramref name="tune"/> is no higher than <paramref name="other"/> in either clock.</summary>
+    private static bool AtOrUnder(GpuTune tune, GpuTune other) =>
+        tune.CoreOffsetMHz <= other.CoreOffsetMHz && tune.MemoryOffsetMHz <= other.MemoryOffsetMHz && tune.PowerPercent <= Math.Max(100, other.PowerPercent);
 
     /// <summary>Both clocks are done and no step was kept because none made the card faster: the offsets did nothing.</summary>
     private static ScoreSearchState? NothingWorked(ScoreSearchState s, ScoreRun run)
@@ -658,13 +713,19 @@ public static class ScoreSearch
     {
         int tries = s.ProveTries + 1;
         string failed = $"{s.Testing.Describe()} failed the long test ({problem})";
-        if (tries >= MaxProveTries || (s.Testing.CoreOffsetMHz <= 0 && s.Testing.MemoryOffsetMHz <= 0))
+        var back = Stabilizer.StepBack(s.Testing, tries - 1);
+        bool nothingLeft = s.Testing.CoreOffsetMHz <= 0 && s.Testing.MemoryOffsetMHz <= 0;
+        bool provenAbove = s.StartProven && AtOrUnder(back, s.Start); // the proven start holds at least this much
+        if (tries >= MaxProveTries || nothingLeft || provenAbove)
         {
-            return Done(s with { ProveTries = tries }, GpuTune.Stock, ScoreSearchEnd.Unstable,
-                $"{failed}. That's {tries} times, so Coreloom put your card back to stock: it doesn't hold an overclock through a long test.");
+            string times = tries > 1 ? $" That's {tries} times." : "";
+            return s.StartProven
+                ? Done(s with { ProveTries = tries }, s.Start, ScoreSearchEnd.Unstable,
+                    $"{failed}.{times} Coreloom put back {s.Start.Describe()}, which is proven on your card.")
+                : Done(s with { ProveTries = tries }, GpuTune.Stock, ScoreSearchEnd.Unstable,
+                    $"{failed}.{times} Your card doesn't hold an overclock near this through a long test, so Coreloom put it back to stock.");
         }
 
-        var back = Stabilizer.StepBack(s.Testing, tries - 1);
         return s with { Phase = ScoreSearchPhase.Prove, ProveTries = tries, Testing = back, LastGood = back, Outcome = $"{failed}; testing {back.Describe()} next." };
     }
 

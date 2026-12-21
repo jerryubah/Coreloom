@@ -697,6 +697,12 @@ public sealed class GamingViewModel : PageViewModel
     /// <summary>The library as last scanned (empty until the Gaming page has scanned once); safe to read on the UI thread.</summary>
     public IReadOnlyList<GameEntry> LibrarySnapshot() => [.. _all.Select(g => g.Game)];
 
+    /// <summary>The library's games' install folders (a custom game in a broad folder, like a whole drive, left out).</summary>
+    public IReadOnlyList<string> GameFolders() =>
+        [.. LibrarySnapshot()
+            .Where(g => g.Store != GameStore.Custom || !CustomGames.IsBroadFolder(g.InstallPath))
+            .Select(g => g.InstallPath).OfType<string>()];
+
     internal GameViewModel? FindGame(string id) => _all.FirstOrDefault(g => string.Equals(g.Id, id, StringComparison.OrdinalIgnoreCase));
 
     internal GamingStatus CurrentStatus => _status;

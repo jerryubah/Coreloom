@@ -85,8 +85,15 @@ public sealed class SettingsStore
                 Directory.CreateDirectory(directory);
             }
 
+            // On disk before the swap: a PC that stops right after (an overclock being tested, a power cut) still finds
+            // the old file or the new one, never one Windows renamed before writing its contents.
             string temp = FilePath + ".tmp";
-            File.WriteAllText(temp, json);
+            using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough))
+            {
+                stream.Write(System.Text.Encoding.UTF8.GetBytes(json));
+                stream.Flush(flushToDisk: true);
+            }
+
             if (File.Exists(FilePath))
             {
                 File.Replace(temp, FilePath, destinationBackupFileName: null, ignoreMetadataErrors: true);

@@ -113,6 +113,16 @@ public static class CardFaults
         [0x141] = "VIDEO_ENGINE_TIMEOUT_DETECTED",
     };
 
+    /// <summary>
+    /// Windows' Display 4101 ("Display driver %1 stopped responding and has successfully recovered") names the driver in
+    /// its first value: "nvlddmkm" for NVIDIA's. Another one (a processor's built-in graphics: "amdkmdag", "igfx") isn't
+    /// the NVIDIA card's reset. An empty value counts, to be safe.
+    /// </summary>
+    public static bool IsNvidiaDriver(string? driver) =>
+        string.IsNullOrWhiteSpace(driver)
+        || driver.Contains("nvlddmkm", StringComparison.OrdinalIgnoreCase)
+        || driver.Contains("nvidia", StringComparison.OrdinalIgnoreCase);
+
     public static bool IsDriverModule(string? module) =>
         module is { Length: > 0 } && DriverModules.Contains(FileName(module), StringComparer.OrdinalIgnoreCase);
 

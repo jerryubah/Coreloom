@@ -1198,18 +1198,25 @@ around three ideas: aim for a score rather than the highest clocks, prove a tuni
 step back only for faults of the card.
 
 - **Whose fault it was** (`Core/Tuning/CardFaults`): `GpuTuningService` reports `FaultEvent`s: driver resets
-  (Display 4101, nvlddmkm 13/14/153), library games' crashes (Application Error 1000 with the faulting module,
+  (Display 4101 when its first value names NVIDIA's driver, `CardFaults.IsNvidiaDriver`: a processor's built-in
+  graphics resets too; nvlddmkm 13/14/153), library games' crashes (Application Error 1000 with the faulting module,
   property 3, and the exception code, property 6) and, at start, an unexpected restart (Kernel-Power 41 with its
-  stop code, property 0, or EventLog 6008). `CardFaults.Judge` calls these the card's: a driver reset; a crash inside
+  stop code, property 0, or EventLog 6008; only the first restart after the tuning was applied, found with
+  Kernel-General 12, because Windows starts the card at stock). `CardFaults.Judge` calls these the card's: a driver reset; a crash inside
   NVIDIA's user-mode drivers (`DriverModules`: nvwgf2umx, nvd3dumx, nvoglv64, nvgpucomp64, nvldumdx and their 32-bit
   names), with a DXGI device-lost code, or within 90 s of a driver reset; a restart with a graphics stop code
   (`VideoStopCodes`: 0x116, 0x117, 0x119, 0x10E, 0x113, 0x141) or with none while a game (`TuningSettings.InGameSince`,
-  set by `TuningViewModel.GameInFront` from gaming mode's game in front) or a test ran. Anything else, including any
+  set by `TuningViewModel.GameInFront` from gaming mode's game in front, only for a library game or one in a game
+  store's folder, not any full-screen program) or a test ran. Anything else, including any
   crash in the game's own code, ReShade's `dxgi.dll`, an overlay or DLSS's own DLLs, is *not the overclock*.
   1.9.8 stepped back after any two crashes of a library game, and counted a reset's 4101 and nvlddmkm events as two.
 - **The stabilizer** (`Stabilizer.StepBack`, `TuningViewModel.OnFaultAsync`): one notch per fault (core −15 MHz, the
-  memory −100 MHz every other time), events within 60 s of a reset are that reset (`CardFaults.SameReset`), and a
-  program crash is judged 15 s after it arrives (`CrashSettle`) so a reset logged with it is seen first. Each step
+  memory −100 MHz every other time; never higher in anything, so with no raised clock left only a raised power limit
+  comes down, and a tuning with nothing raised stays), events within 60 s of a reset are that reset
+  (`CardFaults.SameReset`), and a program crash is judged 15 s after it arrives (`CrashSettle`) so a reset logged with
+  it is seen first. Faults are dealt with one at a time (`_faults`, a semaphore), and one that happened before the
+  tuning was applied is skipped, so two events of one fault can't both step back. Nothing is held against the tuning
+  while a test has its own on the card (`_underTest`): the test's own checks catch it. Each step
   is a `TuningEvent` with `Kind = StepBack` and the tuning before and after; the latest can be undone while it's
   still applied. A step back from a proven tuning is proven too (`ProvenTuning.SteppedBack`: at least as stable). The
   score the search measured at the stepped-back tuning (`ScoreSearch.ScoreAt` over the last search's points) says
@@ -1221,17 +1228,34 @@ step back only for faults of the card.
   the best is the memory correcting itself (not kept, memory done); a step that adds under 0.3 % (compute for the core,
   bandwidth for the memory) isn't kept, and two in a row end that clock. The first run at the target +1 % is measured
   three times; each at +0.5 % sends it to the long test (`ProveMinutes`, 60 by default), then three runs with the card
-  hot. A failed long test steps back one notch and tries again, three times at most, then stock. Targets over 15 %
-  above the card's score aren't tried; the ceilings are +300 MHz core, +2,000 MHz memory, and a step under where the
-  PC stopped in an earlier search (`TuningSettings.CrashPoint`).
+  hot. A failed long test steps back one notch and tries again, three times at most, then stock (or the start, when
+  it's proven: `StartProven`). Targets over 15 % above the card's score aren't tried; the ceilings are +300 MHz core
+  and +2,000 MHz memory, and a step at or above where the PC stopped in an earlier search on that card in both clocks
+  isn't tried (`TuningSettings.CrashPoint`, `ScoreSearchState.Avoid`). When nothing is left to raise, the most it
+  found gets the long test (`Topped`), so a search never leaves an unproven tuning applied; a long test or the runs
+  after it that can't be finished (95 °C, the card gone) put back the start. *Try one step more*
+  (`ScoreSearch.CanStepUp`, `StepUp`) continues from a result proven under the target, but not when the step above
+  failed the long test or the climb had topped out, and it starts from that proven result.
 - **Proven tunings** (`TuningSettings.Proven`, `ProofOf`): what passed the long test on this card, with its length
   and the three hot scores. At start (`RestoreAsync`), a tuning still on the card (only Coreloom restarted) stays; a
   card back at stock (Windows restarted) gets the tuning back only when it's proven and *Bring a proven tuning back
   after a restart* is on.
+- **A test on the card** (`TuningSettings.UnderTest`): every step of a search, the automatic undervolt and a preset's
+  20-second check saves what it puts on the card to disk (`SettingsService.Flush`; `SettingsStore.Save` writes the
+  file through to the disk before swapping it in) before the card gets it. Closing Coreloom in the middle of one
+  (`OnExit` → `PutBackNow`) waits for the stopped test's call to the card to end and puts back the tuning in use right
+  there, since the test's own clean-up runs on the window's thread, which is busy closing Coreloom. If Coreloom or
+  the PC stopped instead, the next start (`EndInterruptedAsync`, `EndInterruptedTestAsync`) judges a restart against
+  the test, not the tuning in use, and `PutBackAfterInterruptionAsync` puts back what was there: as it was when the
+  card still carries the test's tuning (only Coreloom stopped), or the restart rule above when it doesn't.
+  `InitializeAsync` asks the driver again for a minute when it doesn't answer at start.
 - **Long tests** (`GpuTuningService.TestAsync`): the stress load's answers checked every 4 s, the driver watched,
   `StressGuard` stopping it when the core stays at 95 °C (inconclusive, not the tuning's failure), and
-  `SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)` so the PC doesn't sleep.
-- **Older versions' tunings**: `TuningSettings.Revision` (2 in 2.0.0) is 0 in a 1.9.6–1.9.8 file. Their applied tuning
+  `SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)` so the PC doesn't sleep (set and cleared on the same
+  thread, as Windows ties the request to it: a benchmark run in `ScoreAsync` runs on one thread for that reason). A
+  test or run that passed waits 2 s before its driver resets are counted, so a reset at its very end isn't missed.
+- **Older versions' tunings**: `TuningSettings.Revision` (2 in 2.0.0) is 0 in a 1.9.6–1.9.8 file. Their `scan` is always
+  cleared and 2.0.0 never writes one (its undervolt uses `UnderTest`), so they never act on a scan after going back. Their applied tuning
   never passed a stability test, so `Normalize` keeps it as a preset (*From …*), sets the card's tuning to stock and
   leaves it in `Retired` (not saved) for `InitializeAsync` to put the card back once when the driver still has it.
   The section keeps 1.9.8's field names and shapes, and every new field is new, so 1.9.6–1.9.8 still read the file;

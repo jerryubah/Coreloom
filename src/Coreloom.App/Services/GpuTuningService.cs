@@ -37,6 +37,8 @@ internal sealed class GpuTuningService : IGpuTuningService, IDisposable
     private NvmlControl? _nvml;
     private string? _problem;
     private bool _opened;
+    private int _openTries;
+    private long _openedAt;
     private IReadOnlyList<VfPoint>? _curve;
     private GpuTune _applied = GpuTune.Stock;
     private System.Threading.Timer? _fanTimer;
@@ -64,16 +66,20 @@ internal sealed class GpuTuningService : IGpuTuningService, IDisposable
     {
         get
         {
-            if (!_opened)
+            // Right after Windows starts the driver may not answer yet: a failed open is tried again a few times.
+            bool retry = _nvml is null && _opened && _openTries < 6 && Environment.TickCount64 - _openedAt >= 10_000;
+            if (!_opened || retry)
             {
                 _opened = true;
+                _openTries++;
+                _openedAt = Environment.TickCount64;
                 _nvml = NvmlControl.Open(out _problem);
                 if (_nvml is not null)
                 {
                     _fans = _nvml.Fans();
                     Log.Info(LogCategory, $"NVML controls for {_nvml.Name}: core offset {Range(_nvml.CoreOffset())}, memory offset {Range(_nvml.MemoryOffset())}, power {(_nvml.Power() is { } p ? $"{p.Min / 1000}–{p.Max / 1000} W (default {p.Default / 1000} W)" : "fixed")}, {_fans.Count} fans ({_fans.Min}–{_fans.Max} %).");
                 }
-                else
+                else if (!retry)
                 {
                     Log.Info(LogCategory, _problem ?? "No NVIDIA card.");
                 }
@@ -315,6 +321,15 @@ internal sealed class GpuTuningService : IGpuTuningService, IDisposable
         finally
         {
             load.Stop();
+            if (failure is null && !cancellationToken.IsCancellationRequested)
+            {
+                Settle(cancellationToken); // a reset at the very end is logged a moment later
+                if (Volatile.Read(ref _driverResets) != resetsBefore)
+                {
+                    failure = "the graphics driver reset";
+                }
+            }
+
             KeepAwake(false);
         }
 
@@ -346,6 +361,7 @@ internal sealed class GpuTuningService : IGpuTuningService, IDisposable
         int resetsBefore = Volatile.Read(ref _driverResets);
         var clocks = new List<int>();
         double peak = double.NaN;
+        var options = new GpuBenchmarkOptions();
         using var sampler = new System.Threading.Timer(_ =>
         {
             lock (clocks)
@@ -361,11 +377,24 @@ internal sealed class GpuTuningService : IGpuTuningService, IDisposable
                 }
             }
         }, null, 1000, 500);
-        KeepAwake(true);
         try
         {
-            // Exactly the Benchmarking page's run (same tests, same lengths), so the score is the one people compare.
-            var scores = await GpuBenchmark.RunAsync(new GpuBenchmarkOptions(), adapter, null, cancellationToken).ConfigureAwait(false);
+            // Exactly the Benchmarking page's run (same tests, same lengths), so the score is the one people compare. It
+            // runs on one thread start to end: Windows' keep-awake request belongs to the thread that made it.
+            var scores = await Task.Run(() =>
+            {
+                KeepAwake(true);
+                try
+                {
+                    var result = GpuBenchmark.RunAsync(options, adapter, null, cancellationToken).GetAwaiter().GetResult();
+                    Settle(cancellationToken); // a reset at the very end is logged a moment later
+                    return result;
+                }
+                finally
+                {
+                    KeepAwake(false);
+                }
+            }, cancellationToken).ConfigureAwait(false);
             if (Volatile.Read(ref _driverResets) != resetsBefore)
             {
                 return new ScoreRun { Passed = false, Problem = "the graphics driver reset during the run" };
@@ -401,11 +430,15 @@ internal sealed class GpuTuningService : IGpuTuningService, IDisposable
             Log.Warn(LogCategory, $"Benchmark run with {_applied.Describe()} failed.", e);
             return new ScoreRun { Passed = false, Problem = $"the benchmark failed: {e.Message}" };
         }
-        finally
-        {
-            KeepAwake(false);
-        }
     }
+
+    /// <summary>
+    /// After a test or run that passed: a couple of seconds for a driver reset at its very end to reach the event log,
+    /// so it's counted against the tuning that caused it rather than missed.
+    /// </summary>
+    private static void Settle(CancellationToken cancellationToken) => cancellationToken.WaitHandle.WaitOne(SettleTime);
+
+    private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(2);
 
     /// <summary>Keeps Windows from sleeping while a test runs (the thread's request ends with the test).</summary>
     private static void KeepAwake(bool on)
@@ -548,9 +581,16 @@ internal sealed class GpuTuningService : IGpuTuningService, IDisposable
 
         using (record)
         {
+            string origin = $"{record.ProviderName} {record.Id}";
+            if (record.Id == 4101 && Property(record, 0) is string driver && !CardFaults.IsNvidiaDriver(driver))
+            {
+                // "Display driver %1 stopped responding": another graphics driver (a processor's built-in graphics, say).
+                Log.Info(LogCategory, $"A reset of another graphics driver ({driver}, {origin}): not the NVIDIA card's, so the tuning isn't charged.");
+                return;
+            }
+
             Interlocked.Increment(ref _driverResets);
             var at = record.TimeCreated is DateTime t ? new DateTimeOffset(t) : DateTimeOffset.Now;
-            string origin = $"{record.ProviderName} {record.Id}";
             Log.Warn(LogCategory, $"Driver reset seen ({origin}) with {_applied.Describe()}.");
             Fault?.Invoke(this, new FaultEvent { Source = FaultSource.DriverReset, At = at, Program = ForegroundGame(), Origin = origin });
         }
@@ -631,6 +671,9 @@ internal sealed class GpuTuningService : IGpuTuningService, IDisposable
 
         try
         {
+            // A tuning stays on the card only until the first restart after it was applied, so only that restart can be
+            // its doing (Kernel-Power 41 and EventLog 6008 are written as Windows starts again after it).
+            var firstStart = FirstStartSince(milliseconds);
             var query = new EventLogQuery("System", PathType.LogName,
                 $"*[System[((Provider[@Name='Microsoft-Windows-Kernel-Power'] and EventID=41) or (Provider[@Name='EventLog'] and EventID=6008)) and TimeCreated[timediff(@SystemTime) <= {milliseconds}]]]");
             using var reader = new EventLogReader(query);
@@ -640,6 +683,11 @@ internal sealed class GpuTuningService : IGpuTuningService, IDisposable
                 using (record)
                 {
                     var at = record.TimeCreated is DateTime t ? new DateTimeOffset(t) : DateTimeOffset.Now;
+                    if (firstStart is { } started && at > started + TimeSpan.FromMinutes(10))
+                    {
+                        continue; // a later restart: the card was back at stock by then
+                    }
+
                     bool kernelPower = record.Id == 41;
                     // Kernel-Power 41's first value is the stop code (0 after a power cut, a hard reset or a freeze).
                     uint? stop = kernelPower ? Code(Property(record, 0), decimalText: true) : null;
@@ -661,6 +709,34 @@ internal sealed class GpuTuningService : IGpuTuningService, IDisposable
         {
             Log.Warn(LogCategory, "Reading the System log for an unexpected restart failed.", e);
             return null;
+        }
+    }
+
+    /// <summary>When Windows first started after a moment (Kernel-General 12), or null when that isn't known.</summary>
+    private static DateTimeOffset? FirstStartSince(long milliseconds)
+    {
+        try
+        {
+            var query = new EventLogQuery("System", PathType.LogName,
+                $"*[System[Provider[@Name='Microsoft-Windows-Kernel-General'] and EventID=12 and TimeCreated[timediff(@SystemTime) <= {milliseconds}]]]");
+            using var reader = new EventLogReader(query);
+            DateTimeOffset? first = null;
+            for (var record = reader.ReadEvent(); record is not null; record = reader.ReadEvent())
+            {
+                using (record)
+                {
+                    if (record.TimeCreated is DateTime t && (first is null || new DateTimeOffset(t) < first))
+                    {
+                        first = new DateTimeOffset(t);
+                    }
+                }
+            }
+
+            return first;
+        }
+        catch (Exception e) when (e is EventLogException or UnauthorizedAccessException)
+        {
+            return null; // not known: every unexpected restart since then counts
         }
     }
 

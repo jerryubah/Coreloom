@@ -44,7 +44,7 @@ public sealed class TuningSettings
     /// <summary>Times the stabilizer stepped this tuning back.</summary>
     public int StepsBack { get; set; }
 
-    /// <summary>1.9.6–1.9.8's automatic overclock or undervolt under way (2.0.0 keeps the undervolt's here).</summary>
+    /// <summary>1.9.6–1.9.8's automatic overclock or undervolt under way. Not used since 2.0.0, and always cleared, so those versions never act on one.</summary>
     public TuningScanState? Scan { get; set; }
 
     /// <summary>A tuning was applied and Coreloom hasn't closed cleanly since.</summary>
@@ -70,8 +70,12 @@ public sealed class TuningSettings
     /// <summary>A score search or stability test under way (still set at the next start: it was interrupted).</summary>
     public ScoreSearchState? Search { get; set; }
 
-    /// <summary>When the step under way in <see cref="Search"/> started (a restart after it stopped the search).</summary>
-    public DateTimeOffset? SearchAt { get; set; }
+    /// <summary>
+    /// What a test has on the card (a search's step, the automatic undervolt's, a preset's 20-second check), saved to disk
+    /// before it's applied and cleared when the test is over. Still set at the next start: Coreloom or the PC stopped in
+    /// the middle of the test, and the card may still carry it.
+    /// </summary>
+    public TuningUnderTest? UnderTest { get; set; }
 
     /// <summary>The last search, finished (its scores, so a stepped-back tuning's score can be looked up).</summary>
     public ScoreSearchState? LastSearch { get; set; }
@@ -79,8 +83,8 @@ public sealed class TuningSettings
     /// <summary>Tunings that passed the long stability test on this card (newest first).</summary>
     public List<ProvenTuning> Proven { get; set; } = [];
 
-    /// <summary>A tuning the PC stopped at during a search: the next search stays under it.</summary>
-    public GpuTune? CrashPoint { get; set; }
+    /// <summary>Where the PC stopped during a search: the next search on that card doesn't go that high.</summary>
+    public TuningCrashPoint? CrashPoint { get; set; }
 
     /// <summary>Minutes of games played with the applied tuning since it was applied.</summary>
     public double GameMinutes { get; set; }
@@ -135,6 +139,17 @@ public sealed class TuningSettings
         TargetScore = Math.Clamp(TargetScore, 0, 10_000_000);
         TestMinutes = ScoreSearch.ProveMinutes.Contains(TestMinutes) ? TestMinutes : ScoreSearch.DefaultProveMinutes;
         GameMinutes = double.IsFinite(GameMinutes) ? Math.Max(0, GameMinutes) : 0;
+        Scan = null; // an older version's scan isn't continued, and 2.0.0 doesn't write one
+        if (UnderTest is { Tune: null })
+        {
+            UnderTest = UnderTest with { Tune = GpuTune.Stock };
+        }
+
+        if (CrashPoint is { Tune: null })
+        {
+            CrashPoint = null;
+        }
+
         if (Revision < CurrentRevision)
         {
             MigrateFromOlder();
@@ -148,7 +163,6 @@ public sealed class TuningSettings
     /// </summary>
     private void MigrateFromOlder()
     {
-        Scan = null; // an overclock scan of theirs isn't continued
         if (Applied.IsStock)
         {
             return;
@@ -169,6 +183,28 @@ public sealed class TuningSettings
         GameCrashes = 0;
         StepsBack = 0;
     }
+}
+
+/// <summary>A tuning a test put on the card (since 2.0.0).</summary>
+public sealed record TuningUnderTest
+{
+    public GpuTune Tune { get; init; } = GpuTune.Stock;
+
+    /// <summary>When this step of the test started (an unexpected restart after it stopped the test).</summary>
+    public DateTimeOffset At { get; init; }
+
+    /// <summary>What the test was, for the activity log: "the search", "the automatic undervolt", "Performance's 20-second check".</summary>
+    public string What { get; init; } = "";
+}
+
+/// <summary>Where the PC stopped during a search on a card (since 2.0.0).</summary>
+public sealed record TuningCrashPoint
+{
+    public GpuTune Tune { get; init; } = GpuTune.Stock;
+
+    public string? Card { get; init; }
+
+    public DateTimeOffset At { get; init; }
 }
 
 /// <summary>A tuning that passed the long stability test (since 2.0.0).</summary>

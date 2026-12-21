@@ -25,6 +25,9 @@ public sealed class SettingsService : IDisposable
 
     public AppSettings Current { get; }
 
+    /// <summary>The settings file.</summary>
+    public string FilePath => _store.FilePath;
+
     public UnitFormatter Formatter { get; private set; }
 
     /// <summary>Raised on the calling thread after a change was recorded. The argument names the section.</summary>

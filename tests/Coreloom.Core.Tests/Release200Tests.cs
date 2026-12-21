@@ -211,15 +211,18 @@ public class Release200Tests
     }
 
     [Fact]
-    public void ACardThatFailsEarly_EndsOutOfReach_WithTheBestItHeld_AndSaysWhy()
+    public void ACardThatFailsEarly_ProvesTheMostItHeld_AndSaysWhyItsUnderTheTarget()
     {
         var (state, checkedTunes) = RunSearch(ScoreSearch.Start(400_000, Rtx5090, GpuTune.Stock), new Card(CoreLimit: 150));
-        Assert.Equal(ScoreSearchEnd.OutOfReach, state.End);
-        Assert.Equal(150, state.Result.CoreOffsetMHz);
-        Assert.Equal(1750, state.Result.MemoryOffsetMHz);
+        Assert.Equal(ScoreSearchEnd.ProvenBelowTarget, state.End); // the best it gives, proven: nothing unproven is left applied
+        Assert.Equal(new GpuTune { CoreOffsetMHz = 150, MemoryOffsetMHz = 1750 }, state.Result);
+        Assert.True(state.Topped);
+        Assert.Equal(3, state.FinalScores.Count);
+        Assert.Contains("is the most Coreloom could raise your card", state.Outcome);
         Assert.Contains("failed its check at +180 MHz core", state.Outcome);
-        Assert.Contains("not proven", state.Outcome);
+        Assert.Contains("as far as your card goes", state.Outcome);
         Assert.Equal(180, checkedTunes.Max(t => t.CoreOffsetMHz));
+        Assert.False(ScoreSearch.CanStepUp(state));
     }
 
     [Fact]
@@ -239,7 +242,8 @@ public class Release200Tests
         Assert.True(state.CoreDone);
         Assert.Contains("power or heat holds it back", state.CoreNote);
         Assert.Equal(60, state.Result.CoreOffsetMHz); // the steps past +60 added nothing, so they weren't kept
-        Assert.Equal(ScoreSearchEnd.OutOfReach, state.End);
+        Assert.Equal(ScoreSearchEnd.ProvenBelowTarget, state.End);
+        Assert.True(state.Topped);
     }
 
     [Fact]
@@ -269,10 +273,61 @@ public class Release200Tests
         Assert.Equal(ScoreSearchEnd.ProvenBelowTarget, state.End);
         Assert.Contains("under 400,000", state.Outcome);
 
-        var (more, checkedTunes) = RunSearch(ScoreSearch.StepUp(state, Rtx5090), card);
+        Assert.True(ScoreSearch.CanStepUp(state));
+        var up = ScoreSearch.StepUp(state, Rtx5090);
+        Assert.Equal(state.Result, up.Start); // what's put back if it's stopped: the proven result, not what was there before the first search
+        Assert.True(up.StartProven);
+        var (more, checkedTunes) = RunSearch(up, card);
         Assert.Equal(300, checkedTunes[0].CoreOffsetMHz); // one more core step, past the card's limit
-        Assert.Equal(ScoreSearchEnd.OutOfReach, more.End);
+        Assert.Equal(ScoreSearchEnd.ProvenBelowTarget, more.End);
+        Assert.Equal(state.Result, more.Result); // the proven result stays
+        Assert.Empty(more.FinalScores); // nothing new was measured, so no new proof
+        Assert.Contains("One step more didn't work", more.Outcome);
         Assert.Contains("failed its check at +300 MHz core", more.Outcome);
+        Assert.False(ScoreSearch.CanStepUp(more));
+    }
+
+    [Fact]
+    public void OneStepMore_IsntOffered_WhenTheStepAboveFailedTheLongTest()
+    {
+        // +270 reached the target and failed the long test; +255 held but scores under the target hot.
+        var (state, _) = RunSearch(ScoreSearch.Start(400_000, Rtx5090, GpuTune.Stock), new Card(ProveLimit: 255, HotLoss: 0.03));
+        Assert.Equal(ScoreSearchEnd.ProvenBelowTarget, state.End);
+        Assert.Equal(new GpuTune { CoreOffsetMHz = 255, MemoryOffsetMHz = 1750 }, state.Result);
+        Assert.Equal(1, state.ProveTries);
+        Assert.Contains("The step above it failed the long test", state.Outcome);
+        Assert.DoesNotContain("one step more", state.Outcome, StringComparison.OrdinalIgnoreCase);
+        Assert.False(ScoreSearch.CanStepUp(state)); // 1.9.8-style creep back up to what failed isn't offered
+    }
+
+    [Fact]
+    public void ASearchFromAProvenTuning_PutsItBack_WhenTheLongTestKeepsFailing()
+    {
+        var proven = new GpuTune { CoreOffsetMHz = 240, MemoryOffsetMHz = 1500 };
+        var (state, _) = RunSearch(ScoreSearch.Start(400_000, Rtx5090, proven, startProven: true), new Card(ProveLimit: 0));
+        Assert.Equal(ScoreSearchEnd.Unstable, state.End);
+        Assert.Equal(proven, state.Result); // not stock: the proven tuning holds
+        Assert.Contains("Coreloom put back +240 MHz core · +1,500 MHz memory, which is proven on your card", state.Outcome);
+
+        // A stepped-back candidate the proven start already covers isn't tested at all.
+        var (quick, _) = RunSearch(ScoreSearch.Start(400_000, Rtx5090, new GpuTune { CoreOffsetMHz = 300, MemoryOffsetMHz = 2000 }, startProven: true), new Card(ProveLimit: 0));
+        Assert.Equal(1, quick.ProveTries);
+        Assert.Equal(new GpuTune { CoreOffsetMHz = 300, MemoryOffsetMHz = 2000 }, quick.Result);
+    }
+
+    [Fact]
+    public void ALongTestStoppedForHeat_PutsBackWhatYouHad()
+    {
+        var had = new GpuTune { CoreOffsetMHz = 100 };
+        var state = ScoreSearch.Start(400_000, Rtx5090, had) with { Phase = ScoreSearchPhase.Prove, Testing = new GpuTune { CoreOffsetMHz = 270, MemoryOffsetMHz = 1750 } };
+        var hot = new ScoreSearchStep { Passed = false, Inconclusive = true, Problem = "the card stayed at 95 °C, so Coreloom stopped the test; check its fans and airflow" };
+        var stopped = ScoreSearch.Next(state, hot, Rtx5090);
+        Assert.Equal(ScoreSearchEnd.Stopped, stopped.End);
+        Assert.Equal(had, stopped.Result);
+        Assert.Contains("Nothing was proven; Coreloom put back what you had", stopped.Outcome);
+
+        var final = ScoreSearch.Next(state with { Phase = ScoreSearchPhase.Final }, new ScoreSearchStep { Runs = [new ScoreRun { Passed = false, Inconclusive = true, Problem = "Direct3D didn't find the NVIDIA card" }] }, Rtx5090);
+        Assert.Equal(had, final.Result);
     }
 
     [Fact]
@@ -315,12 +370,18 @@ public class Release200Tests
         Assert.Equal(new GpuTune { CoreOffsetMHz = 270, MemoryOffsetMHz = 1750 }, crashPoint);
         var ended = ScoreSearch.AfterInterruption(state, pcStopped: true);
         Assert.Equal(ScoreSearchEnd.Unstable, ended.End);
-        Assert.True(ended.Result.IsStock);
+        Assert.True(ended.Result.IsStock); // what was there before (the page puts back a proven one if that's on)
         Assert.Contains("during the long test", ended.Outcome);
+        Assert.Contains("won't go that high", ended.Outcome);
 
+        // The next search tries nothing at or above that point in both clocks: +270 with less memory is fine, +240 with +1,750 too.
         var again = ScoreSearch.Start(400_000, Rtx5090, GpuTune.Stock, avoid: crashPoint);
-        Assert.Equal(255, again.CoreCeiling);
-        Assert.Equal(1500, again.MemoryCeiling);
+        Assert.Equal(crashPoint, again.Avoid);
+        Assert.Equal(ScoreSearch.CoreCeiling, again.CoreCeiling); // the ceilings stay: only the point itself is avoided
+        var (avoided, checkedTunes) = RunSearch(again, new Card(CoreLimit: 330));
+        Assert.DoesNotContain(checkedTunes, t => t.CoreOffsetMHz >= 270 && t.MemoryOffsetMHz >= 1750);
+        Assert.Contains(checkedTunes, t => t == new GpuTune { CoreOffsetMHz = 240, MemoryOffsetMHz = 1750 });
+        Assert.Contains("where the PC stopped in an earlier search", avoided.CoreNote);
 
         var closed = ScoreSearch.AfterInterruption(state, pcStopped: false);
         Assert.Equal(ScoreSearchEnd.Stopped, closed.End);
@@ -396,6 +457,39 @@ public class Release200Tests
         var restart = CardFaults.Judge(new FaultEvent { Source = FaultSource.UnexpectedRestart, At = Dec12, StopCode = 0 });
         Assert.Equal("The PC restarted unexpectedly", restart.What);
         Assert.Equal("no game or test was running", restart.Why);
+    }
+
+    [Theory]
+    [InlineData("nvlddmkm", true)]
+    [InlineData("NVLDDMKM", true)]
+    [InlineData("NVIDIA Windows Kernel Mode Driver, Version 581.57", true)]
+    [InlineData("", true)] // not said: counted, to be safe
+    [InlineData("amdkmdag", false)] // the Ryzen's built-in Radeon graphics
+    [InlineData("igfx", false)]
+    public void ADisplayDriverReset_CountsOnlyForNvidiasDriver(string driver, bool nvidia) =>
+        Assert.Equal(nvidia, CardFaults.IsNvidiaDriver(driver));
+
+    [Fact]
+    public void WhatsOnTheCardForATest_AndWhereThePCStopped_SurviveTheSettingsFile_AndAnOlderScanIsDropped()
+    {
+        var settings = new AppSettings();
+        settings.Tuning.UnderTest = new TuningUnderTest { Tune = new GpuTune { CoreOffsetMHz = 150, MaxClockMHz = 2600 }, At = Dec12, What = "the automatic undervolt" };
+        settings.Tuning.CrashPoint = new TuningCrashPoint { Tune = new GpuTune { CoreOffsetMHz = 270, MemoryOffsetMHz = 1750 }, Card = "NVIDIA GeForce RTX 5090", At = Dec12 };
+        settings.Tuning.Scan = new TuningScanState();
+        string json = SettingsStore.Serialize(settings);
+        var read = SettingsStore.Deserialize(json).Tuning;
+        Assert.Equal(settings.Tuning.UnderTest, read.UnderTest);
+        Assert.Equal(settings.Tuning.CrashPoint, read.CrashPoint);
+        Assert.Null(read.Scan); // 1.9.6–1.9.8 would act on one after going back to them
+
+        // Saved to disk before the swap: the file reads back whole.
+        string dir = Path.Combine(Path.GetTempPath(), "coreloom-save-" + Guid.NewGuid().ToString("N"));
+        var store = new SettingsStore(Path.Combine(dir, "settings.json"));
+        store.Save(settings);
+        store.Save(settings); // over an existing file
+        Assert.Equal(settings.Tuning.UnderTest, SettingsStore.Deserialize(File.ReadAllText(store.FilePath)).Tuning.UnderTest);
+        Assert.False(File.Exists(store.FilePath + ".tmp"));
+        Directory.Delete(dir, recursive: true);
     }
 
     // ---- Older versions' tunings ------------------------------------------------------------------------------------

@@ -71,7 +71,10 @@ internal sealed partial class GamingModeService : IDisposable
             ProcessPriority.GiveWay("gaming", gaming && _lighterWhileGaming());
             GameProgram = gaming ? path : null;
             GameProcessId = gaming ? pid : null;
-            _shell.Gaming.Tuning.GameInFront(gaming ? path ?? "a fullscreen program" : null); // time played with the tuning, and a game running if the PC stops
+            // Only a game counts for the tuning (the time played with it, and a game running if the PC stops): not a video
+            // or a browser in full screen, which barely loads the card.
+            bool game = gaming && path is not null && (known || Coreloom.Core.Overlay.InGameOverlay.IsGame(path, _shell.Gaming.GameFolders()));
+            _shell.Gaming.Tuning.GameInFront(game ? path : null);
             if (gaming != _gaming)
             {
                 _gaming = gaming;
