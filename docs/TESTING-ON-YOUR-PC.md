@@ -174,9 +174,28 @@ Work through each area and tick what works.
       rising into place one after another; the title types itself in; a chart draws its line in from the left when
       its page appears; an export error shows as a light pill rising from the bottom. *Settings › Appearance › Reduce
       motion* turns every one of these off.
-- [ ] (1.9.9) **The tuning is gone and the card is at stock.** The Gaming page has no Overclocking & Undervolting
-      section. If a preset was applied in 1.9.8, *Settings › Logs* (Tuning) has a line saying the card was put back to
-      stock, and GPU-Z or MSI Afterburner shows no core or memory offset and the default power limit, before a restart.
+- [ ] (2.0.0) **Getting the test version.** *Settings › Updates › Include pre-release versions* on, then *Check for
+      updates*: it offers 2.0.0-beta.1. Close MSI Afterburner first (or at least don't apply its overclock): two tools
+      setting the same offsets fight over them.
+- [ ] (2.0.0) **The driver takes Coreloom's offsets.** Gaming › Overclocking & Undervolting: apply *Balanced overclock*.
+      GPU-Z (Advanced, or the sensors' GPU Clock) or Afterburner shows the core and memory offsets, and *Settings › Logs*
+      (Tuning) has *NVML controls for …* with the ranges and *Applied …: the driver reports …*. If the driver reports
+      0 for an offset Coreloom set, please send that log.
+- [ ] (2.0.0) **The score target.** Run the Benchmarking page's GPU benchmark at stock once (the target box shows how far
+      the target is from that score). Type *400,000*, keep the 60-minute test and choose *Find settings*, then leave the
+      PC alone (no games, no video) until it ends, about 20–40 minutes of steps plus the hour. Afterwards the card reads
+      *Proven* with the three hot scores, or says why 400,000 wasn't reached (the activity log and *Settings › Logs*,
+      Tuning, list every step with its score). Please send the log either way.
+- [ ] (2.0.0) **The score holds on the Benchmarking page.** With the proven settings on, run the GPU benchmark there
+      three times: each run is at 400,000 or above (the search aims a little above it so a warm card still makes it).
+- [ ] (2.0.0) **Hours of games.** Play as you normally would for a few evenings, including Shadow of the Tomb Raider with
+      ReShade. The card's *… of games with these settings* line counts up. A crash that wasn't the card shows in the
+      activity log as *Not the overclock* and changes nothing; a driver reset (a black screen for a moment, *Display*
+      4101 in Event Viewer) steps back one notch, once, with *Undo*.
+- [ ] (2.0.0) **After a restart.** Restart Windows: the proven tuning comes back by itself (GPU-Z shows the offsets
+      again). Apply a preset, don't prove it, restart: the card stays at stock and the page says why.
+- [ ] (2.0.0) **Stop and the 95 °C guard.** Start *Find settings* and choose *Stop* in the middle: the card goes back to
+      what you had. The long test stops by itself if the core stays at 95 °C (it shouldn't get there with working fans).
 - [ ] (1.9.9) **Your cooler on the Processor page.** The health card reads *CPU cooler spinning … (CPU Fan #1)*. Choose
       *Cooler › Liquid cooler*: it reads *Liquid cooler running* with the speed on the CPU fan header, and the note under
       the picker says it's often the pump's. With the cooler's cables on separate headers (pump on AIO_PUMP), *Automatic*
@@ -191,7 +210,8 @@ Work through each area and tick what works.
       208). *Settings › Logs* (Overlay) has a line every 15 s with the present calls counted and left out; please send it
       if the numbers differ. *Real FPS* is no longer offered.
 - [ ] (1.9.8) **Gaming page layout.** The *In-game overlay* row sits in the Game Boost banner under the four tiles, and
-      the banner's two halves are the same height. (1.9.8's Overclocking & Undervolting rows went in 1.9.9.)
+      the banner's two halves are the same height. (1.9.8's Overclocking & Undervolting rows went in 1.9.9 and came
+      back, rebuilt, in 2.0.0.)
 - [ ] (1.9.7) **Games open and run with the overlay on.** After updating, *Customize › Draw inside games
       (experimental)* is off; start the games that crashed with 1.9.6 with the overlay on: they open and run, and the
       overlay shows as its own window over them.

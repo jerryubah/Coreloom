@@ -155,3 +155,14 @@ public partial class SettingsPage : UserControl
     }
 }
 
+/// <summary>Overclocking &amp; Undervolting's editor: the curve, values and fans (since 1.9.6).</summary>
+public partial class TuningEditorCard : UserControl
+{
+    public TuningEditorCard() => InitializeComponent();
+}
+
+/// <summary>Overclocking &amp; Undervolting's activity log (since 1.9.8; kinds and Undo in 2.0.0).</summary>
+public partial class TuningActivityCard : UserControl
+{
+    public TuningActivityCard() => InitializeComponent();
+}

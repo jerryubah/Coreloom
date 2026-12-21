@@ -7,6 +7,29 @@ into the GitHub release notes, so keep each version's heading in the form `## [x
 
 ## [Unreleased]
 
+## [2.0.0-beta.1] - 2026-12-21
+
+A test version of 2.0.0: Overclocking & Undervolting is back on Windows, rebuilt around a score target, a long stability test and a stabilizer that only reacts to the graphics card.
+
+### Highlights
+
+- **A score target (Windows, NVIDIA).** Type the GPU benchmark score you want, like *400,000*, and choose *Find settings*. Coreloom warms your card up, then raises the core and memory clocks in turns, checking each step with its stress test and measuring it with the Benchmarking page's own benchmark. It stops at the smallest overclock that reaches the target. A step that doesn't make the card faster isn't kept, and if the target is out of reach, Coreloom says so and why.
+- **Proven before you play.** The settings it finds get a long stability test, an hour by default (30 minutes or 2 hours if you like). Every answer is checked and the driver is watched, then the card is measured three times while it's hot. A tuning that passes shows *Proven*, and only a proven tuning comes back after Windows restarts. A preset or your own values can be proven too, with *Run stability test*.
+- **A stabilizer that only reacts to the card.** It steps the tuning back one notch only when the card itself fails: a driver reset, a game crashing inside NVIDIA's graphics driver or losing its graphics device, or the PC stopping with a graphics error or in the middle of a game. Other crashes, like a mod or an overlay taking a game down, are logged as *not the overclock*, and nothing changes. One driver reset is one step, however many events Windows logs for it.
+- **Every step can be undone.** The activity log says why each step happened and what it changed, with *Undo* on the latest one. If a step takes your card under your target, it says so, with the score the search measured there.
+- **Your earlier overclock is kept as a preset.** If 1.9.6–1.9.8 left a tuning in your settings, 2.0.0 puts the card back to stock once and keeps the values as a preset (*From Performance overclock*, say), because they never passed a stability test.
+
+### In detail
+
+- This is a pre-release. To get it, turn on *Include pre-release versions* in *Settings › Updates*, then choose *Check for updates*. Everyone else stays on 1.9.9 until 2.0.0 comes out.
+- The search raises the core 30 MHz and the memory 250 MHz at a time, and stops at +300 MHz core and +2,000 MHz memory. A target more than 15 % above your card's current score isn't tried, because overclocking gives a graphics card a few percent.
+- A memory step that moves less data than the one before is the memory correcting its own errors, so the search keeps the step before it. A core step that adds no speed (power or heat holding the card back) isn't kept either. If raising the clocks changes nothing at all, Coreloom says the driver may not be applying them.
+- The long test keeps the PC from sleeping while it runs, and stops if the card stays at 95 °C. You can stop a search or a test at any time, and Coreloom puts back what you had.
+- If the PC stops during a search, the next search stays under the point it stopped at.
+- The card shows whether its tuning is proven, how long you've played with it and whether the stabilizer ever stepped it back.
+- *Automatic undervolt*, the presets, *Curves & fans* and the fan curve are back as they were in 1.9.8. The automatic overclock that went as high as the card would take is replaced by the score target.
+- Nothing changes on a Mac.
+
 ## [1.9.9] - 2026-12-19
 
 Overclocking & Undervolting is gone, *Settings › Updates* can install an earlier version, and the processor's health card speaks of your cooler.

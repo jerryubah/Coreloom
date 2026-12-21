@@ -1189,19 +1189,54 @@ rows that are worth a look are blue (`Tone.Normal`), red only for critical memor
   they quit, and their bundles go to `AppsToReopen`, reopened with `open -g -j` ten seconds after the game is gone, or
   when the governor is turned off.
 
-## Overclocking & Undervolting (1.9.6–1.9.8, removed in 1.9.9)
+## Overclocking & Undervolting (1.9.6–1.9.8; rebuilt in 2.0.0)
 
-The Gaming page had a tuning section from 1.9.6 to 1.9.8 (presets per NVIDIA card, automatic overclock and undervolt
-scans, a voltage/frequency curve and fan curve editor, a stabilizer) over NVML. 1.9.9 removed it with its model
-(`Core/Tuning`), view model, service, NVAPI curve read and editor. What's left:
+The Gaming page's tuning section (Windows, NVIDIA cards) over NVML (`NvmlControl`: clock offsets, locked clocks for
+an undervolt's cap, the power limit inside the firmware's range, fans) and NVAPI's curve read (`NvApi.Curve`). 1.9.9
+removed it; 2.0.0 brought back 1.9.8's presets, editor, fan curve and automatic undervolt, and rebuilt the rest
+around three ideas: aim for a score rather than the highest clocks, prove a tuning before it's used in games, and
+step back only for faults of the card.
 
-- `RetiredTuning` (`AppSettings.Tuning`, written only while not null) reads the two parts of 1.9.6–1.9.8's saved
-  section that say the card may still be tuned: the applied tuning (offsets, power %, clock cap) and the fan curve
-  switch. The driver keeps offsets, a clock cap and a power limit until Windows restarts.
-- `GpuStockReset.RunOnce` (Windows, at start): when the saved tuning wasn't stock or the fan curve was on, it puts the
-  card back with `NvmlControl` (offsets to zero, `ResetGpuLockedClocks`, the firmware's default power limit, every fan
-  to `SetDefaultFanSpeed_v2`), logs what it did under *Tuning*, and drops the section. A stock saved tuning drops the
-  section without touching the card, so an overclock from another tool stays.
+- **Whose fault it was** (`Core/Tuning/CardFaults`): `GpuTuningService` reports `FaultEvent`s: driver resets
+  (Display 4101, nvlddmkm 13/14/153), library games' crashes (Application Error 1000 with the faulting module,
+  property 3, and the exception code, property 6) and, at start, an unexpected restart (Kernel-Power 41 with its
+  stop code, property 0, or EventLog 6008). `CardFaults.Judge` calls these the card's: a driver reset; a crash inside
+  NVIDIA's user-mode drivers (`DriverModules`: nvwgf2umx, nvd3dumx, nvoglv64, nvgpucomp64, nvldumdx and their 32-bit
+  names), with a DXGI device-lost code, or within 90 s of a driver reset; a restart with a graphics stop code
+  (`VideoStopCodes`: 0x116, 0x117, 0x119, 0x10E, 0x113, 0x141) or with none while a game (`TuningSettings.InGameSince`,
+  set by `TuningViewModel.GameInFront` from gaming mode's game in front) or a test ran. Anything else, including any
+  crash in the game's own code, ReShade's `dxgi.dll`, an overlay or DLSS's own DLLs, is *not the overclock*.
+  1.9.8 stepped back after any two crashes of a library game, and counted a reset's 4101 and nvlddmkm events as two.
+- **The stabilizer** (`Stabilizer.StepBack`, `TuningViewModel.OnFaultAsync`): one notch per fault (core −15 MHz, the
+  memory −100 MHz every other time), events within 60 s of a reset are that reset (`CardFaults.SameReset`), and a
+  program crash is judged 15 s after it arrives (`CrashSettle`) so a reset logged with it is seen first. Each step
+  is a `TuningEvent` with `Kind = StepBack` and the tuning before and after; the latest can be undone while it's
+  still applied. A step back from a proven tuning is proven too (`ProvenTuning.SteppedBack`: at least as stable). The
+  score the search measured at the stepped-back tuning (`ScoreSearch.ScoreAt` over the last search's points) says
+  whether it's still at the target.
+- **The score target** (`ScoreSearch`, a state machine saved in `TuningSettings.Search` after every step): a 90 s
+  warm-up at stock with the highest power limit the firmware allows, three benchmark runs (`IGpuTuningService.ScoreAsync`:
+  `GpuBenchmark.RunAsync` with the Benchmarking page's own options, so the score is the same scale), then core +30 MHz
+  and memory +250 MHz in turns, each a 20 s stress check and one run. A memory step whose bandwidth falls 0.5 % under
+  the best is the memory correcting itself (not kept, memory done); a step that adds under 0.3 % (compute for the core,
+  bandwidth for the memory) isn't kept, and two in a row end that clock. The first run at the target +1 % is measured
+  three times; each at +0.5 % sends it to the long test (`ProveMinutes`, 60 by default), then three runs with the card
+  hot. A failed long test steps back one notch and tries again, three times at most, then stock. Targets over 15 %
+  above the card's score aren't tried; the ceilings are +300 MHz core, +2,000 MHz memory, and a step under where the
+  PC stopped in an earlier search (`TuningSettings.CrashPoint`).
+- **Proven tunings** (`TuningSettings.Proven`, `ProofOf`): what passed the long test on this card, with its length
+  and the three hot scores. At start (`RestoreAsync`), a tuning still on the card (only Coreloom restarted) stays; a
+  card back at stock (Windows restarted) gets the tuning back only when it's proven and *Bring a proven tuning back
+  after a restart* is on.
+- **Long tests** (`GpuTuningService.TestAsync`): the stress load's answers checked every 4 s, the driver watched,
+  `StressGuard` stopping it when the core stays at 95 °C (inconclusive, not the tuning's failure), and
+  `SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)` so the PC doesn't sleep.
+- **Older versions' tunings**: `TuningSettings.Revision` (2 in 2.0.0) is 0 in a 1.9.6–1.9.8 file. Their applied tuning
+  never passed a stability test, so `Normalize` keeps it as a preset (*From …*), sets the card's tuning to stock and
+  leaves it in `Retired` (not saved) for `InitializeAsync` to put the card back once when the driver still has it.
+  The section keeps 1.9.8's field names and shapes, and every new field is new, so 1.9.6–1.9.8 still read the file;
+  1.9.9 reads `tuning.applied` as its `RetiredTuning` and puts the card back to stock, which is right for a version
+  without the stabilizer.
 
 ## Other versions (1.9.9)
 

@@ -550,6 +550,8 @@ public sealed class GamingViewModel : PageViewModel
     {
         _service = context.Tools.Gaming;
         OverlaySettings = new OverlaySettingsViewModel(Settings, context.Overlay, IsMac);
+        var benchmarks = context.Tools.Benchmarks;
+        Tuning = new TuningViewModel(Settings, context.Tools.Tuning, IsMac, latestScore: card => LatestGpuScore(benchmarks, card));
         CoreScheduling = new CoreSchedulingController(this, context.Tools.CoreScheduling);
         Vram = new VramController(this);
         CacheOptimization = new CacheOptimizationController(this, context.Tools.CoreScheduling);
@@ -1127,9 +1129,31 @@ public sealed class GamingViewModel : PageViewModel
     /// <summary>Loads the library and settings once (adaptive pacing needs them before the page has been opened).</summary>
     internal Task EnsureLoadedAsync() => IsLoaded || IsScanning ? Task.CompletedTask : LoadAsync();
 
+    /// <summary>Overclocking &amp; Undervolting (1.9.6–1.9.8; back in 2.0.0 with the score target; Windows).</summary>
+    public TuningViewModel Tuning { get; }
+
+    /// <summary>The card's latest GPU benchmark score from the Benchmarking page's results (the score target's starting point).</summary>
+    private static double? LatestGpuScore(IHardwareBenchmarkService benchmarks, string? card)
+    {
+        try
+        {
+            return benchmarks.LoadResults()
+                .Where(r => r.Kind == Coreloom.Core.Benchmarks.BenchmarkKind.Gpu && r.Score > 0
+                    && (string.IsNullOrEmpty(card) || string.Equals(r.Device, card, StringComparison.OrdinalIgnoreCase)))
+                .OrderByDescending(r => r.Finished)
+                .Select(r => (double?)r.Score)
+                .FirstOrDefault();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
     protected override void OnActivated()
     {
         DismissDriverNoticeLater();
+        Tuning.Refresh();
         if (!IsLoaded && !IsScanning)
         {
             _ = LoadAsync();
@@ -1149,6 +1173,11 @@ public sealed class GamingViewModel : PageViewModel
 
     protected override void OnUpdate(TelemetryFrame frame)
     {
+        if (Tuning.IsShown && IsActive)
+        {
+            Tuning.Refresh(); // the section's live clock, voltage, temperature and fans
+        }
+
         if (!IsSupported || !IsLoaded)
         {
             return;
@@ -1170,6 +1199,11 @@ public sealed class GamingViewModel : PageViewModel
 
     public override void OnSettingsChanged(string section)
     {
+        if (section == "All")
+        {
+            Tuning.Reload(); // settings imported or reset
+        }
+
         if (section is "Monitoring" or "All")
         {
             var now = Now();

@@ -55,6 +55,7 @@ public partial class App : Application
     private Overlay.EtwFrameRateSource? _frameRates;
     private Overlay.PresentMonSource? _insights;
     private Services.GamingModeService? _gamingMode;
+    private Services.GpuTuningService? _tuning;
     private Services.VramWatchService? _vramWatch;
     private Services.CoreSchedulingTicker? _coreScheduling;
     private bool _telemetryThreadRegistered;
@@ -299,6 +300,16 @@ public partial class App : Application
             },
             Tools = new ToolServices
             {
+                Tuning = _tuning = new Services.GpuTuningService(
+                    () =>
+                    {
+                        int slot = settingsService.Current.Monitoring.PreferredGpuSlot ?? host.PrimaryGpuSlot;
+                        // The reading is in volts (LibreHardwareMonitor's GPU core voltage); the tuning service works in millivolts.
+                        return host.Engine.LatestFrame.TryGetValue(MetricIds.GpuVoltage(slot), out double volts) && volts > 0 ? (volts < 10 ? volts * 1000 : volts) : null;
+                    },
+                    () => _shell?.Gaming.LibrarySnapshot()
+                        .Where(g => g.Store != Coreloom.Core.Gaming.GameStore.Custom || !Coreloom.Core.Gaming.CustomGames.IsBroadFolder(g.InstallPath))
+                        .Select(g => g.InstallPath).OfType<string>().ToList() ?? []),
                 Benchmarks = new Services.WindowsBenchmarkService(paths.SettingsDirectory),
                 SpeedTest = new SpeedTestService($"Coreloom/{app.DisplayVersion}"),
                 Optimizer = new WindowsOptimizeService(),
@@ -311,9 +322,9 @@ public partial class App : Application
         });
         _shell = shell;
 
-        // Overclocking & Undervolting was removed in 1.9.9: a tuning 1.9.6–1.9.8 left on the graphics card (the driver keeps
-        // it until Windows restarts) is put back to stock once.
-        Services.GpuStockReset.RunOnce(settingsService);
+        // Overclocking & Undervolting (1.9.6; rebuilt in 2.0.0): what an older version left on the card goes back to stock,
+        // a search or a restart the PC didn't finish is judged, a proven tuning comes back, and the fan curve starts (Windows, NVIDIA).
+        _ = shell.Gaming.Tuning.InitializeAsync();
         shellService.Messages = shell.ShowToast; // "Export failed" and the like show over the page, then leave
 
         // ---- Window & tray ----------------------------------------------------------------------
@@ -820,12 +831,15 @@ public partial class App : Application
                 }
             }
 
+            _shell?.Gaming.Tuning.OnExit(); // a clean exit (saved below): a test stops, the fans go back to the card's own control
             _settings?.Flush();
             if (_shell?.Connect is { } connect)
             {
                 connect.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(3)); // phones see the computer go away
             }
 
+            _tuning?.Dispose();
+            _tuning = null;
             _vramWatch?.Dispose();
             _vramWatch = null;
             _coreScheduling?.Dispose();

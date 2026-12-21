@@ -282,11 +282,4 @@ public sealed class Release199ViewModelTests : IDisposable
         Assert.Null(context.Health.Cpu.Accessory);
         context.Settings.Dispose();
     }
-
-    [Fact]
-    public void TheGamingPage_HasNoOverclockingSection()
-    {
-        Assert.Null(typeof(GamingViewModel).GetProperty("Tuning"));
-        Assert.Null(typeof(Coreloom.ViewModels.Services.ToolServices).GetProperty("Tuning"));
-    }
 }

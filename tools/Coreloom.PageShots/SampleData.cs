@@ -11,6 +11,7 @@ using Coreloom.Core.Optimize;
 using Coreloom.Core.Overlay;
 using Coreloom.Core.Settings;
 using Coreloom.Core.Telemetry;
+using Coreloom.Core.Tuning;
 using Coreloom.ViewModels.Infrastructure;
 using Coreloom.ViewModels.Overlay;
 using Coreloom.ViewModels.Pages;
@@ -103,7 +104,10 @@ internal sealed class SampleData
     public GamingViewModel Gaming() => Page(c => new GamingViewModel(c));
 
     /// <summary>The sample tools (games, core scheduling, clean-up, benchmarks).</summary>
-    public ToolServices Tools => new() { Gaming = new SampleGaming(), CoreScheduling = new SampleCores(), Optimizer = new SampleOptimize(), Benchmarks = new SampleBenchmarks(), Devices = new SampleDevices(), Drivers = new SampleDrivers(), Apps = new SampleApps() };
+    public ToolServices Tools => new() { Gaming = new SampleGaming(), Tuning = Tuning, CoreScheduling = new SampleCores(), Optimizer = new SampleOptimize(), Benchmarks = new SampleBenchmarks(), Devices = new SampleDevices(), Drivers = new SampleDrivers(), Apps = new SampleApps() };
+
+    /// <summary>The sample RTX 5090 for Overclocking &amp; Undervolting (one per sample set, so a shot can hold its long test).</summary>
+    public SampleTuning Tuning { get; } = new();
 
     /// <summary>Takes a new reading (the sample values drift a little each time), a second after the last with the sample clock.</summary>
     public TelemetryFrame Poll()
@@ -821,4 +825,99 @@ internal sealed class SampleInsights : IFrameInsightSource
     public FrameInsight? Get(int processId) => processId == SampleFrameRates.GameProcess
         ? new FrameInsight(141.4, 70.7, RenderedFrameSource.ReflexMarkers, 2, 36.4, null)
         : null;
+}
+
+/// <summary>
+/// 2.0.0: an RTX 5090 for the Overclocking &amp; Undervolting section, as the PNY card reports it (600 W default and
+/// maximum, three fans), a curve shaped like its stock one, and a score model: compute follows the core offset,
+/// bandwidth the memory offset up to +1,750 MHz, about 370,000 at stock. Tests pass at once unless
+/// <see cref="HoldLongTests"/> holds the long one (for the picture of a test under way).
+/// </summary>
+internal sealed class SampleTuning : IGpuTuningService
+{
+    private static readonly GpuTuneLimits Limits = new()
+    {
+        CanOffsetCore = true, CanOffsetMemory = true, CanSetPower = true, CanCapClock = true,
+        CoreMin = -1000, CoreMax = 1000, MemoryMin = -2000, MemoryMax = 6000, PowerMinPercent = 67, PowerMaxPercent = 100, DefaultPowerWatts = 600,
+        Fans = 3, FanMinPercent = 30, FanMaxPercent = 100,
+    };
+
+    private static readonly IReadOnlyList<VfPoint> Curve = [.. Enumerable.Range(0, 71).Select(i =>
+    {
+        int mv = 700 + (i * 5);
+        double t = i / 70.0;
+        return new VfPoint(mv, (int)Math.Round(1200 + (1650 * (1 - Math.Pow(1 - t, 1.6)))));
+    })];
+
+    private GpuTune _applied = GpuTune.Stock;
+    private bool _hot;
+
+    /// <summary>The long test waits for this, reporting <see cref="HeldFraction"/> of the way through.</summary>
+    public TaskCompletionSource? HoldLongTests { get; set; }
+
+    public double HeldFraction { get; set; } = 0.38;
+
+    public GpuTuningStatus Status()
+    {
+        var top = VfCurve.TopOf(Curve, _applied)!.Value;
+        return new GpuTuningStatus
+        {
+            Available = true,
+            Card = "NVIDIA GeForce RTX 5090",
+            Limits = Limits,
+            Current = _applied,
+            Curve = Curve,
+            Temperature = 66,
+            FanPercent = 52,
+            CoreClock = top.MHz,
+            MemoryClock = 14001 + _applied.MemoryOffsetMHz,
+            PowerWatts = 574,
+            MilliVolts = top.MilliVolts,
+        };
+    }
+
+    public Task<(GpuTune Applied, string? Problem)> ApplyAsync(GpuTune tune, CancellationToken cancellationToken = default)
+    {
+        _applied = Limits.Clamp(tune);
+        return Task.FromResult((_applied, (string?)null));
+    }
+
+    public void SetFanCurve(IReadOnlyList<FanPoint>? curve)
+    {
+    }
+
+    public async Task<TuningTestResult> TestAsync(GpuTune tune, int seconds, IProgress<TuningTestProgress>? progress, CancellationToken cancellationToken)
+    {
+        await ApplyAsync(tune, cancellationToken);
+        bool longTest = seconds >= 300;
+        if (longTest && HoldLongTests is { } hold)
+        {
+            progress?.Report(new TuningTestProgress(HeldFraction, 3105, 71, 1015));
+            await hold.Task.WaitAsync(cancellationToken);
+        }
+
+        _hot = longTest;
+        return new TuningTestResult(true, 100, 3105, null, PeakCelsius: 72);
+    }
+
+    public Task<ScoreRun> ScoreAsync(GpuTune tune, CancellationToken cancellationToken)
+    {
+        _applied = Limits.Clamp(tune);
+        double compute = 1 + (_applied.CoreOffsetMHz / 2800.0 * 0.9);
+        double memory = _applied.MemoryOffsetMHz;
+        double gain = memory <= 1750 ? memory : 1750 - ((memory - 1750) * 2);
+        double bandwidth = 1 + (gain / 14000);
+        double score = 370_240 * Math.Pow(Math.Pow(compute, 4) * bandwidth, 0.2) * (_hot ? 0.9962 : 1);
+        return Task.FromResult(new ScoreRun { Score = score, ComputeRate = 104_800 * compute, BandwidthRate = 1792 * bandwidth, HeldClockMHz = 2835 + _applied.CoreOffsetMHz, PeakCelsius = 70 });
+    }
+
+    public event EventHandler<FaultEvent>? Fault;
+
+    public void Raise(FaultEvent fault) => Fault?.Invoke(this, fault);
+
+    public void Watch(DateTimeOffset since)
+    {
+    }
+
+    public FaultEvent? UnexpectedRestartSince(DateTimeOffset since) => null;
 }

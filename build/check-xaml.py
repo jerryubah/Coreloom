@@ -319,7 +319,7 @@ def main() -> int:
     page_models = {"OverviewPage": "OverviewViewModel", "GpuPage": "GpuViewModel", "CpuPage": "CpuViewModel",
                    "MemoryPage": "MemoryViewModel", "StoragePage": "StorageViewModel", "NetworkPage": "NetworkViewModel",
                    "HistoryPage": "HistoryViewModel", "SettingsPage": "SettingsViewModel", "MainWindow": "ShellViewModel",
-                   "GamingPage": "GamingViewModel", "OverlaySettingsCard": "OverlaySettingsViewModel"}
+                   "GamingPage": "GamingViewModel", "TuningEditorCard": "TuningViewModel", "TuningActivityCard": "TuningViewModel", "OverlaySettingsCard": "OverlaySettingsViewModel"}
 
     def resolve(owner: str | None, dotted: str) -> tuple[str | None, str]:
         """Walk a dotted path through known property types (best effort)."""

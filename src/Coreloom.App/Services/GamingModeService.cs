@@ -71,6 +71,7 @@ internal sealed partial class GamingModeService : IDisposable
             ProcessPriority.GiveWay("gaming", gaming && _lighterWhileGaming());
             GameProgram = gaming ? path : null;
             GameProcessId = gaming ? pid : null;
+            _shell.Gaming.Tuning.GameInFront(gaming ? path ?? "a fullscreen program" : null); // time played with the tuning, and a game running if the PC stops
             if (gaming != _gaming)
             {
                 _gaming = gaming;

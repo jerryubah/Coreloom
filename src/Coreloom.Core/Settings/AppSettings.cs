@@ -40,12 +40,8 @@ public sealed class AppSettings
 
     public GamingSettings Gaming { get; set; } = new();
 
-    /// <summary>
-    /// What 1.9.6–1.9.8 saved for Overclocking &amp; Undervolting (removed in 1.9.9): read once so a tuning they left on
-    /// the graphics card can be put back to stock, then dropped (null is not written).
-    /// </summary>
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public RetiredTuning? Tuning { get; set; }
+    /// <summary>Overclocking and undervolting the graphics card (1.9.6–1.9.8; back in 2.0.0 with the score target and proven tunings).</summary>
+    public TuningSettings Tuning { get; set; } = new();
 
     public DesktopSettings Desktop { get; set; } = new();
 
@@ -124,6 +120,8 @@ public sealed class AppSettings
 
         Overlay.Normalize();
         Gaming.Normalize();
+        Tuning ??= new TuningSettings();
+        Tuning.Normalize();
         Alerts.CooldownMinutes = Math.Clamp(Alerts.CooldownMinutes, 1, 24 * 60);
         Alerts.Rules ??= AlertSettings.DefaultRules();
         foreach (var rule in Alerts.Rules)

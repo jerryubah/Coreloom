@@ -1,60 +1,194 @@
+using System.Text.Json.Serialization;
+using Coreloom.Core.Tuning;
+
 namespace Coreloom.Core.Settings;
 
 /// <summary>
-/// What Coreloom 1.9.6–1.9.8 saved for Overclocking &amp; Undervolting, which 1.9.9 removed. Only the parts that say
-/// whether the graphics card may still be tuned are read: the driver keeps clock offsets, a clock cap and a power
-/// limit until Windows restarts, so the first 1.9.9 start puts the card back to stock once (see
-/// <see cref="NeedsStockReset"/>) and then drops this section from the settings file.
+/// Overclocking and undervolting on the Gaming page (1.9.6–1.9.8, back in 2.0.0): the tuning Coreloom applies to the
+/// graphics card, the user's own presets, the fan curve, the activity log, the tunings that passed the long stability
+/// test, the score search, and the marks that let Coreloom find a crash at the next start. The fields 1.9.6–1.9.8 knew
+/// keep their names and shapes (those versions, and 1.9.9, read this section; see <see cref="Revision"/>).
 /// </summary>
-public sealed class RetiredTuning
+public sealed class TuningSettings
 {
-    /// <summary>The tuning 1.9.6–1.9.8 applied (null or all zero/100 % = stock).</summary>
-    public RetiredGpuTune? Applied { get; set; }
+    /// <summary>2.0.0's settings. Older files have none (0): their tuning hadn't passed a stability test, so it isn't brought back.</summary>
+    public const int CurrentRevision = 2;
 
-    /// <summary>1.9.6–1.9.8 drove the card's fans from its own curve.</summary>
+    /// <summary>The tuning applied (stock = Coreloom leaves the card alone).</summary>
+    public GpuTune Applied { get; set; } = GpuTune.Stock;
+
+    /// <summary>What the applied tuning is called on the page ("Score target", "Automatic undervolt", a preset's name).</summary>
+    public string? AppliedName { get; set; }
+
+    /// <summary>The card the tuning was made for: another card (a new one, or one swapped in) isn't tuned with it.</summary>
+    public string? Card { get; set; }
+
+    /// <summary>Apply the tuning again when Coreloom starts and the card is back at stock (a proven tuning only, since 2.0.0).</summary>
+    public bool ApplyAtStartup { get; set; } = true;
+
+    /// <summary>Step the tuning back one notch after a fault of the card.</summary>
+    public bool Stabilizer { get; set; } = true;
+
     public bool FanCurveEnabled { get; set; }
 
-    /// <summary>True when the card may still carry a tuning or a fan curve from 1.9.6–1.9.8.</summary>
-    public bool NeedsStockReset => Applied is { IsStock: false } || FanCurveEnabled;
+    public List<FanPoint> FanCurve { get; set; } = [.. FanCurves.Default];
+
+    public List<CustomTuningPreset> CustomPresets { get; set; } = [];
+
+    /// <summary>What the stabilizer, the searches and the tests did, newest first.</summary>
+    public List<TuningEvent> History { get; set; } = [];
+
+    /// <summary>1.9.6–1.9.8's count of game crashes with the applied tuning (unused since 2.0.0, kept for those versions).</summary>
+    public int GameCrashes { get; set; }
+
+    /// <summary>Times the stabilizer stepped this tuning back.</summary>
+    public int StepsBack { get; set; }
+
+    /// <summary>1.9.6–1.9.8's automatic overclock or undervolt under way (2.0.0 keeps the undervolt's here).</summary>
+    public TuningScanState? Scan { get; set; }
+
+    /// <summary>A tuning was applied and Coreloom hasn't closed cleanly since.</summary>
+    public bool AppliedSinceCleanExit { get; set; }
+
+    /// <summary>When the applied tuning was applied (faults before it aren't its doing).</summary>
+    public DateTimeOffset? AppliedAt { get; set; }
+
+    /// <summary>The last driver reset Coreloom acted on (its other events, and a crash next to it, are the same fault).</summary>
+    public DateTimeOffset? LastDriverReset { get; set; }
+
+    // ---- 2.0.0 --------------------------------------------------------------------------------------------------
+
+    /// <summary>The settings' revision (<see cref="CurrentRevision"/> once 2.0.0 has looked at them).</summary>
+    public int Revision { get; set; }
+
+    /// <summary>The GPU benchmark score the search aims for (0 = not chosen yet).</summary>
+    public int TargetScore { get; set; }
+
+    /// <summary>The long stability test's length.</summary>
+    public int TestMinutes { get; set; } = ScoreSearch.DefaultProveMinutes;
+
+    /// <summary>A score search or stability test under way (still set at the next start: it was interrupted).</summary>
+    public ScoreSearchState? Search { get; set; }
+
+    /// <summary>When the step under way in <see cref="Search"/> started (a restart after it stopped the search).</summary>
+    public DateTimeOffset? SearchAt { get; set; }
+
+    /// <summary>The last search, finished (its scores, so a stepped-back tuning's score can be looked up).</summary>
+    public ScoreSearchState? LastSearch { get; set; }
+
+    /// <summary>Tunings that passed the long stability test on this card (newest first).</summary>
+    public List<ProvenTuning> Proven { get; set; } = [];
+
+    /// <summary>A tuning the PC stopped at during a search: the next search stays under it.</summary>
+    public GpuTune? CrashPoint { get; set; }
+
+    /// <summary>Minutes of games played with the applied tuning since it was applied.</summary>
+    public double GameMinutes { get; set; }
+
+    /// <summary>A game came to the front with the tuning applied and hasn't left (still set after a crash: it was running).</summary>
+    public DateTimeOffset? InGameSince { get; set; }
+
+    public string? InGameProgram { get; set; }
+
+    /// <summary>
+    /// The tuning an older version left applied, found when 2.0.0 first read these settings: it's put back to stock
+    /// once (the driver keeps it until Windows restarts) and kept as a preset. Not saved.
+    /// </summary>
+    [JsonIgnore]
+    public GpuTune? Retired { get; set; }
+
+    public void AddEvent(DateTimeOffset at, string text, TuningEventKind kind = TuningEventKind.Info, GpuTune? before = null, GpuTune? after = null)
+    {
+        History.Insert(0, new TuningEvent { At = at, Text = text, Kind = kind, Before = before, After = after });
+        if (History.Count > 60)
+        {
+            History.RemoveRange(60, History.Count - 60);
+        }
+    }
+
+    /// <summary>The applied tuning passed the long test on this card (or was stepped back from one that did).</summary>
+    public ProvenTuning? ProofOf(GpuTune tune, string? card) =>
+        Proven.FirstOrDefault(p => p.Tune == tune && (string.IsNullOrEmpty(card) || string.IsNullOrEmpty(p.Card) || string.Equals(p.Card, card, StringComparison.OrdinalIgnoreCase)));
+
+    public void AddProof(ProvenTuning proof)
+    {
+        ArgumentNullException.ThrowIfNull(proof);
+        Proven.RemoveAll(p => p.Tune == proof.Tune && string.Equals(p.Card, proof.Card, StringComparison.OrdinalIgnoreCase));
+        Proven.Insert(0, proof);
+        if (Proven.Count > 12)
+        {
+            Proven.RemoveRange(12, Proven.Count - 12);
+        }
+    }
+
+    internal void Normalize()
+    {
+        Applied ??= GpuTune.Stock;
+        FanCurve = FanCurves.Normalize(FanCurve);
+        CustomPresets = [.. (CustomPresets ?? []).Where(p => p is not null && !string.IsNullOrWhiteSpace(p.Name)).Take(30)];
+        History = [.. (History ?? []).Where(e => e is not null).Take(60)];
+        Proven = [.. (Proven ?? []).Where(p => p is not null && p.Tune is not null).Take(12)];
+        GameCrashes = Math.Max(0, GameCrashes);
+        StepsBack = Math.Max(0, StepsBack);
+        TargetScore = Math.Clamp(TargetScore, 0, 10_000_000);
+        TestMinutes = ScoreSearch.ProveMinutes.Contains(TestMinutes) ? TestMinutes : ScoreSearch.DefaultProveMinutes;
+        GameMinutes = double.IsFinite(GameMinutes) ? Math.Max(0, GameMinutes) : 0;
+        if (Revision < CurrentRevision)
+        {
+            MigrateFromOlder();
+            Revision = CurrentRevision;
+        }
+    }
+
+    /// <summary>
+    /// 1.9.6–1.9.8 applied presets after a 20-second check and brought them back at every start. 2.0.0 only brings
+    /// back what passed its long stability test, so a tuning they left is put back to stock (once) and kept as a preset.
+    /// </summary>
+    private void MigrateFromOlder()
+    {
+        Scan = null; // an overclock scan of theirs isn't continued
+        if (Applied.IsStock)
+        {
+            return;
+        }
+
+        Retired = Applied;
+        string name = $"From {(AppliedName is { Length: > 0 } n ? n : "1.9.8")}";
+        if (!CustomPresets.Any(p => p.Tune == Applied))
+        {
+            CustomPresets.Insert(0, new CustomTuningPreset { Name = name.Length > 40 ? name[..40] : name, Tune = Applied, Note = "What Coreloom 1.9.8 or earlier applied." });
+        }
+
+        AddEvent(DateTimeOffset.Now,
+            $"Your earlier tuning ({Applied.Describe()}) is saved as the preset \"{name}\". Coreloom 2.0.0 only brings back settings that passed its stability test, so the card went back to stock.");
+        Applied = GpuTune.Stock;
+        AppliedName = null;
+        AppliedSinceCleanExit = false;
+        GameCrashes = 0;
+        StepsBack = 0;
+    }
 }
 
-/// <summary>The saved shape of 1.9.6–1.9.8's tuning (MHz offsets, power limit in % of the card's default, clock cap).</summary>
-public sealed class RetiredGpuTune
+/// <summary>A tuning that passed the long stability test (since 2.0.0).</summary>
+public sealed record ProvenTuning
 {
-    public int CoreOffsetMHz { get; set; }
+    public GpuTune Tune { get; init; } = GpuTune.Stock;
 
-    public int MemoryOffsetMHz { get; set; }
+    public string? Card { get; init; }
 
-    public int PowerPercent { get; set; } = 100;
+    public DateTimeOffset At { get; init; }
 
-    public int MaxClockMHz { get; set; }
+    /// <summary>The test's length; 0 for a tuning the stabilizer stepped back from a proven one (at least as stable).</summary>
+    public int Minutes { get; init; }
 
-    public bool IsStock => CoreOffsetMHz == 0 && MemoryOffsetMHz == 0 && PowerPercent == 100 && MaxClockMHz == 0;
+    /// <summary>The three runs after the test (empty when not measured).</summary>
+    public List<double> Scores { get; init; } = [];
 
-    /// <summary>"+300 MHz core · +2,000 MHz memory", for the log.</summary>
-    public override string ToString()
-    {
-        var parts = new List<string>();
-        if (CoreOffsetMHz != 0)
-        {
-            parts.Add($"{CoreOffsetMHz:+#;-#} MHz core");
-        }
+    /// <summary>The target it was found for (0 = none).</summary>
+    public int Target { get; init; }
 
-        if (MaxClockMHz > 0)
-        {
-            parts.Add($"capped at {MaxClockMHz} MHz");
-        }
+    public int HeldClockMHz { get; init; }
 
-        if (MemoryOffsetMHz != 0)
-        {
-            parts.Add($"{MemoryOffsetMHz:+#;-#} MHz memory");
-        }
-
-        if (PowerPercent != 100)
-        {
-            parts.Add($"{PowerPercent} % power");
-        }
-
-        return parts.Count == 0 ? "stock" : string.Join(" · ", parts);
-    }
+    /// <summary>Stepped back from a proven tuning by the stabilizer (not tested itself).</summary>
+    public bool SteppedBack { get; init; }
 }

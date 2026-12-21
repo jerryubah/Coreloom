@@ -476,6 +476,9 @@ public sealed class ToolServices
 
     public IGamingService Gaming { get; init; } = new UnsupportedGamingService();
 
+    /// <summary>Overclocking, undervolting and fan curves for the graphics card (1.9.6–1.9.8, back in 2.0.0).</summary>
+    public IGpuTuningService Tuning { get; init; } = new UnsupportedGpuTuningService();
+
     public ICoreSchedulingService CoreScheduling { get; init; } = new UnsupportedCoreSchedulingService();
 
     public IDriverService Drivers { get; init; } = new UnsupportedDriverService();

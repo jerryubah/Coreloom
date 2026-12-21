@@ -19,31 +19,6 @@ public class Release199Tests
     private static readonly UnitFormatter F = new(culture: CultureInfo.InvariantCulture);
     private readonly MetricCatalog _catalog = new();
 
-    // ---- Overclocking & Undervolting removed ---------------------------------------------------------------------------
-
-    [Fact]
-    public void ATuningSavedBy198_IsReadOnce_AndOnlyATunedCardIsReset()
-    {
-        // What 1.9.8 saved for Jerry's Performance overclock with the fan curve off.
-        const string json = """
-            { "tuning": { "applied": { "coreOffsetMHz": 300, "memoryOffsetMHz": 2000, "powerPercent": 100, "maxClockMHz": 0 },
-              "appliedName": "Performance overclock", "fanCurveEnabled": false, "stabilizer": true, "history": [ { "at": "2026-12-12T18:19:00Z", "text": "SOTTR.exe crashed" } ] } }
-            """;
-        var settings = SettingsStore.Deserialize(json);
-        Assert.NotNull(settings.Tuning);
-        Assert.True(settings.Tuning!.NeedsStockReset);
-        Assert.Equal("+300 MHz core · +2000 MHz memory", settings.Tuning.Applied!.ToString());
-
-        Assert.False(SettingsStore.Deserialize("""{ "tuning": { "applied": { "coreOffsetMHz": 0, "powerPercent": 100 } } }""").Tuning!.NeedsStockReset);
-        Assert.True(SettingsStore.Deserialize("""{ "tuning": { "fanCurveEnabled": true } }""").Tuning!.NeedsStockReset);
-        Assert.True(SettingsStore.Deserialize("""{ "tuning": { "applied": { "maxClockMHz": 2700, "coreOffsetMHz": 225 } } }""").Tuning!.NeedsStockReset);
-        Assert.Null(SettingsStore.Deserialize("{}").Tuning);
-
-        // Once dealt with, the section is gone from the file.
-        settings.Tuning = null;
-        Assert.DoesNotContain("\"tuning\"", SettingsStore.Serialize(settings));
-    }
-
     // ---- Other versions --------------------------------------------------------------------------------------------------
 
     private static ReleaseInfo Release(string version, bool pre = false, bool windows = true, bool mac = true, bool sums = true)

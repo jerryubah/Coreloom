@@ -89,6 +89,16 @@ internal static class Program
 
         try
         {
+            await Shoot200WindowAsync(output);
+        }
+        catch (Exception e)
+        {
+            Console.Error.WriteLine($"The 2.0.0 window shots failed: {e}");
+            File.WriteAllText(Path.Combine(output, "windows-200-error.txt"), e.ToString());
+        }
+
+        try
+        {
             await ShootSplashAsync(output);
         }
         catch (Exception e)
@@ -661,6 +671,134 @@ internal static class Program
         }
 
         Save(root, Path.Combine(output, "windows-versions.png"));
+        window.AllowClose = true;
+        window.Close();
+    }
+
+    /// <summary>
+    /// 2.0.0: the Gaming page's Overclocking &amp; Undervolting in the whole window, on the sample RTX 5090: a score target
+    /// search in its long test (windows-tuning-running.png), proven at 400,000 with a crash marked as not the overclock
+    /// (windows-tuning.png), the activity log after a driver reset stepped it back one notch (windows-tuning-log.png),
+    /// and a preset that isn't proven yet (windows-tuning-unproven.png); the texts in tuning-check.txt.
+    /// </summary>
+    private static async Task Shoot200WindowAsync(string output)
+    {
+        var data = new SampleData(sampleClock: true);
+        for (int i = 0; i < 120; i++)
+        {
+            data.Poll();
+        }
+
+        var shell = SampleSettings.Shell(data, new SampleReleases(), "2.0.0-beta.1");
+        var window = new MainWindow(shell)
+        {
+            Width = 1440,
+            Height = 960,
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = -3000,
+            Top = 0,
+            ShowActivated = false,
+            ShowInTaskbar = false,
+        };
+        window.Show();
+        var root = (FrameworkElement)window.Content;
+        window.Content = null;
+        root.Width = 1440;
+        root.Height = 960;
+        var canvas = new Canvas();
+        canvas.Children.Add(root);
+        window.Content = canvas;
+        window.IsCompactSidebar = false;
+        shell.DismissBannerCommand.Execute(null);
+        ThemeService.Instance?.Apply(new AppearanceSettings { Theme = ThemePreference.Dark, ReducedMotion = true });
+
+        async Task Settle(int frames)
+        {
+            for (int i = 0; i < frames; i++)
+            {
+                shell.OnFrame(data.Poll());
+                await Task.Delay(120);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            }
+        }
+
+        async Task ScrollToSection(double above = 18)
+        {
+            if (Descendants(root).OfType<GamingPage>().FirstOrDefault() is { } page
+                && Descendants(page).OfType<ScrollViewer>().FirstOrDefault() is { } scroller
+                && Descendants(page).OfType<TextBlock>().FirstOrDefault(b => b.Text == "Overclocking & Undervolting" && b.IsVisible) is { } title
+                && scroller.Content is UIElement scrolled)
+            {
+                scroller.ScrollToVerticalOffset(Math.Max(0, title.TranslatePoint(new Point(0, 0), scrolled).Y - above));
+                await Settle(6);
+            }
+        }
+
+        var tuning = shell.Gaming.Tuning;
+        var settings = data.Settings;
+        shell.Navigate(shell.Gaming);
+        window.NavList.SelectedItem = shell.Gaming;
+        await Settle(20);
+        tuning.Refresh();
+        tuning.TargetText = "400,000";
+
+        // The search in its long test.
+        data.Tuning.HoldLongTests = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var search = tuning.FindCommand.ExecuteAsync(null);
+        for (int i = 0; i < 300 && !tuning.RunStep.StartsWith("Stability test", StringComparison.Ordinal); i++)
+        {
+            await Task.Delay(20);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        }
+
+        await Settle(10);
+        await ScrollToSection();
+        Save(root, Path.Combine(output, "windows-tuning-running.png"));
+        List<string> check = ["RUNNING", tuning.RunTitle, tuning.RunStep, $"progress {tuning.RunProgress:0.00}", .. tuning.RunLog];
+
+        // Proven, then three hours of games and one crash that wasn't the card.
+        data.Tuning.HoldLongTests.SetResult();
+        await search;
+        var proven = new DateTimeOffset(2026, 12, 21, 18, 40, 0, TimeSpan.FromHours(-5));
+        settings.Update("Tuning", s =>
+        {
+            s.Tuning.GameMinutes = 196;
+            s.Tuning.AddEvent(proven.AddHours(4), $"SOTTR.exe crashed in dxgi.dll, outside NVIDIA's graphics driver and with no driver reset with {s.Tuning.Applied.Describe()}: not the overclock, nothing changed.", Coreloom.Core.Tuning.TuningEventKind.NotTheCard);
+        });
+        tuning.Reload();
+        tuning.Refresh();
+        await Settle(12);
+        await ScrollToSection();
+        Save(root, Path.Combine(output, "windows-tuning.png"));
+        await ShootAsync(Path.Combine(output, "gaming-tuning.png"), new GamingPage { DataContext = shell.Gaming }, null, () => shell.Gaming.Refresh(data));
+        check.AddRange(["", "PROVEN", tuning.AppliedName, tuning.AppliedDetail, tuning.ProofBadge, tuning.ProofText, tuning.GameTimeText, tuning.RunOutcome ?? "", tuning.TargetHint, tuning.FindNote, .. tuning.RunLog]);
+
+        // A driver reset in a game: one notch back, which can be undone.
+        data.Tuning.Raise(new Coreloom.Core.Tuning.FaultEvent
+        {
+            Source = Coreloom.Core.Tuning.FaultSource.DriverReset,
+            At = DateTimeOffset.Now,
+            Program = "AlanWake2.exe",
+            Origin = "Display 4101",
+        });
+        await Settle(6);
+        tuning.IsActivityLogOpen = true;
+        await Settle(8);
+        Save(root, Path.Combine(output, "windows-tuning-log.png"));
+        tuning.IsActivityLogOpen = false;
+        check.AddRange(["", "LOG", tuning.Message ?? "", .. tuning.History.Select(e => $"{e.When} | {e.Tag} | {e.Text}{(e.CanUndo ? " [Undo]" : "")}")]);
+
+        // A preset that isn't proven yet.
+        if (tuning.Presets.FirstOrDefault(p => p.Id == "overclock") is { } balanced)
+        {
+            await balanced.ApplyCommand.ExecuteAsync(null);
+        }
+
+        await Settle(10);
+        await ScrollToSection();
+        Save(root, Path.Combine(output, "windows-tuning-unproven.png"));
+        check.AddRange(["", "UNPROVEN", tuning.AppliedName, tuning.ProofBadge, tuning.ProofText, tuning.Message ?? "", $"CanProve {tuning.CanProve}"]);
+        File.WriteAllLines(Path.Combine(output, "tuning-check.txt"), check);
         window.AllowClose = true;
         window.Close();
     }
