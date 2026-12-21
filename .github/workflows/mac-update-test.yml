@@ -2,8 +2,9 @@ name: Mac update test
 
 # An in-app update from end to end on GitHub's Macs, against the real latest release: an older Coreloom is built and
 # installed, finds and downloads the newest release, and installs it when opened again (build/mac/update-test.sh).
-# Run it after publishing a release ("Run workflow", or push a branch named macupdatetest-*). What it saw goes to the
-# mac-update-test-arm64 and mac-update-test-x64 branches.
+# Run it after publishing a release ("Run workflow", or push a branch named macupdatetest-*). When the newest release
+# is a pre-release, the latest release's app is also updated to it with Include pre-release versions on. What it saw
+# goes to the mac-update-test-arm64 and mac-update-test-x64 branches.
 on:
   push:
     branches: ['macupdatetest-*']
@@ -62,6 +63,25 @@ jobs:
             exit 0
           fi
           bash build/mac/update-test.sh ${{ matrix.arch }} out/from-$previous release:$previous
+
+      # With Include pre-release versions on: the latest release's own Mac app to the newest pre-release, when one is newer.
+      - name: Update the latest release to the newest pre-release (Include pre-release versions on)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          read -r latest newest < <(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${{ github.repository }}/releases?per_page=30" | python3 -c '
+          import json, sys
+          releases = [r for r in json.load(sys.stdin) if not r["draft"]]
+          stable = [r for r in releases if not r["prerelease"]]
+          newest = releases[0]["tag_name"].lstrip("v") if releases and releases[0]["prerelease"] else "-"
+          print(stable[0]["tag_name"].lstrip("v") if stable else "-", newest)
+          ')
+          if [ "$newest" = "-" ] || [ "$latest" = "-" ]; then
+            echo "No pre-release newer than the latest release."
+            exit 0
+          fi
+          PRERELEASES=1 bash build/mac/update-test.sh ${{ matrix.arch }} out/prerelease-from-$latest release:$latest
 
       - name: Publish the outputs
         if: always()

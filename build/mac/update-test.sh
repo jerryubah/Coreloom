@@ -6,7 +6,8 @@
 #
 # Usage: build/mac/update-test.sh <arm64|x64> <out-dir> [old-version | release:<version>] [repository]
 # With release:<version> (e.g. release:1.6.0) the old copy is that release's own Mac app, downloaded from GitHub, so
-# the updater that ships in it is the one tested.
+# the updater that ships in it is the one tested. With PRERELEASES=1 the old copy has Settings › Updates › Include
+# pre-release versions on, and the newest release counts even when it's a pre-release (2.0.0-beta.1, say).
 set -uo pipefail
 
 ARCH="${1:?arch}"
@@ -29,8 +30,14 @@ log() { echo "$(date '+%H:%M:%S') $*" | tee -a "$OUT/update-test.md"; }
 
 auth=()
 [[ -n "${GH_TOKEN:-}" ]] && auth=(-H "Authorization: Bearer $GH_TOKEN")
-latest="$(curl -fsSL ${auth[@]+"${auth[@]}"} "https://api.github.com/repos/$REPOSITORY/releases/latest" | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"].lstrip("v"))')"
-echo "# Updating Coreloom $OLD to the latest release ($latest) on macOS $(sw_vers -productVersion) ($ARCH)" > "$OUT/update-test.md"
+PRERELEASES="${PRERELEASES:-}"
+if [[ -n "$PRERELEASES" ]]; then
+  latest="$(curl -fsSL ${auth[@]+"${auth[@]}"} "https://api.github.com/repos/$REPOSITORY/releases?per_page=20" | python3 -c 'import json,sys; print([r for r in json.load(sys.stdin) if not r["draft"]][0]["tag_name"].lstrip("v"))')"
+  echo "# Updating Coreloom $OLD to the newest release, pre-releases included ($latest), on macOS $(sw_vers -productVersion) ($ARCH)" > "$OUT/update-test.md"
+else
+  latest="$(curl -fsSL ${auth[@]+"${auth[@]}"} "https://api.github.com/repos/$REPOSITORY/releases/latest" | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"].lstrip("v"))')"
+  echo "# Updating Coreloom $OLD to the latest release ($latest) on macOS $(sw_vers -productVersion) ($ARCH)" > "$OUT/update-test.md"
+fi
 echo >> "$OUT/update-test.md"
 
 # ---- The old version ------------------------------------------------------------------------------------------
@@ -48,7 +55,13 @@ else
   ditto "$ROOT/artifacts/mac-old/Coreloom-$ARCH.app" "$APP"
   log "Installed $OLD (built from this commit) in /Applications."
 fi
-[[ "$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist" 2> /dev/null)" == "$OLD" ]] || fail "the app installed isn't $OLD"
+[[ "$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist" 2> /dev/null)" == "${OLD%%-*}" ]] || fail "the app installed isn't $OLD"
+if [[ -n "$PRERELEASES" ]]; then
+  # What the switch in Settings › Updates saves (every setting not in the file keeps its default).
+  mkdir -p "$SUPPORT"
+  printf '{ "updates": { "includePrereleases": true } }\n' > "$SUPPORT/settings.json"
+  log "Include pre-release versions is on."
+fi
 
 # ---- First run: finds and downloads the update --------------------------------------------------------------------
 open "$APP"
