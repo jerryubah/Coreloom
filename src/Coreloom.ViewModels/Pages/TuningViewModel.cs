@@ -250,10 +250,15 @@ public sealed partial class TuningViewModel : ObservableObject
         }
     }
 
-    public string ProvenScoreCaption => Proof is { Scores.Count: > 0 } ? "Proven, hot" : Proof is not null ? "Proven, from the search" : "Proven score";
+    public string ProvenScoreCaption => Proof is { Scores.Count: > 0 } ? "Proven, hot" : Proof is not null ? "Search score" : "Proven score";
 
-    /// <summary>The card at its own settings, measured at the start of the last search.</summary>
-    public string StockScoreText => Options.LastSearch is { BaseScore: > 0 } last ? ScoreSearch.Number(last.BaseScore) : "—";
+    /// <summary>The card at its own settings, measured warm at the start of the search under way, or of the last one.</summary>
+    public string StockScoreText => StockScore is double stock ? ScoreSearch.Number(stock) : "—";
+
+    private double? StockScore =>
+        Options.Search is { BaseScore: > 0 } running ? running.BaseScore
+        : Options.LastSearch is { BaseScore: > 0 } last ? last.BaseScore
+        : null;
 
     private ProvenTuning? Proof => IsTuned ? Options.ProofOf(Options.Applied, _status.Card) : null;
 
@@ -426,25 +431,32 @@ public sealed partial class TuningViewModel : ObservableObject
     /// <summary>The card's latest Benchmarking result, as a starting point for the target.</summary>
     public double? LatestScore => _latestScore?.Invoke(_status.Card);
 
-    /// <summary>Under the target box: how far the target is from the card's latest score.</summary>
+    /// <summary>
+    /// Under the target box: how far the target is from what the card scores at its own settings: the stock score a
+    /// search measured (the one the search compares the target with, and the card's *Stock* tile), or before any search,
+    /// the Benchmarking page's latest score.
+    /// </summary>
     public string TargetHint
     {
         get
         {
-            if (LatestScore is not double latest || latest <= 0)
+            bool searched = StockScore is not null;
+            double score = StockScore ?? LatestScore ?? 0;
+            if (score <= 0)
             {
                 return "Your card's GPU benchmark score to reach, as the Benchmarking page measures it.";
             }
 
+            string what = searched ? "stock score" : "latest score";
             if (TargetScore <= 0)
             {
-                return $"Your card's latest GPU benchmark score is {ScoreSearch.Number(latest)}.";
+                return searched ? $"Your card's stock score is {ScoreSearch.Number(score)}." : $"Your card's latest GPU benchmark score is {ScoreSearch.Number(score)}.";
             }
 
-            double gain = (TargetScore / latest) - 1;
+            double gain = (TargetScore / score) - 1;
             return gain <= 0
-                ? $"Your card's latest score is {ScoreSearch.Number(latest)}, already above this."
-                : $"{(gain * 100).ToString("0.0", CultureInfo.InvariantCulture)} % above your card's latest score of {ScoreSearch.Number(latest)}.";
+                ? $"Your card's {what} is {ScoreSearch.Number(score)}, already above this."
+                : $"{(gain * 100).ToString("0.0", CultureInfo.InvariantCulture)} % above your card's {what} of {ScoreSearch.Number(score)}.";
         }
     }
 
@@ -1256,6 +1268,7 @@ public sealed partial class TuningViewModel : ObservableObject
     private async Task ResetAsync()
     {
         IsBusy = true;
+        ClearRun();
         try
         {
             await ApplyCoreAsync(GpuTune.Stock, null);
@@ -1271,6 +1284,7 @@ public sealed partial class TuningViewModel : ObservableObject
     private async Task ApplyCheckedAsync(GpuTune tune, string name)
     {
         IsBusy = true;
+        ClearRun();
         var previous = Options.Applied;
         string? previousName = Options.AppliedName;
         _stop = new CancellationTokenSource(); // only Coreloom closing stops a check
@@ -1407,6 +1421,14 @@ public sealed partial class TuningViewModel : ObservableObject
                     RunLog.Insert(0, topped);
                 }
 
+                if (state.Phase == ScoreSearchPhase.Baseline)
+                {
+                    var measured = next;
+                    _settings.Update(Section, s => s.Tuning.Search = measured); // the stock score shows while the search goes on
+                    OnPropertyChanged(nameof(StockScoreText));
+                    OnPropertyChanged(nameof(TargetHint));
+                }
+
                 state = next;
             }
 
@@ -1438,8 +1460,17 @@ public sealed partial class TuningViewModel : ObservableObject
             _stop.Dispose();
             _stop = null;
             OnPropertyChanged(nameof(CanStepUp));
+            OnPropertyChanged(nameof(StockScoreText));
+            OnPropertyChanged(nameof(TargetHint));
             NotifyCommands();
         }
+    }
+
+    /// <summary>Another tuning is chosen: the last search's outcome and steps were about what it replaces.</summary>
+    private void ClearRun()
+    {
+        RunOutcome = null;
+        RunLog.Clear();
     }
 
     private async Task<ScoreSearchStep> RunStepAsync(ScoreSearchState state, CancellationToken token)

@@ -220,6 +220,9 @@ public class Release200ViewModelTests
         Assert.Contains(card.Tests, t => t.Seconds == 3600 && t.Tune == expected);
         Assert.NotEmpty(tuning.RunLog);
         Assert.Contains(tuning.RunLog, line => line.Contains("no faster, not kept"));
+        Assert.Equal("370,000", tuning.StockScoreText); // the hint and the Stock tile agree once a search has measured it
+        Assert.Equal("8.1 % above your card's stock score of 370,000.", tuning.TargetHint);
+        Assert.Equal("Proven, hot", tuning.ProvenScoreCaption);
 
         // Windows restarts (the card is at stock again): the proven tuning comes back.
         tuning.OnExit();
@@ -343,6 +346,7 @@ public class Release200ViewModelTests
         var back = new GpuTune { CoreOffsetMHz = 255, MemoryOffsetMHz = 1750 };
         Assert.Equal(back, card.Applied);
         Assert.True(tuning.IsProven); // stepped back from a proven tuning
+        Assert.Equal("Search score", tuning.ProvenScoreCaption); // not measured hot itself
         Assert.Contains("stepped back one notch", tuning.LatestEvent!.Text);
         Assert.Contains("while SOTTR.exe was running", tuning.LatestEvent.Text);
         Assert.Null(settings.Current.Tuning.InGameSince);
@@ -593,6 +597,7 @@ public class Release200ViewModelTests
             tuning.TargetText = "400000";
             running = tuning.FindCommand.ExecuteAsync(null);
             Assert.StartsWith("Stability test of +270 MHz core", tuning.RunStep);
+            Assert.Equal("370,000", tuning.StockScoreText); // measured at the start of this search
             Assert.Equal(270, card.Applied.CoreOffsetMHz); // the step under test is on the card
             Assert.Equal(270, settings.Current.Tuning.UnderTest!.Tune.CoreOffsetMHz);
             Assert.Equal(270, SettingsStore.Deserialize(File.ReadAllText(settings.FilePath)).Tuning.UnderTest!.Tune.CoreOffsetMHz); // on disk already
@@ -774,6 +779,12 @@ public class Release200ViewModelTests
         Assert.Contains("One step more didn't work", tuning.RunOutcome);
         Assert.False(tuning.CanStepUp);
         Assert.Single(settings.Current.Tuning.Proven, p => p.Tune == proven);
+
+        // Choosing something else: the search's outcome was about what it replaces.
+        await tuning.ResetCommand.ExecuteAsync(null);
+        Assert.Null(tuning.RunOutcome);
+        Assert.Empty(tuning.RunLog);
+        Assert.True(tuning.ShowFindNote);
         settings.Dispose();
     }
 

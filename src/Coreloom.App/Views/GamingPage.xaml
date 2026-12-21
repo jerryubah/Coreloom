@@ -568,7 +568,7 @@
       <StackPanel DataContext="{Binding Tuning}" Visibility="{Binding IsShown, Converter={StaticResource BoolToVisibility}}">
         <StackPanel Margin="2,30,0,14">
           <TextBlock Text="Overclocking &amp; Undervolting" Style="{StaticResource Text.SectionTitle}" />
-          <TextBlock Text="Reach a benchmark score with the smallest overclock your card needs, prove it with a long stability test, and let the stabilizer step back only when the card itself fails. Coreloom never raises the voltage or goes past your card's own power limit."
+          <TextBlock Text="Reach a benchmark score with the smallest overclock your card needs, prove it with a long stability test, and let the stabilizer step back only when the card itself fails. Coreloom never raises the voltage or goes past the power limit your card's firmware allows."
                      Style="{StaticResource Text.Secondary}" TextWrapping="Wrap" TextTrimming="None" Margin="0,3,0,0" />
         </StackPanel>
 
