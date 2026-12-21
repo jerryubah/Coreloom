@@ -1203,6 +1203,33 @@ release built, signed and opened the Apple silicon app); started again, it passe
 - Updating from 1.9.4 to 1.9.5 inside the Windows app (*Settings › Updates*); the release carries the versioned installer and portable zip the Windows updater looks for, as every release since 1.2.0 has.
 - The 1.9.0–1.9.4 items still open.
 
+## 2.0.0-beta.1: Overclocking & Undervolting rebuilt (a test version)
+
+Jerry's request (2026-12-21): bring Overclocking & Undervolting back for 2.0.0, but only once it's certain the
+stabilizer won't keep lowering the settings over every little issue; what he wanted was a GPU benchmark score of
+400,000 in Coreloom, the same settings in games, stable for hours. Built as 2.0.0-beta.1, a pre-release.
+
+### Verified
+
+| What | How | Result |
+|---|---|---|
+| Tests | Core (`Release200Tests`: whose fault a crash or restart was, with Jerry's December 12 Shadow of the Tomb Raider crashes in `dxgi.dll` replayed; the search against a simulated RTX 5090: the smallest steps to a target, a lower target, a card already there, a target too far, a card that fails early, offsets that change nothing, power holding the core back, long tests that fail once and every time, proven under the target hot, one step more and when it isn't offered, a proven start put back, a long test stopped for heat, the PC stopping and the next search avoiding that point; NVIDIA's own driver resets only; the settings file, including what's under test and the per-card crash point; older versions' tunings kept as presets) and view models (`Release200ViewModelTests`: find, prove and bring back after a restart; a preset checked but not brought back until proven; the stabilizer with the December 12 crashes and a driver reset; undo; restarts in a game, not the card's, and with a graphics stop code; a search the PC or Coreloom stopped; stopping a search; a failing search; game time; 1.9.8's tuning retired; the target box; Coreloom closing in the middle of a search; a reset during a preset's check; an undervolt cut off by a restart or by Coreloom; two crashes of one fault; a long test stopped for heat; the driver not answering at start; one step more) | ✅ Core 915, view models 279 |
+| A separate review | A reviewer that hadn't seen the work read the stabilizer and the search (read only) and found 8 bugs and 8 risks: closing Coreloom mid-search left the test's tuning on the card; an interrupted undervolt was never ended (and a restart during it was charged to the tuning in use); *one step more* could climb past a tuning that failed the long test; a fault during a preset's check was charged to the tuning in use; any full-screen program counted as a game; one fault could step back twice; a long test stopped for heat kept the unproven tuning; the PC's keep-awake request could outlive a search; plus 4101 from another graphics driver, settings not on disk before a step, restarts long after a tuning was applied, a reset at the very end of a run, a crash point that held back both clocks, an unproven best left applied, a step back that could go up, and no second try when the driver didn't answer at start | ✅ all fixed, each with a test; with each of the four view-model fixes undone, its test fails |
+| Older versions read 2.0.0's settings | Each release's `Coreloom.Core` (v1.2.0–v1.9.9) loading a default 2.0.0 file and a well-used one with every new tuning field (a search, a proof, a step under test, a crash point) | ✅ every version from 1.6.0 reads both; 1.3.0–1.4.6 fail on the well-used one (`OverlayPosition` "Center", as for 1.9.9); 1.9.6–1.9.8 find no automatic scan to act on |
+| Settings come back | The same file saved by 1.6.0's, 1.8.2's, 1.9.6's, 1.9.8's and 1.9.9's own code, then merged back by 2.0.0's `KeptSettings` | ✅ none differ after 1.6.0, 1.8.2 and 1.9.9; after 1.9.6 and 1.9.8 the activity log keeps its text but loses its tags and the undo (they save the list in their own shape) |
+| Pictures | Page shots run 50862614235 (shots-200d, 95450ae): the section during a search (*Testing*, the step under test, the stock score measured), proven (target, proven hot and stock scores), the activity log after a driver reset with *Undo*, an unproven preset, the whole Gaming page. Earlier runs 50847983864, 50851862283 and 50859497091 found an empty target box, an empty half card, two different stock scores on one card, a cut-off caption and a stale outcome, all fixed | ✅ reviewed |
+| CI | Runs 50851856598, 50859490993 and 50862609312 (Windows build and tests, Linux, macOS on Intel and Apple silicon) | ✅ |
+
+### Not verified yet
+
+- Everything on Jerry's RTX 5090: the driver taking Coreloom's offsets, the search reaching 400,000, an hour-long test,
+  real driver resets and crashes, and the restart check reading Kernel-Power 41, EventLog 6008 and Kernel-General 12.
+- That Display 4101's first value names the driver on his Windows (seen in published event XML, not on his PC).
+- The keep-awake request ending when a search does (`powercfg /requests`), and closing Coreloom mid-test putting the
+  card back before it exits (both written for Windows' rules; no Windows here).
+- The pre-release path: publishing a version with a suffix as a pre-release, and *Include pre-release versions*
+  offering it. Neither has run yet.
+
 ## 1.9.9: Overclocking & Undervolting removed, Other versions, the processor's cooler
 
 Jerry's request (2026-12-19): remove Overclocking & Undervolting from the Gaming page; a way in Settings › Updates to pick
