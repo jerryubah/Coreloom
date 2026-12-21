@@ -1219,6 +1219,8 @@ stabilizer won't keep lowering the settings over every little issue; what he wan
 | Settings come back | The same file saved by 1.6.0's, 1.8.2's, 1.9.6's, 1.9.8's and 1.9.9's own code, then merged back by 2.0.0's `KeptSettings` | ✅ none differ after 1.6.0, 1.8.2 and 1.9.9; after 1.9.6 and 1.9.8 the activity log keeps its text but loses its tags and the undo (they save the list in their own shape) |
 | Pictures | Page shots run 50862614235 (shots-200d, 95450ae): the section during a search (*Testing*, the step under test, the stock score measured), proven (target, proven hot and stock scores), the activity log after a driver reset with *Undo*, an unproven preset, the whole Gaming page. Earlier runs 50847983864, 50851862283 and 50859497091 found an empty target box, an empty half card, two different stock scores on one card, a cut-off caption and a stale outcome, all fixed | ✅ reviewed |
 | CI | Runs 50851856598, 50859490993 and 50862609312 (Windows build and tests, Linux, macOS on Intel and Apple silicon) | ✅ |
+| Released as a pre-release | Release 50866545445 on c35addc (the first attempt's Apple silicon build got no GitHub runner in 15 minutes; the re-run did): **Coreloom 2.0.0-beta.1**, marked pre-release, 10 assets like 1.9.9's; *Latest* is still 1.9.9, the website wasn't redeployed and its download buttons (`releases/latest/download/…`) still give 1.9.9; CI 50866545529 ✅ | ✅ |
+| Updating to it, and not without asking | Mac update test macupdatetest-200b1 (run 50873173943, from origin/main with a new pre-release step): with the setting off, 0.9.0 and the published 1.9.8 go to 1.9.9, not the beta; the published 1.9.9 with *Include pre-release versions* on finds, downloads and verifies 2.0.0-beta.1 in about 25 s, installs it at the next opening, and it starts as 2.0.0-beta.1 with `--updated` and the *updated to 2.0.0-beta.1* banner. The beta reads its own version as 2.0.0-beta.1, so a later beta or 2.0.0 will be offered to it | ✅ all three on Intel first time; Apple silicon on the re-run (the first got GitHub's *rate limit reached* on the shared runner every time) |
 
 ### Not verified yet
 
@@ -1227,8 +1229,8 @@ stabilizer won't keep lowering the settings over every little issue; what he wan
 - That Display 4101's first value names the driver on his Windows (seen in published event XML, not on his PC).
 - The keep-awake request ending when a search does (`powercfg /requests`), and closing Coreloom mid-test putting the
   card back before it exits (both written for Windows' rules; no Windows here).
-- The pre-release path: publishing a version with a suffix as a pre-release, and *Include pre-release versions*
-  offering it. Neither has run yet.
+- Updating to the pre-release on Windows (the installer and the portable copy; the choice of release is the same code
+  the Mac test ran, the Windows installer step isn't).
 
 ## 1.9.9: Overclocking & Undervolting removed, Other versions, the processor's cooler
 
