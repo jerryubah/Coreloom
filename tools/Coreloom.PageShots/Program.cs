@@ -735,7 +735,7 @@ internal static class Program
         }
 
         var tuning = shell.Gaming.Tuning;
-        var settings = data.Settings;
+        TuningViewModel.CrashSettle = TimeSpan.Zero; // judge a crash at once (the app waits 15 s for a driver reset logged with it)
         shell.Navigate(shell.Gaming);
         window.NavList.SelectedItem = shell.Gaming;
         await Settle(20);
@@ -756,20 +756,33 @@ internal static class Program
         Save(root, Path.Combine(output, "windows-tuning-running.png"));
         List<string> check = ["RUNNING", tuning.RunTitle, tuning.RunStep, $"progress {tuning.RunProgress:0.00}", .. tuning.RunLog];
 
-        // Proven, then three hours of games and one crash that wasn't the card.
+        // Proven, then three hours of games and one crash that wasn't the card (as the app judges it).
         data.Tuning.HoldLongTests.SetResult();
         await search;
-        var proven = new DateTimeOffset(2026, 12, 21, 18, 40, 0, TimeSpan.FromHours(-5));
-        settings.Update("Tuning", s =>
+        var proven = DateTimeOffset.Now;
+        data.Settings.Update("Tuning", s => s.Tuning.GameMinutes = 196);
+        data.Tuning.Raise(new Coreloom.Core.Tuning.FaultEvent
         {
-            s.Tuning.GameMinutes = 196;
-            s.Tuning.AddEvent(proven.AddHours(4), $"SOTTR.exe crashed in dxgi.dll, outside NVIDIA's graphics driver and with no driver reset with {s.Tuning.Applied.Describe()}: not the overclock, nothing changed.", Coreloom.Core.Tuning.TuningEventKind.NotTheCard);
+            Source = Coreloom.Core.Tuning.FaultSource.ProgramCrash,
+            At = proven.AddHours(2).AddMinutes(10),
+            Program = "SOTTR.exe",
+            Module = "dxgi.dll",
+            ExceptionCode = 0xC0000005,
+            IsGame = true,
+            Origin = "Application Error 1000",
         });
+        await Settle(4);
         tuning.Reload();
         tuning.Refresh();
         await Settle(12);
         await ScrollToSection();
         Save(root, Path.Combine(output, "windows-tuning.png"));
+        if (Descendants(root).OfType<TextBox>().FirstOrDefault(b => b.Name == "TargetBox") is { } box)
+        {
+            var host = Descendants(box).OfType<ScrollViewer>().FirstOrDefault();
+            check.Add($"TargetBox: text \"{box.Text}\", {box.ActualWidth:0}×{box.ActualHeight:0}, visible {box.IsVisible}, viewport {host?.ViewportHeight:0.#} of {host?.ExtentHeight:0.#}, offset {host?.VerticalOffset:0.#}");
+        }
+
         await ShootAsync(Path.Combine(output, "gaming-tuning.png"), new GamingPage { DataContext = shell.Gaming }, null, () => shell.Gaming.Refresh(data));
         check.AddRange(["", "PROVEN", tuning.AppliedName, tuning.AppliedDetail, tuning.ProofBadge, tuning.ProofText, tuning.GameTimeText, tuning.RunOutcome ?? "", tuning.TargetHint, tuning.FindNote, .. tuning.RunLog]);
 
@@ -777,7 +790,7 @@ internal static class Program
         data.Tuning.Raise(new Coreloom.Core.Tuning.FaultEvent
         {
             Source = Coreloom.Core.Tuning.FaultSource.DriverReset,
-            At = DateTimeOffset.Now,
+            At = proven.AddHours(3).AddMinutes(20),
             Program = "AlanWake2.exe",
             Origin = "Display 4101",
         });

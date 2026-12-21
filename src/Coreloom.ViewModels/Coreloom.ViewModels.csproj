@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Coreloom.ViewModels.Tests" />
+    <InternalsVisibleTo Include="Coreloom.PageShots" />
   </ItemGroup>
 
 </Project>

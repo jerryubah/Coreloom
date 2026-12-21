@@ -54,8 +54,14 @@ public enum FaultVerdict
     NotTheCard,
 }
 
-/// <summary>A verdict and why, in a phrase for the activity log ("crashed inside NVIDIA's graphics driver (nvwgf2umx.dll)").</summary>
-public sealed record FaultJudgement(FaultVerdict Verdict, string Reason);
+/// <summary>
+/// A verdict: what happened ("SOTTR.exe crashed in dxgi.dll") and, for one that wasn't the card, why not ("outside
+/// NVIDIA's graphics driver, with no driver reset"), in phrases for the activity log.
+/// </summary>
+public sealed record FaultJudgement(FaultVerdict Verdict, string What, string? Why = null)
+{
+    public string Reason => Why is null ? What : $"{What} ({Why})";
+}
 
 /// <summary>
 /// Judges whether something that went wrong was the graphics card's tuning (since 2.0.0). 1.9.6–1.9.8's stabilizer
@@ -129,15 +135,15 @@ public static class CardFaults
         {
             case FaultSource.DriverReset:
                 return new(FaultVerdict.Card, fault.Program is { Length: > 0 } p
-                    ? $"the graphics driver stopped responding in {p}"
-                    : "the graphics driver stopped responding");
+                    ? $"The graphics driver stopped responding in {p}"
+                    : "The graphics driver stopped responding");
 
             case FaultSource.ProgramCrash:
             {
                 string program = fault.Program is { Length: > 0 } name ? name : "A program";
                 if (!fault.IsGame)
                 {
-                    return new(FaultVerdict.NotTheCard, $"{program} isn't a game in your library");
+                    return new(FaultVerdict.NotTheCard, $"{program} crashed", "it isn't a game in your library");
                 }
 
                 if (IsDriverModule(fault.Module))
@@ -156,7 +162,7 @@ public static class CardFaults
                 }
 
                 string where = fault.Module is { Length: > 0 } m ? $" in {FileName(m)}" : "";
-                return new(FaultVerdict.NotTheCard, $"{program} crashed{where}, outside NVIDIA's graphics driver and with no driver reset");
+                return new(FaultVerdict.NotTheCard, $"{program} crashed{where}", "outside NVIDIA's graphics driver, with no driver reset");
             }
 
             default:
@@ -168,14 +174,14 @@ public static class CardFaults
 
                 if (fault.StopCode is uint other && other != 0)
                 {
-                    return new(FaultVerdict.NotTheCard, $"Windows stopped with stop code {Hex(other)}, not one of its graphics stop codes");
+                    return new(FaultVerdict.NotTheCard, $"Windows stopped with stop code {Hex(other)}", "not one of its graphics stop codes");
                 }
 
                 return fault.DuringLoad
                     ? new(FaultVerdict.Card, fault.Program is { Length: > 0 } running
-                        ? $"the PC restarted unexpectedly while {running} was running"
-                        : "the PC restarted unexpectedly during a test")
-                    : new(FaultVerdict.NotTheCard, "the PC restarted unexpectedly while no game or test was running");
+                        ? $"The PC restarted unexpectedly while {running} was running"
+                        : "The PC restarted unexpectedly during a test")
+                    : new(FaultVerdict.NotTheCard, "The PC restarted unexpectedly", "no game or test was running");
             }
         }
     }

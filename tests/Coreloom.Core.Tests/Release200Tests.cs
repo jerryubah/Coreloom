@@ -370,6 +370,34 @@ public class Release200Tests
         Assert.Equal(255, read.Tuning.History[0].After!.CoreOffsetMHz);
     }
 
+    [Fact]
+    public void TheActivityLog_StaysInTimeOrder_AndScoresReadAsOneNumberWhenTheyMatch()
+    {
+        var t = new TuningSettings();
+        t.AddEvent(Dec12.AddHours(2), "the newest");
+        t.AddEvent(Dec12, "the oldest");
+        t.AddEvent(Dec12.AddHours(1), "in between"); // a restart judged at the next start carries the restart's own time
+        Assert.Equal(["the newest", "in between", "the oldest"], t.History.Select(e => e.Text));
+
+        Assert.Equal("403,623", ScoreSearch.Range([403_623.2, 403_622.9, 403_623]));
+        Assert.Equal("401,200–403,900", ScoreSearch.Range([403_900, 401_200, 402_000]));
+        Assert.Equal("", ScoreSearch.Range([]));
+    }
+
+    [Fact]
+    public void AVerdict_SaysWhatHappened_AndWhyItWasntTheCard()
+    {
+        var notCard = CardFaults.Judge(Crash("dxgi.dll"));
+        Assert.Equal("SOTTR.exe crashed in dxgi.dll", notCard.What);
+        Assert.Equal("outside NVIDIA's graphics driver, with no driver reset", notCard.Why);
+        var card = CardFaults.Judge(Crash("nvwgf2umx.dll"));
+        Assert.Equal("SOTTR.exe crashed inside NVIDIA's graphics driver (nvwgf2umx.dll)", card.What);
+        Assert.Null(card.Why);
+        var restart = CardFaults.Judge(new FaultEvent { Source = FaultSource.UnexpectedRestart, At = Dec12, StopCode = 0 });
+        Assert.Equal("The PC restarted unexpectedly", restart.What);
+        Assert.Equal("no game or test was running", restart.Why);
+    }
+
     // ---- Older versions' tunings ------------------------------------------------------------------------------------
 
     [Fact]

@@ -35,6 +35,9 @@ internal sealed class SimulatedCard : IGpuTuningService
 
     public FaultEvent? Restart { get; set; }
 
+    /// <summary>The benchmark throws on this run (1 = the first), as a driver failure would.</summary>
+    public int ThrowOnRun { get; set; }
+
     private bool _hot;
 
     public GpuTuningStatus Status() => new()
@@ -81,6 +84,11 @@ internal sealed class SimulatedCard : IGpuTuningService
         cancellationToken.ThrowIfCancellationRequested();
         Applied = Limits.Clamp(tune);
         Runs++;
+        if (Runs == ThrowOnRun)
+        {
+            throw new InvalidOperationException("Direct3D: the device stopped answering");
+        }
+
         double core = Applied.CoreOffsetMHz;
         double memory = Applied.MemoryOffsetMHz;
         double compute = 1 + (core / 2800 * 0.9);
@@ -219,7 +227,7 @@ public class Release200ViewModelTests
 
         Assert.Equal(performance, card.Applied);
         Assert.Equal(3, settings.Current.Tuning.History.Count(e => e.Kind == TuningEventKind.NotTheCard));
-        Assert.Contains("not the overclock, nothing changed", tuning.LatestEvent!.Text);
+        Assert.Equal("SOTTR.exe crashed in dxgi.dll, with +300 MHz core · +2,000 MHz memory applied: not the overclock (outside NVIDIA's graphics driver, with no driver reset). Nothing changed.", tuning.LatestEvent!.Text);
         Assert.Equal("Not the overclock", tuning.LatestEvent.Tag);
 
         // A driver reset: one notch, once for all of its events, and the game crash that went with it adds nothing.
@@ -250,6 +258,7 @@ public class Release200ViewModelTests
         var step = tuning.History.First(e => e.Kind == TuningEventKind.StepBack);
         Assert.True(step.CanUndo);
 
+        clock.Now = clock.Now.AddMinutes(10);
         step.UndoCommand!.Execute(null);
 
         Assert.Equal(300, card.Applied.CoreOffsetMHz);
@@ -374,6 +383,39 @@ public class Release200ViewModelTests
         Assert.Null(settings.Current.Tuning.Search);
         Assert.StartsWith("Stopped.", tuning.RunOutcome);
         Assert.False(tuning.IsRunning);
+        settings.Dispose();
+    }
+
+    [Fact]
+    public async Task ASearchThatFails_PutsBackWhatYouHad()
+    {
+        var (tuning, card, settings, _) = Create(c => c.ThrowOnRun = 6); // in the climb, with a step on the card
+        tuning.TargetText = "400,000";
+        await tuning.FindCommand.ExecuteAsync(null);
+        Assert.True(card.Applied.IsStock);
+        Assert.Null(settings.Current.Tuning.Search);
+        Assert.StartsWith("The search stopped: Direct3D: the device stopped answering", tuning.RunOutcome);
+        Assert.False(tuning.IsRunning);
+        settings.Dispose();
+    }
+
+    [Fact]
+    public async Task AGraphicsStopCode_CountsEvenAfterCoreloomWasClosed()
+    {
+        var proven = new GpuTune { CoreOffsetMHz = 270, MemoryOffsetMHz = 1750 };
+        var (tuning, card, settings, _) = Create(
+            c => c.Restart = new FaultEvent { Source = FaultSource.UnexpectedRestart, At = Start.AddMinutes(-5), StopCode = 0x116 },
+            t =>
+            {
+                t.Applied = proven;
+                t.Card = "NVIDIA GeForce RTX 5090";
+                t.AppliedAt = Start.AddHours(-2);
+                t.AppliedSinceCleanExit = false; // Coreloom was closed; the driver kept the tuning
+                t.AddProof(new ProvenTuning { Tune = proven, Card = "NVIDIA GeForce RTX 5090", At = Start.AddDays(-1), Minutes = 60 });
+            });
+        await tuning.InitializeAsync();
+        Assert.Equal(new GpuTune { CoreOffsetMHz = 255, MemoryOffsetMHz = 1750 }, card.Applied);
+        Assert.Contains("VIDEO_TDR_FAILURE", tuning.LatestEvent!.Text);
         settings.Dispose();
     }
 

@@ -472,9 +472,8 @@ public static class ScoreSearch
 
                 var scores = step.Runs.Select(r => r.Score).ToList();
                 double low = scores.Min();
-                double high = scores.Max();
                 s = s with { FinalScores = scores, LastGoodScore = Median(step.Runs), Points = [.. s.Points, new ScorePoint(s.Testing, Median(step.Runs))] };
-                string held = $"{s.ProveMinutes} minutes of load with every answer checked, then {Number(low)}–{Number(high)} with the card hot";
+                string held = $"{s.ProveMinutes} minutes of load with every answer checked, then {Range(scores)} with the card hot";
                 if (s.Target <= 0 || low >= s.Target)
                 {
                     return Done(s, s.Testing, ScoreSearchEnd.Proven,
@@ -484,7 +483,7 @@ public static class ScoreSearch
                 }
 
                 return Done(s, s.Testing, ScoreSearchEnd.ProvenBelowTarget,
-                    $"{s.Testing.Describe()} is proven stable ({s.ProveMinutes} minutes of load with every answer checked), but with the card hot it scored {Number(low)}–{Number(high)}, under {Number(s.Target)}. Try one step more, or set a lower target.");
+                    $"{s.Testing.Describe()} is proven stable ({s.ProveMinutes} minutes of load with every answer checked), but with the card hot it scored {Range(scores)}, under {Number(s.Target)}. Try one step more, or set a lower target.");
             }
 
             default:
@@ -710,6 +709,20 @@ public static class ScoreSearch
     }
 
     public static string Number(double value) => Math.Round(value).ToString("N0", CultureInfo.InvariantCulture);
+
+    /// <summary>"401,200–403,900", or one number when they round the same.</summary>
+    public static string Range(IReadOnlyCollection<double> scores)
+    {
+        ArgumentNullException.ThrowIfNull(scores);
+        if (scores.Count == 0)
+        {
+            return "";
+        }
+
+        string low = Number(scores.Min());
+        string high = Number(scores.Max());
+        return low == high ? low : $"{low}–{high}";
+    }
 
     private static string Percent(double fraction) => (fraction * 100).ToString("0", CultureInfo.InvariantCulture) + " %";
 }

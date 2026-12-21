@@ -97,9 +97,11 @@ public sealed class TuningSettings
     [JsonIgnore]
     public GpuTune? Retired { get; set; }
 
+    /// <summary>Adds a line in time order, newest first (a restart is judged at the next start, with the restart's own time).</summary>
     public void AddEvent(DateTimeOffset at, string text, TuningEventKind kind = TuningEventKind.Info, GpuTune? before = null, GpuTune? after = null)
     {
-        History.Insert(0, new TuningEvent { At = at, Text = text, Kind = kind, Before = before, After = after });
+        int index = History.FindIndex(e => e.At <= at);
+        History.Insert(index < 0 ? History.Count : index, new TuningEvent { At = at, Text = text, Kind = kind, Before = before, After = after });
         if (History.Count > 60)
         {
             History.RemoveRange(60, History.Count - 60);

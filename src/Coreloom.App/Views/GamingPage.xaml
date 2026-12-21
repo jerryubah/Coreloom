@@ -595,6 +595,7 @@
                   <RowDefinition Height="Auto" />
                   <RowDefinition Height="Auto" />
                   <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Border Width="44" Height="44" CornerRadius="12" Background="{DynamicResource Brush.AccentSoft}" VerticalAlignment="Top">
                   <Path Style="{StaticResource IconPath}" Width="21" Height="21" Data="{StaticResource Icon.Gpu}" Stroke="{DynamicResource Brush.Accent}" />
@@ -605,7 +606,7 @@
                     <Border Style="{StaticResource Badge}" VerticalAlignment="Center" Background="{DynamicResource Brush.AccentSoft}" Margin="0,0,6,2">
                       <TextBlock Text="{Binding AppliedName}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Accent}" />
                     </Border>
-                    <Border VerticalAlignment="Center" Margin="0,0,0,2" Visibility="{Binding IsTuned, Converter={StaticResource BoolToVisibility}}">
+                    <Border VerticalAlignment="Center" Margin="0,0,0,2" Visibility="{Binding ShowProof, Converter={StaticResource BoolToVisibility}}">
                       <Border.Style>
                         <Style TargetType="Border" BasedOn="{StaticResource Badge}">
                           <Setter Property="Background" Value="{DynamicResource Brush.ElevatedSoft}" />
@@ -633,11 +634,45 @@
                   <TextBlock Text="{Binding AppliedDetail}" Style="{StaticResource Text.Secondary}" Margin="0,2,0,0" TextWrapping="Wrap" TextTrimming="None" />
                   <TextBlock Text="{Binding LiveText}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,5,0,0" TextWrapping="Wrap" />
                 </StackPanel>
-                <StackPanel Grid.Row="1" Grid.Column="1" Margin="14,10,0,0" Visibility="{Binding IsTuned, Converter={StaticResource BoolToVisibility}}">
+                <!-- The three scores (2.0.0): the target, what the applied tuning proved hot, the card's own -->
+                <UniformGrid Grid.Row="1" Grid.Column="1" Columns="3" Margin="14,14,0,0">
+                  <c:SquircleBorder Style="{StaticResource Card.Inset}" Padding="12,9" Margin="0,0,8,0" ToolTip="The GPU benchmark score you're aiming for">
+                    <StackPanel>
+                      <TextBlock Text="Target" Style="{StaticResource Text.Label}" />
+                      <TextBlock Text="{Binding TargetScoreText}" Style="{StaticResource Text.Value}" FontSize="19" Margin="0,3,0,0" />
+                    </StackPanel>
+                  </c:SquircleBorder>
+                  <c:SquircleBorder Style="{StaticResource Card.Inset}" Padding="12,9" Margin="0,0,8,0" ToolTip="The lowest of the three runs with the card hot, after the applied tuning's stability test">
+                    <StackPanel>
+                      <TextBlock Text="{Binding ProvenScoreCaption}" Style="{StaticResource Text.Label}" />
+                      <TextBlock Text="{Binding ProvenScoreText}" FontSize="19" Margin="0,3,0,0">
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Value}">
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding ShowProof}" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource Brush.Success}" />
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding IsProven}" Value="False">
+                                <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+                    </StackPanel>
+                  </c:SquircleBorder>
+                  <c:SquircleBorder Style="{StaticResource Card.Inset}" Padding="12,9" ToolTip="Your card at its own settings, measured at the start of the last search">
+                    <StackPanel>
+                      <TextBlock Text="Stock" Style="{StaticResource Text.Label}" />
+                      <TextBlock Text="{Binding StockScoreText}" Style="{StaticResource Text.Value}" FontSize="19" Margin="0,3,0,0" />
+                    </StackPanel>
+                  </c:SquircleBorder>
+                </UniformGrid>
+                <StackPanel Grid.Row="2" Grid.Column="1" Margin="14,12,0,0" Visibility="{Binding ShowProof, Converter={StaticResource BoolToVisibility}}">
                   <TextBlock Text="{Binding ProofText}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
                   <TextBlock Text="{Binding GameTimeText}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,3,0,0" />
                 </StackPanel>
-                <WrapPanel Grid.Row="2" Grid.Column="1" Margin="14,14,0,0">
+                <WrapPanel Grid.Row="3" Grid.Column="1" Margin="14,14,0,0">
                   <Button Style="{StaticResource Button.Primary}" Padding="12,6" Margin="0,0,8,4" Command="{Binding ProveCommand}"
                           Visibility="{Binding CanProve, Converter={StaticResource BoolToVisibility}}"
                           ToolTip="The long stability test for what's applied now: every answer checked, the driver watched, then three runs with the card hot" AutomationProperties.Name="Run stability test">
@@ -659,8 +694,15 @@
                       <TextBlock Text="Reset to stock" Margin="7,0,0,0" FontSize="12.5" />
                     </StackPanel>
                   </Button>
+                  <Button Style="{StaticResource Button.Secondary}" Padding="12,6" Margin="0,0,8,4" Command="{Binding StartUndervoltCommand}"
+                          ToolTip="The clock your card holds now, at a lower voltage: cooler and quieter" AutomationProperties.Name="Automatic undervolt">
+                    <StackPanel Orientation="Horizontal">
+                      <Path Style="{StaticResource IconPath}" Width="13" Height="13" Data="{StaticResource Icon.Power}" />
+                      <TextBlock Text="Automatic undervolt" Margin="7,0,0,0" FontSize="12.5" />
+                    </StackPanel>
+                  </Button>
                 </WrapPanel>
-                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Message}" FontSize="12.5" TextWrapping="Wrap" Margin="14,8,0,0"
+                <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Message}" FontSize="12.5" TextWrapping="Wrap" Margin="14,8,0,0"
                            Visibility="{Binding HasMessage, Converter={StaticResource BoolToVisibility}}">
                   <TextBlock.Style>
                     <Style TargetType="TextBlock">
@@ -685,8 +727,8 @@
                 </StackPanel>
                 <StackPanel Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}">
                   <WrapPanel Margin="0,12,0,0">
-                    <TextBox Style="{StaticResource TextBox.Default}" Width="150" Height="32" Margin="0,0,8,6" Text="{Binding TargetText, UpdateSourceTrigger=PropertyChanged}"
-                             FontFamily="{StaticResource MonoFont}" VerticalContentAlignment="Center" ToolTip="The GPU benchmark score to reach" AutomationProperties.Name="Target score" />
+                    <TextBox x:Name="TargetBox" Style="{StaticResource TextBox.Default}" Width="150" Margin="0,0,8,6" VerticalAlignment="Center" Text="{Binding TargetText, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="The GPU benchmark score to reach" AutomationProperties.Name="Target score" />
                     <Button Style="{StaticResource Button.AccentGradient}" Padding="14,7" Margin="0,0,8,6" Command="{Binding FindCommand}"
                             ToolTip="Find the smallest overclock that reaches this score, then prove it">
                       <StackPanel Orientation="Horizontal">
@@ -698,14 +740,8 @@
                               SelectedItem="{Binding TestMinutes}" ItemStringFormat="{}{0}-minute test" ToolTip="How long the stability test runs" AutomationProperties.Name="Stability test length" />
                   </WrapPanel>
                   <TextBlock Text="{Binding TargetHint}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,2,0,0" />
-                  <TextBlock Text="{Binding FindNote}" Style="{StaticResource Text.Secondary}" TextWrapping="Wrap" TextTrimming="None" Margin="0,8,0,0" />
-                  <Button Style="{StaticResource Button.Subtle}" Padding="12,5" Margin="0,12,0,0" HorizontalAlignment="Left" Command="{Binding StartUndervoltCommand}"
-                          ToolTip="The clock your card holds now, at a lower voltage: cooler and quieter">
-                    <StackPanel Orientation="Horizontal">
-                      <Path Style="{StaticResource IconPath}" Width="13" Height="13" Data="{StaticResource Icon.Power}" />
-                      <TextBlock Text="Automatic undervolt instead" Margin="7,0,0,0" FontSize="12.5" />
-                    </StackPanel>
-                  </Button>
+                  <TextBlock Text="{Binding FindNote}" Style="{StaticResource Text.Secondary}" TextWrapping="Wrap" TextTrimming="None" Margin="0,8,0,0"
+                             Visibility="{Binding ShowFindNote, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
                 <StackPanel Margin="0,12,0,0" Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}">
                   <Grid>
@@ -726,13 +762,17 @@
                            Visibility="{Binding HasRunOutcome, Converter={StaticResource BoolToVisibility}}" />
                 <Button Style="{StaticResource Button.Secondary}" Padding="12,5" Margin="0,10,0,0" HorizontalAlignment="Left" Command="{Binding StepUpCommand}"
                         Visibility="{Binding CanStepUp, Converter={StaticResource BoolToVisibility}}" Content="Try one step more" />
-                <ItemsControl ItemsSource="{Binding RunLog}" Margin="0,10,0,0" Focusable="False" MaxHeight="112">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <TextBlock Text="{Binding}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" TextTrimming="CharacterEllipsis" />
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <!-- Each step and what it scored, newest first, in a small box of its own -->
+                <ScrollViewer MaxHeight="96" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+                              Visibility="{Binding RunLog.Count, Converter={StaticResource HasValueToVisibility}}">
+                  <ItemsControl ItemsSource="{Binding RunLog}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{Binding}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" TextTrimming="CharacterEllipsis" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
               </StackPanel>
             </c:SquircleBorder>
           </c:AdaptiveGrid>

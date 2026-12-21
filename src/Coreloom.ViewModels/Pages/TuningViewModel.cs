@@ -162,6 +162,7 @@ public sealed partial class TuningViewModel : ObservableObject
     private DateTimeOffset? _lastGameTick;
     private double _pendingGameMinutes;
     private DateTimeOffset _gameMinutesSavedAt;
+    private GpuTune? _underTest;
 
     public TuningViewModel(SettingsService settings, IGpuTuningService service, bool isMac, Func<DateTimeOffset>? now = null, Func<string?, double?>? latestScore = null)
     {
@@ -185,7 +186,7 @@ public sealed partial class TuningViewModel : ObservableObject
         OpenActivityLogCommand = new RelayCommand(() => IsActivityLogOpen = true);
         CloseActivityLogCommand = new RelayCommand(() => IsActivityLogOpen = false);
         ResetFanCurveCommand = new RelayCommand(() => SetFanPoints(FanCurves.Default));
-        _service.Fault += (_, fault) => Post(() => _ = OnFaultAsync(fault));
+        _service.Fault += (_, fault) => Post(() => _ = SafelyAsync(() => OnFaultAsync(fault), "Handling a fault"));
         _targetText = Options.TargetScore > 0 ? Options.TargetScore.ToString("N0", CultureInfo.InvariantCulture) : "";
         LoadDraft();
         RebuildPresets();
@@ -211,11 +212,41 @@ public sealed partial class TuningViewModel : ObservableObject
 
     public bool IsTuned => !Options.Applied.IsStock;
 
-    public string AppliedName => Options.Applied.IsStock ? "Stock" : Options.AppliedName ?? "Custom";
+    public string AppliedName => _underTest is not null ? "Testing" : Options.Applied.IsStock ? "Stock" : Options.AppliedName ?? "Custom";
 
-    public string AppliedDetail => Options.Applied.IsStock
-        ? "The card runs on its own clocks, voltage and power limit."
-        : Options.Applied.Describe();
+    public string AppliedDetail => _underTest is { } testing
+        ? $"Under test: {(testing.IsStock ? "the card's own settings" : testing.Describe())}."
+        : Options.Applied.IsStock
+            ? "The card runs on its own clocks, voltage and power limit."
+            : Options.Applied.Describe();
+
+    /// <summary>The proof badge and lines show (a tuning is applied and nothing is under test).</summary>
+    public bool ShowProof => IsTuned && _underTest is null;
+
+    // ---- The three scores: the target, what the applied tuning proved, the card's own ---------------------------
+
+    public string TargetScoreText => TargetScore > 0 ? ScoreSearch.Number(TargetScore) : "—";
+
+    /// <summary>The lowest of the three hot runs after the applied tuning's stability test (or the search's score for a stepped-back one).</summary>
+    public string ProvenScoreText
+    {
+        get
+        {
+            if (Proof is { Scores.Count: > 0 } p)
+            {
+                return ScoreSearch.Number(p.Scores.Min());
+            }
+
+            return Proof is not null && Options.LastSearch is { } last && ScoreSearch.ScoreAt(last.Points, Options.Applied) is double measured
+                ? "≈ " + ScoreSearch.Number(measured)
+                : "—";
+        }
+    }
+
+    public string ProvenScoreCaption => Proof is { Scores.Count: > 0 } ? "Proven, hot" : Proof is not null ? "Proven, from the search" : "Proven score";
+
+    /// <summary>The card at its own settings, measured at the start of the last search.</summary>
+    public string StockScoreText => Options.LastSearch is { BaseScore: > 0 } last ? ScoreSearch.Number(last.BaseScore) : "—";
 
     private ProvenTuning? Proof => IsTuned ? Options.ProofOf(Options.Applied, _status.Card) : null;
 
@@ -249,7 +280,7 @@ public sealed partial class TuningViewModel : ObservableObject
                 return $"Stepped back one notch on {when} from a tuning that passed the stability test.";
             }
 
-            string scores = p.Scores.Count > 0 ? $"; scored {ScoreSearch.Number(p.Scores.Min())}–{ScoreSearch.Number(p.Scores.Max())} hot" : "";
+            string scores = p.Scores.Count > 0 ? $"; scored {ScoreSearch.Range(p.Scores)} hot" : "";
             return $"Passed a {p.Minutes}-minute stability test on {when}{scores}.";
         }
     }
@@ -374,12 +405,16 @@ public sealed partial class TuningViewModel : ObservableObject
             }
 
             OnPropertyChanged(nameof(TargetScore));
+            OnPropertyChanged(nameof(TargetScoreText));
             OnPropertyChanged(nameof(TargetHint));
             FindCommand.NotifyCanExecuteChanged();
         }
     }
 
     public int TargetScore => Options.TargetScore;
+
+    /// <summary>What Find settings does, until there's a result to show instead.</summary>
+    public bool ShowFindNote => !IsRunning && !HasRunOutcome;
 
     /// <summary>The card's latest Benchmarking result, as a starting point for the target.</summary>
     public double? LatestScore => _latestScore?.Invoke(_status.Card);
@@ -425,7 +460,7 @@ public sealed partial class TuningViewModel : ObservableObject
     }
 
     public string FindNote =>
-        $"Coreloom warms your card up, then raises the core and memory in turns, checking each step and measuring its score, and stops at the smallest overclock that reaches the target. That gets the {Options.TestMinutes}-minute stability test, then three runs with the card hot. Play nothing meanwhile; you can stop at any time.";
+        $"Raises the core and memory in turns, checking and measuring each step, and stops at the smallest overclock that reaches the target. Then the {Options.TestMinutes}-minute stability test and three runs with the card hot.";
 
     /// <summary>The last search ended proven but under the target: one more step can be tried.</summary>
     public bool CanStepUp => Options.LastSearch is { End: ScoreSearchEnd.ProvenBelowTarget } last && last.Result == Options.Applied;
@@ -723,6 +758,7 @@ public sealed partial class TuningViewModel : ObservableObject
             {
                 StopCommand.NotifyCanExecuteChanged();
                 OnPropertyChanged(nameof(CanProve));
+                OnPropertyChanged(nameof(ShowFindNote));
             }
         }
     }
@@ -754,6 +790,7 @@ public sealed partial class TuningViewModel : ObservableObject
             if (SetProperty(ref _runOutcome, value))
             {
                 OnPropertyChanged(nameof(HasRunOutcome));
+                OnPropertyChanged(nameof(ShowFindNote));
             }
         }
     }
@@ -864,7 +901,7 @@ public sealed partial class TuningViewModel : ObservableObject
         var ended = ScoreSearch.AfterInterruption(search, pcStopped);
         if (verdict is { Verdict: FaultVerdict.NotTheCard })
         {
-            ended = ended with { Outcome = $"{Capitalize(verdict.Reason)} during the search, which wasn't the card. Nothing was proven; find settings again when you're ready." };
+            ended = ended with { Outcome = $"{verdict.What} during the search, which wasn't the card ({verdict.Why}). Nothing was proven; find settings again when you're ready." };
         }
         _settings.Update(Section, s =>
         {
@@ -889,7 +926,9 @@ public sealed partial class TuningViewModel : ObservableObject
     private async Task RestoreAsync(DateTimeOffset now)
     {
         var applied = Options.Applied;
-        if (Options.AppliedSinceCleanExit && Options.AppliedAt is { } at && _service.UnexpectedRestartSince(at) is { } restart)
+        // The driver keeps a tuning after Coreloom closes, so a restart since it was applied is judged either way; with no
+        // game marked as running (Coreloom wasn't there to mark one), only a graphics stop code is the card's.
+        if (Options.AppliedAt is { } at && _service.UnexpectedRestartSince(at) is { } restart)
         {
             var fault = restart with
             {
@@ -900,7 +939,7 @@ public sealed partial class TuningViewModel : ObservableObject
             if (verdict.Verdict == FaultVerdict.Card && Options.Stabilizer)
             {
                 // Windows restarted, so the card is at stock: the stepped-back tuning comes back only if it's proven.
-                var after = await StepBackAsync(fault.At, verdict.Reason, Options.InGameProgram, apply: false);
+                var after = await StepBackAsync(fault.At, verdict.What, Options.InGameProgram, apply: false);
                 if (!after.IsStock && Options.ProofOf(after, _status.Card) is not null && Options.ApplyAtStartup)
                 {
                     await ApplyCoreAsync(after, Options.AppliedName, keepCounts: true);
@@ -910,7 +949,7 @@ public sealed partial class TuningViewModel : ObservableObject
                     await ApplyCoreAsync(GpuTune.Stock, null, keepCounts: true);
                     if (!after.IsStock)
                     {
-                        Warn($"{Capitalize(verdict.Reason)} with your tuning, so the stabilizer stepped it back to {after.Describe()}. It isn't proven, so your card stays at stock until you apply it again.");
+                        Warn($"{verdict.What} with your tuning, so the stabilizer stepped it back to {after.Describe()}. It isn't proven, so your card stays at stock until you apply it again.");
                     }
                 }
 
@@ -919,11 +958,11 @@ public sealed partial class TuningViewModel : ObservableObject
 
             if (verdict.Verdict == FaultVerdict.NotTheCard)
             {
-                Log(fault.At, $"{Capitalize(verdict.Reason)} with {applied.Describe()}: not the overclock, nothing changed.", TuningEventKind.NotTheCard);
+                Log(fault.At, NotTheCardText(verdict, applied), TuningEventKind.NotTheCard);
             }
             else
             {
-                Log(fault.At, $"{Capitalize(verdict.Reason)} with {applied.Describe()} (the stabilizer is off).");
+                Log(fault.At, $"{verdict.What}, with {applied.Describe()} applied (the stabilizer is off).");
             }
         }
 
@@ -1127,7 +1166,17 @@ public sealed partial class TuningViewModel : ObservableObject
         try
         {
             Say($"Checking {name} on your card ({CheckSeconds} seconds of load)…");
-            var result = await _service.TestAsync(tune, CheckSeconds, null, CancellationToken.None);
+            TuningTestResult result;
+            try
+            {
+                result = await _service.TestAsync(tune, CheckSeconds, null, CancellationToken.None);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                Coreloom.Core.Diagnostics.Log.Warn(Section, $"Checking {name} failed.", e);
+                result = new TuningTestResult(false, 0, 0, e.Message);
+            }
+
             if (!result.Passed)
             {
                 await ApplyCoreAsync(previous, previousName, keepCounts: true);
@@ -1194,7 +1243,7 @@ public sealed partial class TuningViewModel : ObservableObject
     {
         int target = TargetScore;
         var state = ScoreSearch.Start(target, Limits, Options.Applied, Options.TestMinutes, Options.CrashPoint);
-        return RunAsync(state, $"Score target: {ScoreSearch.Number(target)}", "Score target");
+        return RunAsync(state, $"Finding settings for {ScoreSearch.Number(target)}", "Score target");
     }
 
     private Task ProveAsync() =>
@@ -1202,7 +1251,7 @@ public sealed partial class TuningViewModel : ObservableObject
 
     private Task StepUpAsync() =>
         Options.LastSearch is { } last
-            ? RunAsync(ScoreSearch.StepUp(last, Limits), $"Score target: {ScoreSearch.Number(last.Target)}, one step more", "Score target")
+            ? RunAsync(ScoreSearch.StepUp(last, Limits), $"One step more for {ScoreSearch.Number(last.Target)}", "Score target")
             : Task.CompletedTask;
 
     /// <summary>Runs a search (or a stability test) step by step, saving where it is after every step.</summary>
@@ -1244,18 +1293,29 @@ public sealed partial class TuningViewModel : ObservableObject
             RunProgress = 1;
             await FinishAsync(state, resultName);
         }
-        catch (OperationCanceledException)
+        catch (Exception e)
         {
+            // Stopped, or something failed: the step under test never stays on the card.
             _settings.Update(Section, s =>
             {
                 s.Tuning.Search = null;
                 s.Tuning.SearchAt = null;
             });
             await ApplyCoreAsync(start, startName, keepCounts: true);
-            RunOutcome = $"Stopped. Coreloom put back {(start.IsStock ? "stock" : startName ?? start.Describe())}.";
+            string back = start.IsStock ? "stock" : startName ?? start.Describe();
+            if (e is OperationCanceledException)
+            {
+                RunOutcome = $"Stopped. Coreloom put back {back}.";
+            }
+            else
+            {
+                Coreloom.Core.Diagnostics.Log.Warn(Section, "The search failed.", e);
+                RunOutcome = $"The search stopped: {e.Message}. Coreloom put back {back}.";
+            }
         }
         finally
         {
+            UnderTest(null);
             IsRunning = false;
             IsBusy = false;
             RunStep = "";
@@ -1269,6 +1329,7 @@ public sealed partial class TuningViewModel : ObservableObject
     private async Task<ScoreSearchStep> RunStepAsync(ScoreSearchState state, CancellationToken token)
     {
         var tune = state.Testing;
+        UnderTest(tune);
         string what = tune.IsStock ? "your card's own settings" : tune.Describe();
         switch (state.Phase)
         {
@@ -1443,6 +1504,7 @@ public sealed partial class TuningViewModel : ObservableObject
                 };
                 var saved = state;
                 _settings.Update(Section, s => s.Tuning.Scan = saved);
+                UnderTest(state.Testing);
                 int step = state.Steps;
                 var progress = new Progress<TuningTestProgress>(p => RunProgress = Math.Min(0.98, (step + p.Fraction) / Math.Max(12, step + 2)));
                 var result = await _service.TestAsync(state.Testing, seconds, progress, token);
@@ -1464,14 +1526,20 @@ public sealed partial class TuningViewModel : ObservableObject
             RunOutcome = outcome;
             Log(_now(), $"Automatic undervolt: {state.Outcome}");
         }
-        catch (OperationCanceledException)
+        catch (Exception e)
         {
             _settings.Update(Section, s => s.Tuning.Scan = null);
             await ApplyCoreAsync(start, startName, keepCounts: true);
-            RunOutcome = $"Stopped. Coreloom put back {(start.IsStock ? "stock" : startName ?? start.Describe())}.";
+            string back = start.IsStock ? "stock" : startName ?? start.Describe();
+            RunOutcome = e is OperationCanceledException ? $"Stopped. Coreloom put back {back}." : $"The undervolt stopped: {e.Message}. Coreloom put back {back}.";
+            if (e is not OperationCanceledException)
+            {
+                Coreloom.Core.Diagnostics.Log.Warn(Section, "The automatic undervolt failed.", e);
+            }
         }
         finally
         {
+            UnderTest(null);
             IsRunning = false;
             IsBusy = false;
             RunStep = "";
@@ -1515,25 +1583,28 @@ public sealed partial class TuningViewModel : ObservableObject
         }
 
         var verdict = CardFaults.Judge(fault, _driverResets);
-        string with = Options.Applied.Describe();
         if (verdict.Verdict == FaultVerdict.NotTheCard)
         {
-            Log(fault.At, $"{Capitalize(verdict.Reason)} with {with}: not the overclock, nothing changed.", TuningEventKind.NotTheCard);
+            Log(fault.At, NotTheCardText(verdict, Options.Applied), TuningEventKind.NotTheCard);
             return;
         }
 
         if (!Options.Stabilizer)
         {
-            Log(fault.At, $"{Capitalize(verdict.Reason)} with {with} (the stabilizer is off).");
-            Warn($"{Capitalize(verdict.Reason)} with your tuning. The stabilizer is off, so nothing changed.");
+            Log(fault.At, $"{verdict.What}, with {Options.Applied.Describe()} applied (the stabilizer is off).");
+            Warn($"{verdict.What} with your tuning. The stabilizer is off, so nothing changed.");
             return;
         }
 
-        await StepBackAsync(fault.At, verdict.Reason, fault.Program);
+        await StepBackAsync(fault.At, verdict.What, fault.Program);
     }
 
+    /// <summary>"SOTTR.exe crashed in dxgi.dll, with +270 MHz core applied: not the overclock (outside NVIDIA's graphics driver, with no driver reset). Nothing changed."</summary>
+    private static string NotTheCardText(FaultJudgement verdict, GpuTune tune) =>
+        $"{verdict.What}, with {tune.Describe()} applied: not the overclock{(verdict.Why is { } why ? $" ({why})" : "")}. Nothing changed.";
+
     /// <summary>One notch back after a fault of the card: logged with what it was, undoable, and the score it gives if known.</summary>
-    private async Task<GpuTune> StepBackAsync(DateTimeOffset at, string reason, string? program, bool apply = true)
+    private async Task<GpuTune> StepBackAsync(DateTimeOffset at, string what, string? program, bool apply = true)
     {
         var before = Options.Applied;
         var after = Limits.Clamp(Stabilizer.StepBack(before, Options.StepsBack));
@@ -1556,12 +1627,12 @@ public sealed partial class TuningViewModel : ObservableObject
                 : $" In the search it scored about {ScoreSearch.Number(measured)} there.";
         }
 
-        string text = $"{Capitalize(reason)} with {before.Describe()}: stepped back one notch to {after.Describe()}.{score}";
+        string text = $"{what}, with {before.Describe()} applied: stepped back one notch to {after.Describe()}.{score}";
         Log(at, text, TuningEventKind.StepBack, before, after);
         if (apply)
         {
             await ApplyCoreAsync(after, after.IsStock ? null : Options.AppliedName, keepCounts: true);
-            Warn($"{Capitalize(reason)}, so the stabilizer stepped your tuning back one notch to {after.Describe()}. You can undo it in the activity log.{score}");
+            Warn($"{what}, so the stabilizer stepped your tuning back one notch to {after.Describe()}. You can undo it in the activity log.{score}");
         }
 
         return after;
@@ -1685,10 +1756,29 @@ public sealed partial class TuningViewModel : ObservableObject
         RebuildHistory();
     }
 
+    /// <summary>The tuning a search, test or scan has on the card now (null when none runs).</summary>
+    private void UnderTest(GpuTune? tune)
+    {
+        if (_underTest == tune)
+        {
+            return;
+        }
+
+        _underTest = tune;
+        OnPropertyChanged(nameof(AppliedName));
+        OnPropertyChanged(nameof(AppliedDetail));
+        OnPropertyChanged(nameof(ShowProof));
+    }
+
     private void ProofChanged()
     {
         OnPropertyChanged(nameof(IsProven));
         OnPropertyChanged(nameof(CanProve));
+        OnPropertyChanged(nameof(ShowProof));
+        OnPropertyChanged(nameof(ProvenScoreText));
+        OnPropertyChanged(nameof(ProvenScoreCaption));
+        OnPropertyChanged(nameof(StockScoreText));
+        OnPropertyChanged(nameof(TargetScoreText));
         OnPropertyChanged(nameof(ProofBadge));
         OnPropertyChanged(nameof(ProofText));
         OnPropertyChanged(nameof(GameTimeText));
@@ -1709,7 +1799,7 @@ public sealed partial class TuningViewModel : ObservableObject
 
         foreach (var e in Options.History)
         {
-            var undo = ReferenceEquals(e, undoable) ? new RelayCommand(() => _ = UndoAsync(e), () => !IsBusy) : null;
+            var undo = ReferenceEquals(e, undoable) ? new RelayCommand(() => _ = SafelyAsync(() => UndoAsync(e), "Undoing a step back"), () => !IsBusy) : null;
             History.Add(new TuningEventViewModel(e, undo));
         }
 
@@ -1723,7 +1813,20 @@ public sealed partial class TuningViewModel : ObservableObject
         RebuildHistory();
     }
 
-    private static string Capitalize(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
+    /// <summary>Runs a fire-and-forget step, logging what goes wrong instead of losing it.</summary>
+    private async Task SafelyAsync(Func<Task> work, string what)
+    {
+        try
+        {
+            await work();
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Coreloom.Core.Diagnostics.Log.Warn(Section, $"{what} failed.", e);
+            Warn($"{what} failed: {e.Message}");
+        }
+    }
+
 
     private string AppliedNameOf(GpuTune tune) => Options.AppliedName ?? tune.Describe();
 
