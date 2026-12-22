@@ -83,6 +83,34 @@ jobs:
           fi
           PRERELEASES=1 bash build/mac/update-test.sh ${{ matrix.arch }} out/prerelease-from-$latest release:$latest
 
+      # Someone on a pre-release of the latest release (2.0.0-beta.1 when 2.0.0 is out), with Include pre-release
+      # versions on (how the test version was offered) and off (a copy downloaded from GitHub).
+      - name: Update the pre-release before the latest release to it (Include pre-release versions on and off)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pre="$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${{ github.repository }}/releases?per_page=30" | python3 -c '
+          import json, sys
+          releases = [r for r in json.load(sys.stdin) if not r["draft"]]
+          suffix = "-macos-${{ matrix.arch }}.zip"
+          if releases and not releases[0]["prerelease"]:
+              for r in releases[1:]:
+                  if not r["prerelease"]:
+                      break
+                  if any(a["name"].endswith(suffix) for a in r["assets"]):
+                      print(r["tag_name"].lstrip("v"))
+                      break
+          ')"
+          if [ -z "$pre" ]; then
+            echo "No pre-release between the latest release and the one before it."
+            exit 0
+          fi
+          status=0
+          PRERELEASES=1 bash build/mac/update-test.sh ${{ matrix.arch }} out/from-$pre-prereleases-on release:$pre || status=1
+          bash build/mac/update-test.sh ${{ matrix.arch }} out/from-$pre release:$pre || status=1
+          exit $status
+
       - name: Publish the outputs
         if: always()
         run: |

@@ -8,6 +8,7 @@
 # With release:<version> (e.g. release:1.6.0) the old copy is that release's own Mac app, downloaded from GitHub, so
 # the updater that ships in it is the one tested. With PRERELEASES=1 the old copy has Settings › Updates › Include
 # pre-release versions on, and the newest release counts even when it's a pre-release (2.0.0-beta.1, say).
+# The old copy can itself be a pre-release (release:2.0.0-beta.1).
 set -uo pipefail
 
 ARCH="${1:?arch}"
@@ -103,6 +104,9 @@ grep -q "updated" "$LOGS/update.log" 2> /dev/null || fail "the update helper did
 pgrep -x Coreloom > /dev/null || fail "the new version isn't running"
 codesign --verify --deep --strict "$APP" || fail "the updated app's signature"
 grep -q "starting (args: --updated" "$LOGS"/coreloom*.log 2> /dev/null || fail "the new version didn't start with --updated"
+# The full version it logs at startup, so 2.0.0-beta.1 restarting isn't taken for 2.0.0 (both bundles say 2.0.0).
+grep -qE "Coreloom ${latest//./\\.}[+ ].*starting \\(args: --updated" "$LOGS"/coreloom*.log 2> /dev/null \
+  || fail "the version that started after the update isn't $latest"
 
 {
   echo; echo "## update.log"; echo '```'; cat "$LOGS/update.log" 2> /dev/null; echo '```'
