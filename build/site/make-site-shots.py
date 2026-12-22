@@ -9,8 +9,8 @@ mac-appearance.webp, Settings › Appearance scrolled to the sidebar's look and 
 mac-boosts.webp, the Gaming page scrolled to its performance boosts; and since 1.9.5 windows-overlay.webp, the overlay's
 settings open with Real FPS and Input latency in its preview (over the Gaming page since 1.9.6); and since 1.9.9
 {mac,windows}-versions.webp, Settings › Updates scrolled to Other versions with 1.9.6 chosen, and windows-processor.webp,
-the Processor page with its health card speaking of a liquid cooler. (1.9.6–1.9.8's windows-tuning.webp went with
-Overclocking & Undervolting.))
+the Processor page with its health card speaking of a liquid cooler; and since 2.0.0 windows-tuning.webp, the Gaming page
+scrolled to Overclocking & Undervolting with a proven score target (1.9.6–1.9.8 had one too).)
 
 From the 2× window pictures of the sample machines (1440 × 960 points, so 2880 × 1920 pixels):
   Mac:     tools/Coreloom.MacShots (overview.png, overview-light.png, gaming.png, optimize.png, storage-speedtest.png,
@@ -24,7 +24,7 @@ From the 2× window pictures of the sample machines (1440 × 960 points, so 2880
   Windows: tools/Coreloom.PageShots on Windows (windows-overview.png, windows-overview-light.png, windows-gaming.png,
            windows-optimize.png, windows-overview-aurora.png, windows-overview-dunes.png, windows-gaming-boosts.png,
            windows-drivers.png, windows-applications.png, windows-sidebar-liquid.png, windows-overlay-settings.png,
-           windows-versions.png and windows-processor.png on the pageshots-output branch).
+           windows-versions.png, windows-processor.png and windows-tuning.png on the pageshots-output branch).
 
     python3 build/site/make-site-shots.py <MacShots folder> <PageShots folder>
 """
@@ -78,7 +78,7 @@ def main():
                          ("windows-gaming-boosts", "windows-boosts"), ("windows-drivers", "windows-drivers"),
                          ("windows-applications", "windows-applications"), ("windows-sidebar-liquid", "windows-sidebar"),
                          ("windows-overlay-settings", "windows-overlay"), ("windows-versions", "windows-versions"),
-                         ("windows-processor", "windows-processor")]:
+                         ("windows-processor", "windows-processor"), ("windows-tuning", "windows-tuning")]:
         path = windows / f"{source}.png"
         if path.exists():
             save(Image.open(path), name)

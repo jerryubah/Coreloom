@@ -1203,6 +1203,25 @@ release built, signed and opened the Apple silicon app); started again, it passe
 - Updating from 1.9.4 to 1.9.5 inside the Windows app (*Settings › Updates*); the release carries the versioned installer and portable zip the Windows updater looks for, as every release since 1.2.0 has.
 - The 1.9.0–1.9.4 items still open.
 
+## 2.0.0: Overclocking & Undervolting rebuilt, for everyone
+
+Jerry's request (2026-12-21, 23:11): publish 2.0.0 as the public release. 2.0.0 is the code of 2.0.0-beta.1
+(c35addc); only the version, the changelog, the README, the website and their pictures change, so the beta's
+verification below holds for it.
+
+### Verified
+
+| What | How | Result |
+|---|---|---|
+| Same code as the beta | `git diff c35addc -- src tests build .github` on the release commit | ✅ the app and its tests unchanged; only the picture scripts and the Mac update test (its pre-release mode, 03bbba2) differ, neither part of the app |
+| Pictures | Page shots run 50862614235 (shots-200d, the beta's code): every Windows picture on the website redrawn, plus *Overclocking & Undervolting* proven (`site/assets/windows-tuning.webp`, the whole Gaming page) and the section alone for the README (`assets/readme/coreloom-tuning.webp`); each viewed. The Mac pictures are 1.9.9's: nothing changed on a Mac | ✅ |
+| Website before publishing | The page served locally and opened as a Windows, Mac, 820-pixel and phone visitor: *New in 2.0.0* with the tuning picture for both, the fourth line *No promises a chip can't keep* on Windows and *On your Mac* on a Mac, nothing wider than the window, the badge on one line on a 360-pixel phone | ✅ |
+
+### Not verified yet
+
+- Everything on Jerry's RTX 5090, as for the beta: nothing in 2.0.0 has run on his card yet.
+- Updating from 1.9.9 or the beta on Windows (the Windows installer step).
+
 ## 2.0.0-beta.1: Overclocking & Undervolting rebuilt (a test version)
 
 Jerry's request (2026-12-21): bring Overclocking & Undervolting back for 2.0.0, but only once it's certain the
