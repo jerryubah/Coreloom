@@ -99,6 +99,7 @@ internal static partial class OverlayCheck
         }
 
         await ViewsCostAsync(game, output, md, shell, data);
+        await CrowdAsync(game, output, md, shell, data);
         service.Dispose();
         md.AppendLine();
     }
@@ -177,6 +178,54 @@ internal static partial class OverlayCheck
             double median = Median(fps[way]);
             string added = way == "nothing" || baseline <= 0 || median <= 0 ? "—" : $"{(1e6 / median) - (1e6 / baseline):0} µs";
             md.AppendLine($"| {way} | {median:0.0} | {string.Join(", ", fps[way].Select(v => v.ToString("0", CultureInfo.InvariantCulture)))} | {added} | {string.Join(", ", longest[way].Select(v => v.ToString("0.0", CultureInfo.InvariantCulture)))} |");
+        }
+
+        md.AppendLine();
+    }
+
+    /// <summary>
+    /// A game with 40,000 textures that makes and releases one every frame: whether Windows' list of them arrives whole,
+    /// how long it takes, and whether the game hitches while it is made.
+    /// </summary>
+    private static async Task CrowdAsync(string game, string output, StringBuilder md, ShellViewModel shell, SampleData data)
+    {
+        data.Settings.Update("Overlay", s => s.Overlay.Enabled = false);
+        md.AppendLine("### A game with 40,000 textures");
+        md.AppendLine();
+        foreach (bool measured in new[] { false, true, false, true, false, true })
+        {
+            string file = Path.Combine(output, $"probe-views-crowd-{(measured ? "measured" : "alone")}.txt");
+            using var graphics = measured ? new EtwGraphicsSource() : null;
+            var run = RunProbeAsync(game, "--seconds 12 --d3d12 --scene --objects 40000 --vsync", file);
+            int pid = 0;
+            for (int i = 0; i < 40 && pid == 0; i++)
+            {
+                await Pump(shell, data, 0.25);
+                pid = FindProbe();
+            }
+
+            await Pump(shell, data, 6);
+            string said = string.Empty;
+            if (graphics is not null)
+            {
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                graphics.Follow(pid);
+                double first = 0;
+                for (int i = 0; i < 40 && watch.Elapsed.TotalSeconds < 5; i++)
+                {
+                    await Pump(shell, data, 0.1);
+                    if (first == 0 && graphics.Get(pid)?.Resources >= 40_000)
+                    {
+                        first = watch.Elapsed.TotalSeconds;
+                    }
+                }
+
+                var summary = graphics.Get(pid);
+                said = $"; Coreloom knows {summary?.Resources ?? 0} textures and buffers and {summary?.Pipelines ?? 0} pipelines, all of them after {(first > 0 ? first.ToString("0.0", CultureInfo.InvariantCulture) + " s" : "never")}, {graphics.EventsSeen} events, {graphics.EventsLost()} lost";
+            }
+
+            var result = await run;
+            md.AppendLine($"- {(measured ? "Followed" : "Alone")}: {Get(result, "fps_mean")} FPS with vsync, longest frame {Get(result, "longest_ms")} ms, {Get(result, "frames_over_50ms")} frames over 50 ms{said}{(result.TryGetValue("error", out string? error) ? $"; error: {error}" : "")}.");
         }
 
         md.AppendLine();

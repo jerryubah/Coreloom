@@ -12,7 +12,8 @@ namespace Coreloom.FrameProbe;
 /// (NVIDIA PC Latency markers on every frame, or on every other one as with 2× frame generation), <c>--topmost</c> (a
 /// screen-filling window that puts itself back on top every 100 ms, as exclusive-fullscreen games do) and
 /// <c>--present-test</c> (since 1.9.8: a DXGI_PRESENT_TEST present before every frame, as some engines make to see whether
-/// their window can still be shown), <c>--scene</c> (the graphics objects a game makes, see <see cref="Scene"/>) and <c>--out file</c> (what it measured, one "name=value" per line).
+/// their window can still be shown), <c>--scene</c> (the graphics objects a game makes, see <see cref="Scene"/>), <c>--objects N</c> (as many textures as a big game keeps, one more
+/// made and one released every frame; Direct3D 12) and <c>--out file</c> (what it measured, one "name=value" per line).
 /// </summary>
 internal static unsafe partial class Program
 {
@@ -27,6 +28,7 @@ internal static unsafe partial class Program
         bool d3d12 = false;
         bool presentTest = false;
         bool scene = false;
+        int objects = 0;
         string pcl = "none";
         string? output = null;
         for (int i = 0; i < args.Length; i++)
@@ -39,6 +41,7 @@ internal static unsafe partial class Program
                 case "--d3d12": d3d12 = true; break;
                 case "--present-test": presentTest = true; break;
                 case "--scene": scene = true; break;
+                case "--objects": objects = int.Parse(args[++i], CultureInfo.InvariantCulture); break;
                 case "--pcl": pcl = args[++i]; break;
                 case "--out": output = args[++i]; break;
             }
@@ -47,7 +50,7 @@ internal static unsafe partial class Program
         var report = new StringBuilder();
         try
         {
-            Run(seconds, vsync, topmost, d3d12, pcl, presentTest, scene, report);
+            Run(seconds, vsync, topmost, d3d12, pcl, presentTest, scene, objects, report);
         }
         catch (Exception e)
         {
@@ -66,7 +69,7 @@ internal static unsafe partial class Program
         return 0;
     }
 
-    private static void Run(double seconds, bool vsync, bool topmost, bool d3d12, string pcl, bool presentTest, bool scene, StringBuilder report)
+    private static void Run(double seconds, bool vsync, bool topmost, bool d3d12, string pcl, bool presentTest, bool scene, int objects, StringBuilder report)
     {
         int screenW = GetSystemMetrics(0), screenH = GetSystemMetrics(1);
         (int x, int y, int w, int h) = topmost ? (0, 0, screenW, screenH) : (120, 120, 960, 540);
@@ -100,6 +103,13 @@ internal static unsafe partial class Program
             }
         }
 
+        Scene.Crowd? crowd = null;
+        if (objects > 0 && d3d12)
+        {
+            crowd = new Scene.Crowd(renderer.Device, objects);
+            crowd.Fill(report);
+        }
+
         var perSecond = new List<int>();
         long start = Stopwatch.GetTimestamp(), secondStart = start, lastTopCheck = start;
         long end = start + (long)(seconds * Stopwatch.Frequency);
@@ -125,6 +135,7 @@ internal static unsafe partial class Program
                 markers.Mark(2, frameId); // render submit start
             }
 
+            crowd?.Frame();
             renderer.Draw((total % 120) / 120f, 0.2f, 0.4f);
             if (markers is not null && own)
             {

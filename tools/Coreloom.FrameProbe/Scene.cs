@@ -158,6 +158,45 @@ internal static unsafe class Scene
         report.AppendLine($"scene_render={RenderWidth}x{RenderHeight}");
     }
 
+    /// <summary>
+    /// <c>--objects N</c>: as many textures as a big game keeps (small ones, placed in one heap), and what a frame of such a
+    /// game does with them: makes one and lets one go, so a hitch while Windows lists them all would show in the frame times.
+    /// </summary>
+    public sealed class Crowd(IntPtr device, int count)
+    {
+        private readonly IntPtr _heap = Heap(device, (count + 2L) * 4096, 0x4 | 0x40);
+        private IntPtr _streamed;
+        private int _turn;
+
+        public void Fill(StringBuilder report)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                Make(i);
+            }
+
+            report.AppendLine($"scene_objects={count}");
+        }
+
+        public void Frame()
+        {
+            var last = _streamed;
+            _streamed = Make(count + (_turn++ % 2));
+            if (last != IntPtr.Zero)
+            {
+                ((delegate* unmanaged[Stdcall]<IntPtr, uint>)Vt(last, 2))(last); // Release
+            }
+        }
+
+        private IntPtr Make(int slot)
+        {
+            byte* desc = stackalloc byte[56];
+            Describe(desc, 16, 16, 1, 28, 0);
+            *(ulong*)(desc + 8) = 4096; // small textures
+            return Placed(device, _heap, slot * 4096L, desc, 0);
+        }
+    }
+
     /// <summary>Five compute and seven graphics pipelines.</summary>
     private static int Pipelines(IntPtr device)
     {
