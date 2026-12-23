@@ -1,0 +1,38 @@
+2026-12-23 20:57:30.151 INF [App] Coreloom 2.0.0+dc7dca97443d9c8d8f4e44518e215a467008779e starting (args: ; bundle: /Applications/Coreloom.app; macOS 15.8.3, X64, .NET 10.0.16, PID 6454; Apple silicon: False; virtual machine: True).
+2026-12-23 20:57:30.592 INF [App] First launch: Mac defaults applied.
+2026-12-23 20:57:33.728 INF [Notifications] Notifications aren't allowed (System Settings › Notifications › Coreloom).
+2026-12-23 20:57:33.915 INF [Telemetry] Telemetry started (7 providers, interval 1000 ms).
+2026-12-23 20:57:34.007 INF [Sensors] Sensors: SMC (1 fan, 13 temperature keys, system power, CPU power).
+2026-12-23 20:57:34.898 INF [Appearance] Background: Gradient coreloom drawn at 1360×880 (frost 340×220) in 86 ms.
+2026-12-23 20:57:34.924 INF [Telemetry] Coreloom process: Running in 4 ms
+2026-12-23 20:57:34.925 INF [Telemetry] Mac sensors: Running in 144 ms — Mac mini (Macmini6,2); 1 fan(s); 13 temperature groups; sensors: SMC (1 fan, 13 temperature keys, system power, CPU power)
+2026-12-23 20:57:34.925 INF [Telemetry] macOS processor counters: Running in 102 ms — Intel Core i7-8700B: 4 threads; sensors: SMC (1 fan, 13 temperature keys, system power, CPU power)
+2026-12-23 20:57:34.925 INF [Telemetry] macOS memory: Running in 55 ms — 14 GB physical memory
+2026-12-23 20:57:34.925 INF [Telemetry] macOS storage: Running in 150 ms — 1 disk(s), 1 volume(s)
+2026-12-23 20:57:34.925 INF [Telemetry] macOS network: Running in 98 ms — 1 interface(s), primary en0
+2026-12-23 20:57:34.925 INF [Telemetry] macOS graphics drivers: Running in 6 ms — Apple Paravirtualized Graphics Device
+2026-12-23 20:57:36.777 INF [Window] Title bar: glass 10,10 232×860; close 26,22 14×16; minimize 46,22 14×16; zoom 66,22 14×16; collapse (220,31) → AvnView; first page (126,121) → AvnView; range (1201,57) → AvnView; freeze (1315,57) → AvnView; glass top (126,14) → AvnView
+2026-12-23 20:57:46.037 INF [Alerts] CPU temperature: CPU temperature is 98 °C — above your 97 °C threshold for 10 s.
+2026-12-23 20:57:56.758 INF [Updates] Coreloom 2.0.1 downloaded and verified (Coreloom-2.0.1-macos-x64.zip).
+2026-12-23 20:58:01.236 INF [App] Coreloom 2.0.0+dc7dca97443d9c8d8f4e44518e215a467008779e starting (args: ; bundle: /Applications/Coreloom.app; macOS 15.8.3, X64, .NET 10.0.16, PID 7257; Apple silicon: False; virtual machine: True).
+2026-12-23 20:58:03.137 INF [Updates] Installing the downloaded update to 2.0.1 at startup.
+2026-12-23 20:58:03.316 INF [Updates] Installing Coreloom 2.0.1 from Coreloom-2.0.1-macos-x64.zip.
+2026-12-23 20:58:04.726 INF [Updates] Replacing /Applications/Coreloom.app once Coreloom has quit.
+2026-12-23 20:58:04.726 INF [App] Quitting so the update can replace Coreloom; the new version opens when it's done.
+2026-12-23 20:58:04.812 INF [App] Quitting.
+2026-12-23 20:58:05.651 INF [App] Coreloom 2.0.1+eee79c0e70fe9a061f44fb1fc6b7d4498b3a9fc8 starting (args: --updated; bundle: /Applications/Coreloom.app; macOS 15.8.3, X64, .NET 10.0.16, PID 7323; Apple silicon: False; virtual machine: True).
+2026-12-23 20:58:07.582 INF [Updates] First start of 2.0.1 after an update.
+2026-12-23 20:58:07.588 INF [Updates] Update to 2.0.1 installed.
+2026-12-23 20:58:07.734 INF [Notifications] Notifications aren't allowed (System Settings › Notifications › Coreloom).
+2026-12-23 20:58:07.880 INF [Telemetry] Telemetry started (7 providers, interval 1000 ms).
+2026-12-23 20:58:07.887 INF [Telemetry] Coreloom process: Running in 3 ms
+2026-12-23 20:58:07.959 INF [Sensors] Sensors: SMC (1 fan, 13 temperature keys, system power, CPU power).
+2026-12-23 20:58:08.528 INF [Appearance] Background: Gradient coreloom drawn at 1360×880 (frost 340×220) in 43 ms.
+2026-12-23 20:58:08.889 INF [Telemetry] Mac sensors: Running in 132 ms — Mac mini (Macmini6,2); 1 fan(s); 13 temperature groups; sensors: SMC (1 fan, 13 temperature keys, system power, CPU power)
+2026-12-23 20:58:08.889 INF [Telemetry] macOS processor counters: Running in 118 ms — Intel Core i7-8700B: 4 threads; sensors: SMC (1 fan, 13 temperature keys, system power, CPU power)
+2026-12-23 20:58:08.889 INF [Telemetry] macOS memory: Running in 74 ms — 14 GB physical memory
+2026-12-23 20:58:08.889 INF [Telemetry] macOS storage: Running in 134 ms — 1 disk(s), 1 volume(s)
+2026-12-23 20:58:08.889 INF [Telemetry] macOS network: Running in 34 ms — 1 interface(s), primary en0
+2026-12-23 20:58:08.889 INF [Telemetry] macOS graphics drivers: Running in 13 ms — Apple Paravirtualized Graphics Device
+2026-12-23 20:58:10.464 INF [Window] Title bar: glass 10,10 232×860; close 26,22 14×16; minimize 46,22 14×16; zoom 66,22 14×16; collapse (220,31) → AvnView; first page (126,121) → AvnView; range (1201,57) → AvnView; freeze (1315,57) → AvnView; glass top (126,14) → AvnView
+2026-12-23 20:58:19.010 INF [Alerts] CPU temperature: CPU temperature is 98 °C — above your 97 °C threshold for 10 s.
