@@ -1,0 +1,27 @@
+name: Probe graphics events
+on:
+  push:
+    branches: ['probe-gfx-*']
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - shell: pwsh
+        run: |
+          dotnet build tools/Coreloom.FrameProbe/Coreloom.FrameProbe.csproj -c Release -o artifacts/frameprobe -nologo -v q
+          dotnet build tools/Coreloom.EtwProbe/Coreloom.EtwProbe.csproj -c Release -o artifacts/etwprobe -nologo -v q
+          mkdir out; cd out
+          ../artifacts/etwprobe/Coreloom.EtwProbe.exe ../artifacts/frameprobe/Coreloom.FrameProbe.exe
+          git init -q -b probe-gfx-output
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Probe of ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" probe-gfx-output

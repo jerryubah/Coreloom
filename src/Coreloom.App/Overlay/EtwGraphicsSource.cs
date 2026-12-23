@@ -112,6 +112,9 @@ internal sealed unsafe class EtwGraphicsSource : IDisposable
             _started = Stopwatch.GetTimestamp();
             _processId = wanted;
             Enable(EventControlCodeEnableProvider, wanted);
+#if PROBE
+            if (SkipCapture) { return; }
+#endif
             Enable(EventControlCodeCaptureState, wanted);
         }
     }
@@ -296,6 +299,10 @@ internal sealed unsafe class EtwGraphicsSource : IDisposable
             // Never let an exception unwind into the event-tracing thread.
         }
     }
+
+#if PROBE
+    public static bool SkipCapture;
+#endif
 
     internal delegate void SeenHandler(Guid provider, ushort id, byte version, ReadOnlySpan<byte> data);
 
