@@ -1,0 +1,16 @@
+api=12
+scene_geometry_mb=48
+scene_upload_mb=16
+scene_raytracing_state_mb=24
+scene_raytracing_flag_mb=24
+scene_streamed_mb=32
+scene_pipelines=12
+scene_render=640x360
+fps_mean=55.3
+test_presents=0
+fps_seconds=53 55 58 56 55 54 54 55
+presents=487
+covered_checks=0
+reasserts=0
+not_in_front_checks=0
+pid=3188

@@ -1,0 +1,12 @@
+api=11
+scene_geometry_mb=48
+scene_textures_mb=21.3
+scene_render=640x360
+fps_mean=51.4
+test_presents=0
+fps_seconds=55 54 50 50 52 51 54 49
+presents=460
+covered_checks=0
+reasserts=0
+not_in_front_checks=0
+pid=2388
