@@ -26,6 +26,13 @@ internal static unsafe partial class EtwNative
 
     // evntprov.h / evntrace.h: an event-id filter handed to EnableTraceEx2 (Windows 8.1 and later).
     public const uint EventFilterTypeEventId = 0x80000200;
+    public const uint EventFilterTypePid = 0x80000004;
+
+    /// <summary>EVENT_CONTROL_CODE_CAPTURE_STATE: asks a provider to list what already exists (its "DCStart" events).</summary>
+    public const uint EventControlCodeCaptureState = 2;
+
+    /// <summary>EVENT_TRACE_CONTROL_QUERY: a session's counts (events lost among them).</summary>
+    public const uint EventTraceControlQuery = 0;
     public const uint EnableTraceParametersVersion2 = 2;
     public const uint EventEnablePropertyIgnoreKeyword0 = 0x00000010;
 

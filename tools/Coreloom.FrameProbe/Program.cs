@@ -12,7 +12,7 @@ namespace Coreloom.FrameProbe;
 /// (NVIDIA PC Latency markers on every frame, or on every other one as with 2× frame generation), <c>--topmost</c> (a
 /// screen-filling window that puts itself back on top every 100 ms, as exclusive-fullscreen games do) and
 /// <c>--present-test</c> (since 1.9.8: a DXGI_PRESENT_TEST present before every frame, as some engines make to see whether
-/// their window can still be shown) and <c>--out file</c> (what it measured, one "name=value" per line).
+/// their window can still be shown), <c>--scene</c> (the graphics objects a game makes, see <see cref="Scene"/>) and <c>--out file</c> (what it measured, one "name=value" per line).
 /// </summary>
 internal static unsafe partial class Program
 {
@@ -26,6 +26,7 @@ internal static unsafe partial class Program
         bool topmost = false;
         bool d3d12 = false;
         bool presentTest = false;
+        bool scene = false;
         string pcl = "none";
         string? output = null;
         for (int i = 0; i < args.Length; i++)
@@ -37,6 +38,7 @@ internal static unsafe partial class Program
                 case "--topmost": topmost = true; break;
                 case "--d3d12": d3d12 = true; break;
                 case "--present-test": presentTest = true; break;
+                case "--scene": scene = true; break;
                 case "--pcl": pcl = args[++i]; break;
                 case "--out": output = args[++i]; break;
             }
@@ -45,7 +47,7 @@ internal static unsafe partial class Program
         var report = new StringBuilder();
         try
         {
-            Run(seconds, vsync, topmost, d3d12, pcl, presentTest, report);
+            Run(seconds, vsync, topmost, d3d12, pcl, presentTest, scene, report);
         }
         catch (Exception e)
         {
@@ -64,7 +66,7 @@ internal static unsafe partial class Program
         return 0;
     }
 
-    private static void Run(double seconds, bool vsync, bool topmost, bool d3d12, string pcl, bool presentTest, StringBuilder report)
+    private static void Run(double seconds, bool vsync, bool topmost, bool d3d12, string pcl, bool presentTest, bool scene, StringBuilder report)
     {
         int screenW = GetSystemMetrics(0), screenH = GetSystemMetrics(1);
         (int x, int y, int w, int h) = topmost ? (0, 0, screenW, screenH) : (120, 120, 960, 540);
@@ -79,6 +81,24 @@ internal static unsafe partial class Program
 
         using IRenderer renderer = d3d12 ? new Direct3D12(hwnd, w, h) : new Direct3D11(hwnd, w, h);
         report.AppendLine($"api={(d3d12 ? 12 : 11)}");
+        if (scene)
+        {
+            try
+            {
+                if (d3d12)
+                {
+                    Scene.Direct3D12(renderer.Device, report);
+                }
+                else
+                {
+                    Scene.Direct3D11(renderer.Device, report);
+                }
+            }
+            catch (Exception e)
+            {
+                report.AppendLine("scene_error=" + e.Message.Replace('\n', ' '));
+            }
+        }
 
         var perSecond = new List<int>();
         long start = Stopwatch.GetTimestamp(), secondStart = start, lastTopCheck = start;
@@ -164,6 +184,8 @@ internal static unsafe partial class Program
 
     private interface IRenderer : IDisposable
     {
+        IntPtr Device { get; }
+
         void Draw(float r, float g, float b);
 
         void Present(bool vsync);
@@ -176,6 +198,8 @@ internal static unsafe partial class Program
     private sealed class Direct3D11 : IRenderer
     {
         private readonly IntPtr _swapChain, _context, _view;
+
+        public IntPtr Device { get; }
 
         public Direct3D11(IntPtr hwnd, int w, int h)
         {
@@ -202,6 +226,7 @@ internal static unsafe partial class Program
             Check(((delegate* unmanaged[Stdcall]<IntPtr, uint, Guid*, IntPtr*, int>)Vtable(swapChain, 9))(swapChain, 0, &textureId, &buffer), "GetBuffer");
             Check(((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, void*, IntPtr*, int>)Vtable(device, 9))(device, buffer, null, &view), "CreateRenderTargetView");
             (_swapChain, _context, _view) = (swapChain, context, view);
+            Device = device;
         }
 
         public void Draw(float r, float g, float b)
@@ -230,6 +255,8 @@ internal static unsafe partial class Program
         private readonly IntPtr[] _buffers = new IntPtr[2];
         private readonly nuint[] _targets = new nuint[2];
         private ulong _fenceValue;
+
+        public IntPtr Device { get; }
 
         public Direct3D12(IntPtr hwnd, int w, int h)
         {
@@ -288,6 +315,7 @@ internal static unsafe partial class Program
             Check(((delegate* unmanaged[Stdcall]<IntPtr, ulong, uint, Guid*, IntPtr*, int>)Vtable(device, 36))(device, 0, 0, &fenceId, &fence), "CreateFence");
             (_queue, _swapChain, _allocator, _list, _fence) = (queue, swapChain, allocator, list, fence);
             _event = CreateEventW(0, 0, 0, 0);
+            Device = device;
         }
 
         public void Draw(float r, float g, float b)
