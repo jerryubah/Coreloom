@@ -1234,6 +1234,17 @@ own look; at 15:12: publish it as the public release 2.0.1. (Until then its bran
 
 CI on a514e58, the released code: run 51428457136, Windows (tests, build, publish), Linux, macOS arm64 and x64 ✅.
 
+### Published
+
+- main eee79c0; `git diff a514e58` on src, tests and native is empty. Release run 51432844697 ✅ on the first attempt.
+- **Coreloom 2.0.1** published 2026-12-23 20:50 UTC (15:50 local) as Latest, tag v2.0.1 → eee79c0, 10 assets.
+  Setup, Portable and the *latest* Setup link downloaded: their checksums match SHA256SUMS.txt, and Coreloom.exe says
+  2.0.1+eee79c0.
+- Website run 51432844713 ✅; the live page shows *New in 2.0.1*, the new badge and picture.
+- Mac update test (macupdatetest-201, run 51435297973): 0.9.0 and the published 2.0.0, each → 2.0.1, on Apple silicon
+  and Intel ✅ on the first attempt, with the "Coreloom was updated to 2.0.1" banner.
+- Not tried: updating from 2.0.0 on Windows.
+
 ## 2.0.0: Overclocking & Undervolting rebuilt, for everyone
 
 Jerry's request (2026-12-21, 23:11): publish 2.0.0 as the public release. 2.0.0 is the code of 2.0.0-beta.1
