@@ -1210,9 +1210,9 @@ release built, signed and opened the Apple silicon app); started again, it passe
 | What | How | Result |
 |---|---|---|
 | Tests | Core (`Release210Tests`: Windows' Direct3D events read from bytes a real run sent, 64-bit and 32-bit; every byte of graphics memory counted once, with placed, committed, reserved and aliased resources; the rendered size from the depth buffers; the minute's lows and longest frame; real frames from Reflex markers and frame types; DLSS, FSR and XeSS by their files, eight folders deep; what limits the frame rate; the hotkey with keys let go at once; old settings keep their lines), view models (`Release210ViewModelTests`: both panels' content, each view's own readings, only what's shown is measured, suggestions off by default and held before they show, the sample game only in the preview, a Mac keeps its lines), Windows (`GameReadingsTests`: a busy thread found, no failure where there is no graphics memory) | ✅ Core 940, view models 292 |
-| What the panel says about a game | Page shots runs 51398605378 and 51401531193 on GitHub's Windows machines, the probe with `--scene` and 2× frame-generation markers, read through the app's own overlay service. Direct3D 12: 640×360 to 960×540, textures 107 MB, render targets 27, geometry 48, ray tracing 48, streamed 32, 14 pipelines (the game's 12 and the runtime's 2), about half the shown frames as real ones, all as the probe made them. Direct3D 11: 640×360 to 960×540, textures 21, render targets 27, geometry 48; its software Direct3D 11 reports no memory to the graphics kernel, so no total or budget there | ✅ |
-| A game with many objects | Same runs, `--objects 40000`, one made and one released every frame: all 40,022 known after 1.0–1.2 s, 0 events lost, the longest frame 33–47 ms followed and 32–47 ms alone, none over 50 ms | ✅ |
-| What it costs | Same runs, Direct3D 12 on WARP as fast as it goes: measuring 2–5 µs a frame, Compact 5–6 µs, Expanded −3 to 12 µs (at 120 FPS a frame has 8,333 µs), the longest frames unchanged | ✅ |
+| What the panel says about a game | Page shots runs 51398605378, 51401531193 and 51405466156 (the last on 5658d89) on GitHub's Windows machines, the probe with `--scene` and 2× frame-generation markers, read through the app's own overlay service. Direct3D 12: 640×360 to 960×540, textures 107 MB, render targets 27, geometry 48, ray tracing 48, streamed 32, 14 pipelines (the game's 12 and the runtime's 2), about half the shown frames as real ones, all as the probe made them. Direct3D 11: 640×360 to 960×540, textures 21, render targets 27, geometry 48; its software Direct3D 11 reports no memory to the graphics kernel, so no total or budget there | ✅ |
+| A game with many objects | Same runs, `--objects 40000`, one made and one released every frame: all 40,022 known after 1.0–1.3 s, 0 events lost, the longest frame 33–47 ms followed and 32–47 ms alone, none over 50 ms | ✅ |
+| What it costs | Same runs, Direct3D 12 on WARP as fast as it goes: measuring 2–5 µs a frame, Compact 5–10 µs, Expanded −3 to 21 µs (at 120 FPS a frame has 8,333 µs), the longest frames unchanged | ✅ |
 | Switching views | Ctrl + End sent to the game as a quick press: Compact ↔ Expanded, the overlay stays on. The first run (51395449533) turned the overlay off instead, which is why the key events are followed now | ✅ |
 | Drawn inside the game | Both views in Direct3D 11 and 12, the graph in its place (it sat 6 px up and left since 1.9.6) | ✅ |
 | Mac | Its overlay and settings card drawn headless here: unchanged but for the size names (Small, Standard, Large) | ✅ |
@@ -1224,6 +1224,11 @@ release built, signed and opened the Apple silicon app); started again, it passe
   frame* (an NVIDIA reading); whether anti-cheat lets Windows' budget be read; Vulkan games, which say nothing here.
 - That there's no hitch when a real game's objects are listed, about four seconds after it starts drawing.
 - FSR and XeSS frame generation through PresentMon in the overlay's real FPS.
+- The moment *Draw inside games* (experimental, off) starts in a Direct3D 12 game: in two of four runs the probe had one
+  frame of 232 and 459 ms in the part of the run where it starts. The overlay's own window showed none.
+
+CI on 5658d89: run 51405458523, Windows (tests, build, publish), Linux and macOS x64 ✅; macOS arm64 got no runner the
+first time.
 
 ## 2.0.0: Overclocking & Undervolting rebuilt, for everyone
 
