@@ -86,16 +86,15 @@ internal static class OverlayPictures
         {
             var data = new SampleData();
             var gaming = data.Page(c => new GamingViewModel(c));
-            data.Settings.Update("Overlay", s => (s.Overlay.View, s.Overlay.FontSize) = (view, 20));
+            data.Settings.Update("Overlay", s => (s.Overlay.View, s.Overlay.FontSize) = (view, 22));
             pages.Add((data, gaming));
         }
 
         var scene = Scene(pages[0].Gaming.OverlaySettings.PreviewContent, Width, Height, bright: false);
         var expanded = (FrameworkElement)scene.Children[^1];
-        expanded.Margin = new Thickness(240, 0, 0, 0);
-        expanded.VerticalAlignment = VerticalAlignment.Center;
+        expanded.Margin = new Thickness(200, 64, 0, 0);
         var compact = Panel(pages[1].Gaming.OverlaySettings.PreviewContent);
-        compact.Margin = new Thickness(0, 55, 240, 0);
+        compact.Margin = new Thickness(0, 64, 200, 0);
         compact.HorizontalAlignment = HorizontalAlignment.Right;
         scene.Children.Add(compact);
         TextOptions.SetTextFormattingMode(scene, TextFormattingMode.Ideal); // drawn at 2×, where text needn't sit on whole points
