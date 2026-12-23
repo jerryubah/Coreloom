@@ -25,6 +25,8 @@ The in-game overlay gets two new views on Windows, Compact and Expanded, and tel
 - Some games say less. Vulkan and OpenGL games show no resolution, kinds of memory or pipelines. A game that hides itself behind anti-cheat may not show Windows' budget. A reading Coreloom can't get shows a dash or is left out, never a guess.
 - The rendered resolution is worked out from the game's depth buffers, because no game reports it. A game that renders in an unusual way can show none.
 - *Copied per frame* is what your graphics card received over PCI Express for each frame the game rendered. It needs an NVIDIA card.
+- With *Draw inside games* on, the frame-time graph sat 6 pixels too far up and left. It's in place now.
+- The hotkey also works with macro keys that press and let go at once, together with Shift or Ctrl.
 - The preview in the overlay's settings shows a sample game, so you can see a view without starting one.
 - On a Mac and on your phone, the overlay is as it was.
 

@@ -91,7 +91,8 @@ public sealed class OverlayPanelViewModel : ObservableObject
     /// <summary>"2.1.0" beside Coreloom's name.</summary>
     public string Version => RunningVersion;
 
-    private static string RunningVersion { get; } = SemanticVersion.TryParse(typeof(OverlayPanelViewModel).Assembly.GetName().Version?.ToString(3), out var v) ? v.ToString() : string.Empty;
+    /// <summary>This program's version (the page shots, which are built without one, set it).</summary>
+    internal static string RunningVersion { get; set; } = SemanticVersion.TryParse(typeof(OverlayPanelViewModel).Assembly.GetName().Version?.ToString(3), out var v) ? v.ToString() : string.Empty;
 
     // ---- Layout: which parts there are ---------------------------------------------------------------------------
 

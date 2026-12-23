@@ -73,6 +73,7 @@ internal sealed class InGameRenderer
         if (FindGraph(_root) is { } graph)
         {
             var bounds = graph.TransformToAncestor(_root).TransformBounds(new Rect(graph.RenderSize));
+            bounds.Offset(VisualTreeHelper.GetOffset(_root)); // the margin is in the picture, but not in the transform (until 2.1.0 the graph sat 6 px too far up and left)
             int x = (int)Math.Round(bounds.X * scale);
             int y = (int)Math.Round(bounds.Y * scale);
             int w = Math.Min(width - x, (int)Math.Round(bounds.Width * scale));

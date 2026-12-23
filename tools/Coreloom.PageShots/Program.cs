@@ -60,6 +60,8 @@ internal static class Program
 
     private static async Task RunAsync(string output)
     {
+        Coreloom.ViewModels.Overlay.OverlayPanelViewModel.RunningVersion = "2.1.0"; // on the overlay's panel
+
         // PAGESHOTS_ONLY=overlay (the shots-overlay-* branches): only the in-game overlay check, for quicker rounds.
         if (Environment.GetEnvironmentVariable("PAGESHOTS_ONLY") == "overlay")
         {
