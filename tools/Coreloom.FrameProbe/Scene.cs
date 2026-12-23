@@ -134,7 +134,7 @@ internal static unsafe class Scene
         // A streamed (reserved) texture with a 32 MB pool of tiles nothing is placed in.
         try
         {
-            Describe(desc, 8192, 8192, 1, 28, 0, 3 /* 64KB_UNDEFINED_SWIZZLE */);
+            Describe(desc, 8192, 8192, 1, 28, 0, 2 /* 64KB_UNDEFINED_SWIZZLE */);
             var id = ResourceId;
             IntPtr reserved;
             Ok(((delegate* unmanaged[Stdcall]<IntPtr, void*, uint, void*, Guid*, IntPtr*, int>)Vt(device, 30))(device, desc, 0, null, &id, &reserved), "CreateReservedResource");
