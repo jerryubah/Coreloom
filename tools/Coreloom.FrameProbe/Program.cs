@@ -104,6 +104,8 @@ internal static unsafe partial class Program
         long start = Stopwatch.GetTimestamp(), secondStart = start, lastTopCheck = start;
         long end = start + (long)(seconds * Stopwatch.Frequency);
         int frames = 0, total = 0, covered = 0, reasserts = 0, notInFront = 0, tests = 0;
+        long lastFrame = 0, longest = 0;
+        int over50 = 0;
         ulong frameId = 1;
         MSG message;
         while (Stopwatch.GetTimestamp() < end)
@@ -145,6 +147,14 @@ internal static unsafe partial class Program
             frames++;
             total++;
             long now = Stopwatch.GetTimestamp();
+            if (now - start >= Stopwatch.Frequency) // the first second warms up
+            {
+                long frame = lastFrame == 0 ? 0 : now - lastFrame;
+                longest = Math.Max(longest, frame);
+                over50 += frame > Stopwatch.Frequency / 20 ? 1 : 0;
+                lastFrame = now;
+            }
+
             if (now - secondStart >= Stopwatch.Frequency)
             {
                 perSecond.Add(frames);
@@ -171,6 +181,8 @@ internal static unsafe partial class Program
 
         var steady = perSecond.Skip(1).ToList(); // the first second warms up
         report.AppendLine($"fps_mean={(steady.Count > 0 ? steady.Average() : 0).ToString("0.0", CultureInfo.InvariantCulture)}");
+        report.AppendLine($"longest_ms={(longest * 1000.0 / Stopwatch.Frequency).ToString("0.0", CultureInfo.InvariantCulture)}");
+        report.AppendLine($"frames_over_50ms={over50}");
         report.AppendLine($"test_presents={tests}");
         report.AppendLine($"fps_seconds={string.Join(' ', perSecond)}");
         report.AppendLine($"presents={total}");

@@ -29,7 +29,7 @@ internal static partial class OverlayCheck
     {
         string? probe = Environment.GetEnvironmentVariable("FRAMEPROBE");
         var md = new StringBuilder();
-        md.AppendLine("# In-game overlay check (1.9.6)");
+        md.AppendLine("# In-game overlay check (2.1.0)");
         md.AppendLine();
         if (probe is null || !File.Exists(probe))
         {
@@ -41,6 +41,17 @@ internal static partial class OverlayCheck
         md.AppendLine($"Windows {Environment.OSVersion.Version}, {Environment.ProcessorCount} logical processors, elevated: {IsElevated()}. "
             + "The game is tools/Coreloom.FrameProbe: Direct3D 11 on WARP (this machine has no graphics card), a flip-model swap chain.");
         md.AppendLine();
+        var log = new Coreloom.Core.Diagnostics.MemoryLogSink(600);
+        Coreloom.Core.Diagnostics.Log.AddSink(log);
+        try
+        {
+            await ViewsAsync(probe, output, md);
+        }
+        catch (Exception e)
+        {
+            md.AppendLine($"The Compact and Expanded check failed: {e}");
+        }
+
         try
         {
             await CostAsync(probe, output, md);
@@ -59,8 +70,6 @@ internal static partial class OverlayCheck
             md.AppendLine($"The PresentMon check failed: {e}");
         }
 
-        var log = new Coreloom.Core.Diagnostics.MemoryLogSink(400);
-        Coreloom.Core.Diagnostics.Log.AddSink(log);
         try
         {
             await InsideAsync(probe, output, md);
@@ -88,7 +97,7 @@ internal static partial class OverlayCheck
         md.AppendLine("## The log during the overlay check");
         md.AppendLine();
         md.AppendLine("```");
-        foreach (string line in lines.Take(90))
+        foreach (string line in lines.Take(140))
         {
             md.AppendLine(line.Length > 400 ? line[..400] + "…" : line);
         }
@@ -397,6 +406,7 @@ internal static partial class OverlayCheck
             s.Overlay.Revision = OverlaySettings.CurrentRevision; // (an older revision turns drawing inside off, 1.9.7)
             s.Overlay.DrawInsideGames = true;
             s.Overlay.Position = OverlayPosition.TopLeft;
+            s.Overlay.View = OverlayView.Lines; // what this check reads; the panels have their own (ViewsAsync)
             s.Overlay.Items = OverlayCatalog.Normalize([OverlayCatalog.Fps, OverlayCatalog.InputLatency, OverlayCatalog.FrameGraph, OverlayCatalog.GpuLoad, OverlayCatalog.GpuTemperature]);
         });
         using var frameRates = new EtwFrameRateSource();
@@ -515,6 +525,7 @@ internal static partial class OverlayCheck
             s.Overlay.Enabled = true;
             s.Overlay.HasBeenEnabled = true;
             s.Overlay.Hotkey = OverlayHotkey.Default;
+            s.Overlay.View = OverlayView.Lines;
             s.Overlay.Items = OverlayCatalog.Normalize([OverlayCatalog.Fps, OverlayCatalog.FrameTime, OverlayCatalog.InputLatency, OverlayCatalog.FrameGraph, OverlayCatalog.GpuLoad]);
         });
         using var frameRates = new EtwFrameRateSource();
