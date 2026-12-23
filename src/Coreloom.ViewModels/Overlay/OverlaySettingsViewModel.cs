@@ -24,6 +24,9 @@ public sealed class OverlayItemOptionViewModel : ObservableObject
 
     public string Name { get; }
 
+    /// <summary>A line on what it is and where it comes from, for the readings that need one (since 2.1.0).</summary>
+    public string? Hint { get; init; }
+
     public bool IsShown
     {
         get => _owner.IsShown(Id);
@@ -68,7 +71,14 @@ public sealed class OverlayItemGroupViewModel : ObservableObject
         }
     }
 
-    internal void Refresh() => OnPropertyChanged(nameof(SelectedSize));
+    /// <summary>Only lines have a size each; the panels follow the overlay's.</summary>
+    public bool ShowsSize => _owner.IsLines;
+
+    internal void Refresh()
+    {
+        OnPropertyChanged(nameof(SelectedSize));
+        OnPropertyChanged(nameof(ShowsSize));
+    }
 }
 
 /// <summary>A game with a place of its own for the overlay (× forgets it).</summary>
@@ -182,10 +192,10 @@ public sealed class OverlaySettingsViewModel : ObservableObject
         });
 
         ItemGroups = Enum.GetValues<OverlayGroup>()
-            .Where(g => !mac || g != OverlayGroup.FrameRate)
+            .Where(g => !mac || g is OverlayGroup.Graphics or OverlayGroup.Processor or OverlayGroup.Memory)
             .Select(g => new OverlayItemGroupViewModel(this, g, GroupName(g), OverlayCatalog.All
                 .Where(i => i.Group == g && (!mac || OverlayCatalog.OnMac(i.Id)))
-                .Select(i => new OverlayItemOptionViewModel(this, i.Id, mac ? MacName(i.Id, i.Name) : i.Name))
+                .Select(i => new OverlayItemOptionViewModel(this, i.Id, mac ? MacName(i.Id, i.Name) : i.Name) { Hint = mac ? null : HintFor(i.Id) })
                 .ToArray()))
             .ToArray();
         TextColors =
@@ -236,6 +246,89 @@ public sealed class OverlaySettingsViewModel : ObservableObject
             }
         };
     }
+
+    // ---- Views (Windows, since 2.1.0) ------------------------------------------------------------------------------
+
+    public IReadOnlyList<Option<OverlayView>> ViewOptions { get; } =
+        [new(OverlayView.Compact, "Compact"), new(OverlayView.Expanded, "Expanded"), new(OverlayView.Lines, "Lines")];
+
+    /// <summary>Compact, Expanded or lines of text. Each keeps its own readings, which the list under it shows.</summary>
+    public Option<OverlayView> SelectedView
+    {
+        get => ViewOptions.First(o => o.Value == View);
+        set
+        {
+            if (value is not null)
+            {
+                Save(s => s.View = value.Value);
+            }
+        }
+    }
+
+    private OverlayView View => IsMac ? OverlayView.Lines : Options.View;
+
+    public bool IsPanel => View != OverlayView.Lines;
+
+    /// <summary>The settings only lines have: one line or stacked, labels, a size for each line.</summary>
+    public bool IsLines => View == OverlayView.Lines;
+
+    public string ViewText => View switch
+    {
+        OverlayView.Compact => "Your frame rate, the real one with frame generation, the resolution and the frame-time graph.",
+        OverlayView.Expanded => "Also the lows, your hardware, what the game itself uses, what fills its graphics memory, and its pipelines.",
+        _ => "Lines of text, a group on each: the overlay as it was up to 2.0.0.",
+    };
+
+    /// <summary>"Ctrl + End switches between Compact and Expanded, also in games."</summary>
+    public string SwitchHint => !HasHotkey ? "Set a hotkey to switch between Compact and Expanded from inside games."
+        : $"{SwitchHotkeyText} switches between Compact and Expanded, also in games.";
+
+    /// <summary>The hotkey with Ctrl (or Alt, when it has Ctrl itself).</summary>
+    private string SwitchHotkeyText => Hotkeys.Describe(Options.Hotkey.Key, Options.Hotkey.Modifiers | Hotkeys.SwitchModifier(Options.Hotkey.Modifiers));
+
+    /// <summary>What the card's preview shows: the overlay itself as lines, else the panel with a sample game.</summary>
+    public OverlayViewModel PreviewContent => IsPanel ? Preview.Samples : Preview;
+
+    /// <summary>Tall enough for the view: the Expanded panel is scaled down to fit it.</summary>
+    public double PreviewHeight => View switch
+    {
+        OverlayView.Expanded => 470,
+        OverlayView.Compact => 230,
+        _ => 190,
+    };
+
+    public string PreviewText => IsPanel ? "Preview with a sample game" : "Preview";
+
+    public bool ShowHeader
+    {
+        get => Options.ShowHeader;
+        set => Save(s => s.ShowHeader = value);
+    }
+
+    /// <summary>Says what limits the frame rate and one thing that would help (off by default).</summary>
+    public bool Suggestions
+    {
+        get => Options.Suggestions;
+        set => Save(s => s.Suggestions = value);
+    }
+
+    private static string? HintFor(string id) => id switch
+    {
+        OverlayCatalog.RealFps => "The frames the game renders itself, shown while DLSS, FSR, XeSS or AMD frame generation adds more",
+        OverlayCatalog.Resolution => "What the game renders at and what it shows, for DirectX 11 and 12 games. The rendered size is read from the game's depth buffer.",
+        OverlayCatalog.LowFps => "The average frame rate of the slowest 1% of the last ten seconds' frames",
+        OverlayCatalog.VeryLowFps => "The average frame rate of the slowest 0.1% of the last minute's frames",
+        OverlayCatalog.GameCpu => "The game's share of the whole processor",
+        OverlayCatalog.BusiestThread => "The game's busiest thread. Near 100 % that thread holds the frame rate back, whatever the rest of the processor does.",
+        OverlayCatalog.GameRam => "The memory only the game uses",
+        OverlayCatalog.CopiedPerFrame => "What crosses the PCI Express bus to the graphics card for each frame the game renders (NVIDIA)",
+        OverlayCatalog.GameVram => "What the game holds in graphics memory, out of your card's",
+        OverlayCatalog.VramKinds => "Textures, render targets, geometry, ray tracing, streaming pools and the rest, for DirectX 12 games (DirectX 11 games: textures, targets and buffers)",
+        OverlayCatalog.VramBudget => "How much graphics memory Windows gives the game right now. Past it, Windows moves things to system memory and the game stutters.",
+        OverlayCatalog.VramShared => "What the game holds in system memory for the graphics card, out of what Windows allows",
+        OverlayCatalog.Pipelines => "Compiled shaders with their settings, ready to use (DirectX 12). While the number climbs, the game is still compiling.",
+        _ => null,
+    };
 
     private OverlaySettings Options => _settings.Current.Overlay;
 
@@ -399,7 +492,7 @@ public sealed class OverlaySettingsViewModel : ObservableObject
     }
 
     /// <summary>Input latency is chosen (Windows).</summary>
-    public bool ShowsInsight => !IsMac && Options.Items.Any(OverlayCatalog.IsInsight);
+    public bool ShowsInsight => !IsMac && Options.ItemsFor(View).Any(OverlayCatalog.IsInsight);
 
     /// <summary>Under the readings while input latency is chosen: where it comes from, or why it can't be measured.</summary>
     public string? InsightNote => !ShowsInsight ? null
@@ -419,9 +512,9 @@ public sealed class OverlaySettingsViewModel : ObservableObject
     public bool HasGamePlacements => Options.GamePlacements.Count > 0;
 
     public IReadOnlyList<Option<OverlaySize>> SizeOptions { get; } =
-        [new(OverlaySize.Compact, "Compact"), new(OverlaySize.Standard, "Standard"), new(OverlaySize.Expanded, "Expanded"), new(OverlaySize.Custom, "Custom")];
+        [new(OverlaySize.Compact, "Small"), new(OverlaySize.Standard, "Standard"), new(OverlaySize.Expanded, "Large"), new(OverlaySize.Custom, "Custom")];
 
-    /// <summary>Compact, Standard or Expanded, or Custom (its own scale, e.g. after dragging its corner).</summary>
+    /// <summary>Small, Standard or Large ("Compact" and "Expanded" up to 2.0.0, now the views' names), or Custom (its own scale, e.g. after dragging its corner).</summary>
     public Option<OverlaySize> SelectedSize
     {
         get => SizeOptions.First(o => o.Value == Options.Size);
@@ -585,13 +678,23 @@ public sealed class OverlaySettingsViewModel : ObservableObject
     /// <summary>Why frames per second can't be measured, when they can't.</summary>
     public string? FrameRateNote => Preview.FrameRates is { IsAvailable: false } source ? source.Problem : null;
 
-    public bool IsShown(string id) => Options.Items.Contains(id);
+    public bool IsShown(string id) => Options.ItemsFor(View).Contains(id);
 
     public void SetShown(string id, bool shown)
     {
         if (shown != IsShown(id))
         {
-            Save(s => s.Items = OverlayCatalog.Normalize(shown ? s.Items.Append(id) : s.Items.Where(i => i != id)));
+            var view = View;
+            Save(s =>
+            {
+                var items = OverlayCatalog.Normalize(shown ? s.ItemsFor(view).Append(id) : s.ItemsFor(view).Where(i => i != id));
+                switch (view)
+                {
+                    case OverlayView.Compact: s.CompactItems = items; break;
+                    case OverlayView.Expanded: s.ExpandedItems = items; break;
+                    default: s.Items = items; break;
+                }
+            });
         }
     }
 
@@ -667,6 +770,10 @@ public sealed class OverlaySettingsViewModel : ObservableObject
         Save(s =>
         {
             s.Items = IsMac ? defaults.Items.Where(OverlayCatalog.OnMac).ToList() : defaults.Items;
+            s.CompactItems = defaults.CompactItems;
+            s.ExpandedItems = defaults.ExpandedItems;
+            s.ShowHeader = defaults.ShowHeader;
+            s.Suggestions = defaults.Suggestions;
             s.Position = defaults.Position;
             s.Layout = defaults.Layout;
             s.FontSize = defaults.FontSize;
@@ -737,6 +844,8 @@ public sealed class OverlaySettingsViewModel : ObservableObject
         OverlayGroup.FrameRate => "Frame rate",
         OverlayGroup.Graphics => "Graphics card",
         OverlayGroup.Processor => "Processor",
-        _ => "Memory",
+        OverlayGroup.Memory => "Memory",
+        OverlayGroup.Game => "The game",
+        _ => "Its VRAM",
     };
 }

@@ -121,9 +121,10 @@ public class Release195Tests
         Assert.True(ids.IndexOf(OverlayCatalog.InputLatency) < ids.IndexOf(OverlayCatalog.FrameGraph));
 
         // 1.9.8: Real FPS is gone, and saved settings that showed it drop it.
-        Assert.DoesNotContain(OverlayCatalog.RemovedRealFps, ids);
-        Assert.False(OverlayCatalog.IsInsight(OverlayCatalog.RemovedRealFps));
-        Assert.Equal([OverlayCatalog.Fps, OverlayCatalog.InputLatency], OverlayCatalog.Normalize([OverlayCatalog.Fps, OverlayCatalog.RemovedRealFps, OverlayCatalog.InputLatency]));
+        // Gone in 1.9.8–2.0.0, back since 2.1.0 on the corrected count, with the same name in saved settings.
+        Assert.Contains(OverlayCatalog.RealFps, ids);
+        Assert.False(OverlayCatalog.IsInsight(OverlayCatalog.RealFps));
+        Assert.Equal([OverlayCatalog.Fps, OverlayCatalog.RealFps, OverlayCatalog.InputLatency], OverlayCatalog.Normalize([OverlayCatalog.Fps, "fps-real", OverlayCatalog.InputLatency]));
     }
 
     // ---- PresentMon's CSV ------------------------------------------------------------------------------------

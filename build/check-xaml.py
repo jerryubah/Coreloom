@@ -208,7 +208,8 @@ def main() -> int:
                 problems.add(path, f"StaticResource '{key}' is not defined in this or an earlier dictionary")
             elif key in local_keys and key not in defined_so_far:
                 # must be defined earlier in the same file (StaticResource resolves while loading)
-                use = text.find("{StaticResource " + key)
+                first = re.search(r"\{StaticResource " + re.escape(key) + r"(?![\w.])", text)  # the whole name, not one it starts
+                use = first.start() if first else len(text)
                 define = text.find(f'x:Key="{key}"')
                 if define > use:
                     problems.add(path, f"StaticResource '{key}' is used before it is defined")

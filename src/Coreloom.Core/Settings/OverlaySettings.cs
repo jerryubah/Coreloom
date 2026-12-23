@@ -19,6 +19,19 @@ public enum OverlayPosition
     Center,
 }
 
+/// <summary>How the overlay is laid out (since 2.1.0). Each view keeps its own choice of readings.</summary>
+public enum OverlayView
+{
+    /// <summary>Lines of text, one group a line (or all on one line): the overlay up to 2.0.0, and the one on a Mac.</summary>
+    Lines,
+
+    /// <summary>A small panel: the frame rate, the real one with frame generation, the resolution and the frame-time graph.</summary>
+    Compact,
+
+    /// <summary>The whole panel: also the lows, the hardware, the game's own use, its graphics memory and pipelines.</summary>
+    Expanded,
+}
+
 /// <summary>How big the overlay (or one of its lines) is drawn, relative to its text size.</summary>
 public enum OverlaySize
 {
@@ -71,6 +84,50 @@ public enum HotkeyModifiers
     Windows = 8,
 }
 
+/// <summary>
+/// Which modifier keys are held, from the key events themselves (since 2.1.0). Windows' own answer is about this moment,
+/// and a quick press (a macro key, a Stream Deck) has let go of everything by the time its events are read, so Ctrl + End
+/// read as End alone. The events are followed instead, and Windows is asked too in case one was missed.
+/// </summary>
+public sealed class HeldModifiers
+{
+    /// <summary>How long a key that Windows says is up still counts as held without its own event saying so.</summary>
+    public static readonly TimeSpan Trust = TimeSpan.FromSeconds(1);
+
+    private readonly Dictionary<int, TimeSpan> _down = [];
+
+    public static HotkeyModifiers Of(int virtualKey) => virtualKey switch
+    {
+        0x10 or 0xA0 or 0xA1 => HotkeyModifiers.Shift,
+        0x11 or 0xA2 or 0xA3 => HotkeyModifiers.Control,
+        0x12 or 0xA4 or 0xA5 => HotkeyModifiers.Alt,
+        0x5B or 0x5C => HotkeyModifiers.Windows,
+        _ => HotkeyModifiers.None,
+    };
+
+    /// <summary>A key went down or up, at a time that only grows.</summary>
+    public void OnKey(int virtualKey, bool down, TimeSpan now)
+    {
+        if (Of(virtualKey) == HotkeyModifiers.None)
+        {
+            return;
+        }
+
+        if (down)
+        {
+            _down[virtualKey] = now;
+        }
+        else
+        {
+            _down.Remove(virtualKey);
+        }
+    }
+
+    /// <summary>What is held now: what Windows says, and what the events say went down a moment ago.</summary>
+    public HotkeyModifiers Held(HotkeyModifiers windows, TimeSpan now) =>
+        _down.Where(k => now - k.Value < Trust).Aggregate(windows, (held, k) => held | Of(k.Key));
+}
+
 /// <summary>A keyboard shortcut: a Windows virtual-key code (0 = none) and modifiers.</summary>
 public sealed class OverlayHotkey
 {
@@ -98,6 +155,12 @@ public enum OverlayGroup
     Graphics,
     Processor,
     Memory,
+
+    /// <summary>The game's own use of the processor and memory (Windows, since 2.1.0).</summary>
+    Game,
+
+    /// <summary>The game's graphics memory and pipelines (Windows, since 2.1.0).</summary>
+    Video,
 }
 
 /// <summary>The in-game overlay: whether it is on, what it shows, how it looks and where it sits.</summary>
@@ -123,8 +186,34 @@ public sealed class OverlaySettings
     [JsonIgnore]
     public OverlayHotkey ActiveHotkey => HasBeenEnabled || Enabled ? Hotkey : OverlayHotkey.None;
 
-    /// <summary>Ids of the readings shown (see <see cref="OverlayCatalog"/>); shown in the catalog's order.</summary>
+    /// <summary>The overlay's layout (Windows; a Mac always shows <see cref="OverlayView.Lines"/>).</summary>
+    public OverlayView View { get; set; } = OverlayView.Compact;
+
+    /// <summary>
+    /// Ids of the readings the <see cref="OverlayView.Lines"/> view shows (see <see cref="OverlayCatalog"/>), in the
+    /// catalog's order. Up to 2.0.0 the only ones.
+    /// </summary>
     public List<string> Items { get; set; } = OverlayCatalog.Defaults();
+
+    /// <summary>Ids of the readings the <see cref="OverlayView.Compact"/> view shows.</summary>
+    public List<string> CompactItems { get; set; } = OverlayCatalog.CompactDefaults();
+
+    /// <summary>Ids of the readings the <see cref="OverlayView.Expanded"/> view shows.</summary>
+    public List<string> ExpandedItems { get; set; } = OverlayCatalog.ExpandedDefaults();
+
+    /// <summary>The readings a view shows.</summary>
+    public List<string> ItemsFor(OverlayView view) => view switch
+    {
+        OverlayView.Compact => CompactItems,
+        OverlayView.Expanded => ExpandedItems,
+        _ => Items,
+    };
+
+    /// <summary>Coreloom's name and version at the top of the Compact and Expanded views.</summary>
+    public bool ShowHeader { get; set; } = true;
+
+    /// <summary>Says what limits the frame rate and one thing that would help, in the Compact and Expanded views (off by default).</summary>
+    public bool Suggestions { get; set; }
 
     public OverlayPosition Position { get; set; } = OverlayPosition.TopLeft;
 
@@ -243,6 +332,13 @@ public sealed class OverlaySettings
 
         Hotkey.Modifiers &= HotkeyModifiers.Alt | HotkeyModifiers.Control | HotkeyModifiers.Shift | HotkeyModifiers.Windows;
         Items = OverlayCatalog.Normalize(Items);
+        CompactItems = OverlayCatalog.Normalize(CompactItems ?? OverlayCatalog.CompactDefaults());
+        ExpandedItems = OverlayCatalog.Normalize(ExpandedItems ?? OverlayCatalog.ExpandedDefaults());
+        if (!Enum.IsDefined(View))
+        {
+            View = OverlayView.Compact;
+        }
+
         if (Revision < 1)
         {
             // 1.4.1 added the frame-time graph: show it to everyone who shows the frame rate.
@@ -331,10 +427,28 @@ public static class OverlayCatalog
     public const string FrameGraph = "frame-graph";
 
     /// <summary>
-    /// "Real FPS (frame generation)", shown 1.9.5–1.9.7 and removed in 1.9.8: <see cref="Normalize"/> drops it from saved
-    /// settings, since it isn't in <see cref="All"/> any more.
+    /// The frames the game renders itself while frame generation adds more. Shown 1.9.5–1.9.7, gone in 1.9.8–2.0.0 (frames
+    /// were counted twice, so it was wrong), back in 2.1.0 on the count 1.9.8 put right.
     /// </summary>
-    public const string RemovedRealFps = "fps-real";
+    public const string RealFps = "fps-real";
+
+    // Since 2.1.0, about the game in front (Windows).
+    public const string VeryLowFps = "fps-low-01";
+    public const string LongestFrame = "frame-longest";
+    public const string Resolution = "resolution";
+    public const string GameCpu = "game-cpu";
+    public const string BusiestThread = "game-thread";
+    public const string GameRam = "game-ram";
+
+    /// <summary>What crosses the PCI Express bus to the graphics card for each frame.</summary>
+    public const string CopiedPerFrame = "game-copied";
+    public const string GameVram = "vram-game";
+
+    /// <summary>What fills the game's graphics memory (a bar and its legend, not a number).</summary>
+    public const string VramKinds = "vram-kinds";
+    public const string VramBudget = "vram-budget";
+    public const string VramShared = "vram-shared";
+    public const string Pipelines = "pipelines";
 
     /// <summary>Input latency: NVIDIA's PC Latency in Reflex games, else from keyboard and mouse input to the screen (Windows, since 1.9.5; PresentMon).</summary>
     public const string InputLatency = "input-latency";
@@ -342,8 +456,12 @@ public static class OverlayCatalog
     public static IReadOnlyList<(string Id, string Name, OverlayGroup Group)> All { get; } =
     [
         (Fps, "Frames per second (FPS)", OverlayGroup.FrameRate),
+        (RealFps, "Real FPS", OverlayGroup.FrameRate),
+        (Resolution, "Resolution and upscaling", OverlayGroup.FrameRate),
         (FrameTime, "Frame time", OverlayGroup.FrameRate),
         (LowFps, "1% low FPS", OverlayGroup.FrameRate),
+        (VeryLowFps, "0.1% low FPS", OverlayGroup.FrameRate),
+        (LongestFrame, "Longest frame, last minute", OverlayGroup.FrameRate),
         (InputLatency, "Input latency", OverlayGroup.FrameRate),
         (FrameGraph, "Frame time graph", OverlayGroup.FrameRate),
         (GpuLoad, "Utilization", OverlayGroup.Graphics),
@@ -361,6 +479,15 @@ public static class OverlayCatalog
         (CpuClock, "Clock", OverlayGroup.Processor),
         (CpuFan, "Cooler speed", OverlayGroup.Processor), // "Fan speed" before 1.9.9: on a liquid cooler it is often the pump
         (Ram, "RAM used", OverlayGroup.Memory),
+        (GameCpu, "Processor", OverlayGroup.Game),
+        (BusiestThread, "Busiest thread", OverlayGroup.Game),
+        (GameRam, "RAM", OverlayGroup.Game),
+        (CopiedPerFrame, "Copied per frame", OverlayGroup.Game),
+        (GameVram, "VRAM", OverlayGroup.Video),
+        (VramKinds, "What fills it", OverlayGroup.Video),
+        (VramBudget, "Windows budget", OverlayGroup.Video),
+        (VramShared, "Shared memory", OverlayGroup.Video),
+        (Pipelines, "Pipelines", OverlayGroup.Video),
     ];
 
     /// <summary>
@@ -370,6 +497,16 @@ public static class OverlayCatalog
     public static List<string> Defaults() =>
         [Fps, FrameTime, FrameGraph, GpuLoad, GpuTemperature, GpuPower, GpuFan, CpuLoad, CpuTemperature, Ram];
 
+    /// <summary>The Compact view: the frame rate and the real one, the resolution, the frame time, the 1% low and the graph.</summary>
+    public static List<string> CompactDefaults() => [Fps, RealFps, Resolution, FrameTime, LowFps, FrameGraph];
+
+    /// <summary>The Expanded view: everything about the frames and the game, and the main sensors.</summary>
+    public static List<string> ExpandedDefaults() =>
+    [
+        Fps, RealFps, Resolution, FrameTime, LowFps, VeryLowFps, LongestFrame, FrameGraph, GpuLoad, GpuTemperature, GpuPower, CpuLoad, CpuTemperature, CpuPower, Ram,
+        GameCpu, BusiestThread, GameRam, CopiedPerFrame, GameVram, VramKinds, VramBudget, VramShared, Pipelines,
+    ];
+
     /// <summary>
     /// Readings a Mac has: the GPU's and processor's utilization, temperature, power and clock, and memory. (No frame rates:
     /// macOS doesn't let one app measure another's frames; no hot spot, memory clock, voltage or GPU and CPU fans.)
@@ -377,13 +514,22 @@ public static class OverlayCatalog
     public static bool OnMac(string id) => id is GpuLoad or GpuTemperature or GpuPower or GpuClock or GpuMemory or CpuLoad or CpuTemperature or CpuPower or CpuClock or Ram;
 
     /// <summary>Readings that need frame rates measured (the FPS numbers and the graph).</summary>
-    public static bool IsFrameRate(string id) => id is Fps or FrameTime or LowFps or FrameGraph;
+    public static bool IsFrameRate(string id) => id is Fps or RealFps or FrameTime or LowFps or VeryLowFps or LongestFrame or FrameGraph;
 
-    /// <summary>Readings PresentMon measures (since 1.9.5): input latency (Real FPS too until 1.9.8).</summary>
+    /// <summary>Readings PresentMon measures (since 1.9.5): input latency.</summary>
     public static bool IsInsight(string id) => id is InputLatency;
 
-    /// <summary>A reading shown as a number on a line (everything but the graph).</summary>
-    public static bool IsValue(string id) => id != FrameGraph;
+    /// <summary>Readings about the game in front that aren't its frame rate (since 2.1.0, Windows).</summary>
+    public static bool IsGame(string id) => id is Resolution || GroupOf(id) is OverlayGroup.Game or OverlayGroup.Video;
+
+    /// <summary>Readings that come from the sensors (they set how often those are read while a game runs).</summary>
+    public static bool IsSensor(string id) => id is CopiedPerFrame || (!IsFrameRate(id) && !IsInsight(id) && !IsGame(id));
+
+    /// <summary>Readings only the in-game overlay on Windows has: not on the phone.</summary>
+    public static bool IsInGameOnly(string id) => IsInsight(id) || IsGame(id) || id is RealFps or VeryLowFps or LongestFrame;
+
+    /// <summary>A reading shown as a number on a line (everything but the graph and what fills the graphics memory).</summary>
+    public static bool IsValue(string id) => id is not (FrameGraph or VramKinds);
 
     public static OverlayGroup GroupOf(string id) => All.FirstOrDefault(i => i.Id == id).Group;
 
@@ -584,6 +730,12 @@ public static class Hotkeys
         parts.Add(KeyName(key));
         return string.Join(" + ", parts);
     }
+
+    /// <summary>The key that, held with the overlay's hotkey, switches its view: Ctrl, or Alt for a hotkey that has Ctrl itself.</summary>
+    public static HotkeyModifiers SwitchModifier(HotkeyModifiers hotkey) =>
+        !hotkey.HasFlag(HotkeyModifiers.Control) ? HotkeyModifiers.Control
+        : !hotkey.HasFlag(HotkeyModifiers.Alt) ? HotkeyModifiers.Alt
+        : HotkeyModifiers.None;
 
     /// <summary>Shift, Ctrl, Alt and the Windows keys can't be a hotkey on their own.</summary>
     public static bool IsModifierKey(int key) => key is 0x10 or 0x11 or 0x12 or 0x5B or 0x5C or (>= 0xA0 and <= 0xA5);

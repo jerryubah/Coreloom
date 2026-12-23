@@ -30,6 +30,10 @@ public sealed class FrameGraph : FrameworkElement
     public static readonly DependencyProperty StrokeProperty = DependencyProperty.Register(
         nameof(Stroke), typeof(Brush), typeof(FrameGraph), new FrameworkPropertyMetadata(Brushes.White, FrameworkPropertyMetadataOptions.AffectsRender, (d, _) => ((FrameGraph)d).OnLookChanged()));
 
+    /// <summary>The round corners of the panel whose bottom edge the graph reaches (0: it doesn't).</summary>
+    public static readonly DependencyProperty CornerRadiusProperty = DependencyProperty.Register(
+        nameof(CornerRadius), typeof(double), typeof(FrameGraph), new FrameworkPropertyMetadata(0.0, (d, _) => ((FrameGraph)d).OnLookChanged()));
+
     /// <summary>Inherited: true inside the live overlay window.</summary>
     public static readonly DependencyProperty IsLiveProperty = DependencyProperty.RegisterAttached(
         "IsLive", typeof(bool), typeof(FrameGraph), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
@@ -46,7 +50,7 @@ public sealed class FrameGraph : FrameworkElement
     private FrameGraphLayer? _layer;
     private Window? _window;
     private Rect _placed = Rect.Empty;
-    private (uint Color, double Opacity) _look = (0, -1);
+    private (uint Color, double Opacity, double Corner) _look = (0, -1, 0);
     private bool _showingSample;
     private bool _active;
     private bool _hooked;
@@ -71,6 +75,12 @@ public sealed class FrameGraph : FrameworkElement
     {
         get => (Brush)GetValue(StrokeProperty);
         set => SetValue(StrokeProperty, value);
+    }
+
+    public double CornerRadius
+    {
+        get => (double)GetValue(CornerRadiusProperty);
+        set => SetValue(CornerRadiusProperty, value);
     }
 
     public static bool GetIsLive(DependencyObject element) => (bool)element.GetValue(IsLiveProperty);
@@ -159,7 +169,7 @@ public sealed class FrameGraph : FrameworkElement
         StopRendering();
         _idle?.Stop();
         _placed = Rect.Empty;
-        _look = (0, -1);
+        _look = (0, -1, 0);
         PlaceLayer();
         RefreshLook();
         _layer.SetVisible(true);
@@ -195,11 +205,11 @@ public sealed class FrameGraph : FrameworkElement
             return;
         }
 
-        var look = (StrokeColor, Math.Round(InheritedOpacity(), 3));
+        var look = (StrokeColor, Math.Round(InheritedOpacity(), 3), CornerRadius);
         if (look != _look)
         {
             _look = look;
-            _layer.SetLook(look.Item1, look.Item2);
+            _layer.SetLook(look.Item1, look.Item2, look.Item3);
         }
     }
 
@@ -273,7 +283,7 @@ public sealed class FrameGraph : FrameworkElement
             return;
         }
 
-        if (_model.Update(_read, feed.TargetFrameTime, IdleCheck.TotalSeconds))
+        if (_model.Update(_read, feed.TargetFrameTime, IdleCheck.TotalSeconds, feed.Scale))
         {
             _showingSample = false;
             _active = true;
@@ -308,7 +318,7 @@ public sealed class FrameGraph : FrameworkElement
 
         double dt = _lastDraw == TimeSpan.Zero ? MinRedraw.TotalSeconds : (now - _lastDraw).TotalSeconds;
         _lastDraw = now;
-        if (Feed is not { } feed || _read is null || !_model.Update(_read, feed.TargetFrameTime, dt))
+        if (Feed is not { } feed || _read is null || !_model.Update(_read, feed.TargetFrameTime, dt, feed.Scale))
         {
             _active = false;
             _showingSample = false;
@@ -341,7 +351,7 @@ public sealed class FrameGraph : FrameworkElement
             _pixels = new uint[width * height];
         }
 
-        _raster.Draw(_pixels, width, height, _model, new FrameGraphLook(StrokeColor, 1, dpi.DpiScaleX));
+        _raster.Draw(_pixels, width, height, _model, new FrameGraphLook(StrokeColor, 1, dpi.DpiScaleX, CornerRadius * dpi.DpiScaleX));
         _bitmap.WritePixels(new Int32Rect(0, 0, width, height), _pixels, width * 4, 0);
         InvalidateVisual();
     }
