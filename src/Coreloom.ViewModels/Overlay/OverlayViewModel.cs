@@ -29,7 +29,7 @@ public interface IFrameRateSource
     /// </summary>
     int RecentFrameTimes(int processId, Span<double> buffer, out double newestAgeMilliseconds);
 
-    /// <summary>The frames a process renders itself, from its NVIDIA Reflex markers, or null when it writes none (since 2.1.0).</summary>
+    /// <summary>The frames a process renders itself, from its NVIDIA Reflex markers, or null when it writes none (since 2.0.1).</summary>
     FrameRateStats? GetOwn(int processId) => null;
 
     /// <summary>As <see cref="RecentFrameTimes"/>, for those frames.</summary>
@@ -40,7 +40,7 @@ public interface IFrameRateSource
     }
 }
 
-/// <summary>What else Coreloom measures about the game in front (Windows, since 2.1.0): its own use, its graphics memory, its graphics objects.</summary>
+/// <summary>What else Coreloom measures about the game in front (Windows, since 2.0.1): its own use, its graphics memory, its graphics objects.</summary>
 public interface IGameReadingsSource
 {
     /// <summary>The latest readings for a process (<see cref="GameReadings.None"/> while there are none).</summary>
@@ -248,7 +248,7 @@ public sealed class OverlayViewModel : ObservableObject
         Rebuild(context.Monitor.Engine.LatestFrame);
     }
 
-    // ---- Views (since 2.1.0) -------------------------------------------------------------------------------------
+    // ---- Views (since 2.0.1) -------------------------------------------------------------------------------------
 
     private readonly bool _sample;
     private OverlayViewModel? _samples;
@@ -684,7 +684,7 @@ public sealed class OverlayViewModel : ObservableObject
         _samples?.Tick(foregroundProcessId, executable);
     }
 
-    // ---- The game in front (since 2.1.0) -------------------------------------------------------------------------------
+    // ---- The game in front (since 2.0.1) -------------------------------------------------------------------------------
 
     private enum GraphOf
     {

@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Makes the README's pictures of the app (assets/readme/coreloom-hero.webp, coreloom-backgrounds.webp and, since 2.0.0,
-coreloom-tuning.webp; 1.9.6–1.9.8 had a picture of Curves & fans under that name).
+coreloom-tuning.webp; 1.9.6–1.9.8 had a picture of Curves & fans under that name; and since 2.0.1 coreloom-overlay.webp).
 
   coreloom-hero.webp         Coreloom on Windows and, in front of it, on a Mac, on Coreloom's gradient.
   coreloom-backgrounds.webp  The Mac's Overview cut into three bands, each over another background (Coreloom's
                              gradient, Aurora, Dunes): the same window, three looks.
   coreloom-tuning.webp       The Gaming page's Overclocking & Undervolting section on Windows with a proven score target:
                              its heading and both rows of cards.
+  coreloom-overlay.webp      The in-game overlay's Expanded and Compact views over a drawn landscape, with a sample game.
 
 From the same 2x window pictures as the website (build/site/make-site-shots.py): the MacShots folder with
 overview.png, backdrop-aurora.png and backdrop-dunes.png, and the PageShots folder with windows-overview.png and
-windows-tuning.png. A picture whose sources aren't in the folders is left as it is.
+windows-tuning.png and windows-overlay-views.png. A picture whose sources aren't in the folders is left as it is.
 
     python3 build/readme/make-readme-pictures.py <MacShots folder> <PageShots folder>
 """
@@ -115,6 +116,8 @@ def main():
         save(bands(pictures, ["Coreloom", "Aurora", "Dunes"]), "coreloom-backgrounds", 1800)
     if (windows / "windows-tuning.png").exists():
         save(tuning(Image.open(windows / "windows-tuning.png")), "coreloom-tuning", 1800)
+    if (windows / "windows-overlay-views.png").exists():
+        save(Image.open(windows / "windows-overlay-views.png"), "coreloom-overlay", 1800)
 
 
 if __name__ == "__main__":

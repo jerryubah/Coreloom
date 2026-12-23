@@ -12,7 +12,7 @@ using Coreloom.ViewModels.Overlay;
 namespace Coreloom.PageShots;
 
 /// <summary>
-/// 2.1.0: the Compact and Expanded views over a real (small) Direct3D game that makes the objects a game makes (the
+/// 2.0.1: the Compact and Expanded views over a real (small) Direct3D game that makes the objects a game makes (the
 /// probe's --scene): what the panel says next to what the game itself says, with pictures of the screen, the hotkey
 /// that switches between them, both drawn inside the game, and what reading all of it costs the game.
 /// </summary>
@@ -22,7 +22,7 @@ internal static partial class OverlayCheck
     {
         GameReadingsSource.SettleTime = TimeSpan.FromSeconds(3);
         InGameDrawer.SettleTime = TimeSpan.FromSeconds(3);
-        md.AppendLine("## Compact and Expanded over a game (2.1.0)");
+        md.AppendLine("## Compact and Expanded over a game (2.0.1)");
         md.AppendLine();
         string game = CopyAsGame(probe);
         foreach (string file in new[] { "nvngx_dlss.dll", "nvngx_dlssg.dll" }) // empty: only the names are looked at

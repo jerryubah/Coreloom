@@ -8,7 +8,7 @@ using Coreloom.ViewModels.Overlay;
 namespace Coreloom.App.Overlay;
 
 /// <summary>
-/// What the overlay's Compact and Expanded views show about the game in front besides its frames (since 2.1.0): its use
+/// What the overlay's Compact and Expanded views show about the game in front besides its frames (since 2.0.1): its use
 /// of the processor and memory, its graphics memory and Windows' budget for it, its graphics objects (resolution, what
 /// fills the memory, pipelines), and what it ships for upscaling and frame generation.
 /// <para>

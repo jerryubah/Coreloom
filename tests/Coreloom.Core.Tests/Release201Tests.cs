@@ -5,8 +5,8 @@ using Coreloom.Core.Settings;
 
 namespace Coreloom.Core.Tests;
 
-/// <summary>2.1.0: the overlay's Compact and Expanded views and what they measure about the game in front.</summary>
-public class Release210Tests
+/// <summary>2.0.1: the overlay's Compact and Expanded views and what they measure about the game in front.</summary>
+public class Release201Tests
 {
     private const long Mb = 1024 * 1024;
 

@@ -3,7 +3,7 @@ using Coreloom.Hardware.Gaming;
 
 namespace Coreloom.Hardware.Tests;
 
-/// <summary>2.1.0: what the overlay's views read about the game in front, on this Windows with this program as the "game".</summary>
+/// <summary>2.0.1: what the overlay's views read about the game in front, on this Windows with this program as the "game".</summary>
 public class GameReadingsTests
 {
     [Fact]

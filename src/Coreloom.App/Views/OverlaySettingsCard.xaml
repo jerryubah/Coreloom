@@ -179,7 +179,7 @@
                        Text="The hotkey shows or hides the overlay from anywhere, also inside games, and the key still reaches the game. A key on its own also works while you type in other apps; pick a combination like Alt + R if that gets in the way."
                        Visibility="{Binding HotkeyIsSingleKey, Converter={StaticResource BoolToVisibility}}" />
 
-            <!-- The view (2.1.0): Compact, Expanded, or the lines it was up to 2.0.0 -->
+            <!-- The view (2.0.1): Compact, Expanded, or the lines it was up to 2.0.0 -->
             <Border Style="{StaticResource Divider}" Margin="0,18,0,16" />
             <TextBlock Style="{StaticResource OverlaySection}" Text="View" />
             <StackPanel Orientation="Horizontal">

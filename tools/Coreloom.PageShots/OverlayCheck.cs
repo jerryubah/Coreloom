@@ -29,7 +29,7 @@ internal static partial class OverlayCheck
     {
         string? probe = Environment.GetEnvironmentVariable("FRAMEPROBE");
         var md = new StringBuilder();
-        md.AppendLine("# In-game overlay check (2.1.0)");
+        md.AppendLine("# In-game overlay check (2.0.1)");
         md.AppendLine();
         if (probe is null || !File.Exists(probe))
         {

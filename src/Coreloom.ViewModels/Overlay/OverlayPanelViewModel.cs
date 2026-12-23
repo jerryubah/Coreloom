@@ -53,7 +53,7 @@ public sealed record OverlaySegment(string Color, double Share);
 public sealed record OverlayMemoryKind(string Name, string Color, string Value, OverlayViewModel Overlay);
 
 /// <summary>
-/// The overlay's Compact and Expanded views (Windows, since 2.1.0): a panel with the frame rate as its headline, the real
+/// The overlay's Compact and Expanded views (Windows, since 2.0.1): a panel with the frame rate as its headline, the real
 /// frame rate under frame generation, the resolution the game renders at and shows, the frame times with their graph,
 /// and in the Expanded view the hardware, the game's own use, and what fills its graphics memory. Filled by
 /// <see cref="OverlayViewModel"/> twice a second.
@@ -88,7 +88,7 @@ public sealed class OverlayPanelViewModel : ObservableObject
     /// <summary>The overlay it belongs to (colors, the graph's feed, the hardware's rows).</summary>
     public OverlayViewModel Overlay => _overlay;
 
-    /// <summary>"2.1.0" beside Coreloom's name.</summary>
+    /// <summary>"2.0.1" beside Coreloom's name.</summary>
     public string Version => RunningVersion;
 
     /// <summary>This program's version (the page shots, which are built without one, set it).</summary>

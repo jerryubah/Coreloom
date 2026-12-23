@@ -619,7 +619,7 @@
     </DataTemplate.Triggers>
   </DataTemplate>
 
-  <!-- ==== The Compact and Expanded views (2.1.0): a panel of a fixed width, so it never jumps while you play ==== -->
+  <!-- ==== The Compact and Expanded views (2.0.1): a panel of a fixed width, so it never jumps while you play ==== -->
 
   <!-- "Windows budget      30.1 GB" -->
   <DataTemplate x:Key="OverlayFactRow" DataType="{x:Type overlay:OverlayFactViewModel}">

@@ -39,7 +39,7 @@ internal sealed partial class PresentMonSource : IFrameInsightSource, IDisposabl
 
     private readonly FrameInsightTracker _tracker = new();
 
-    // Since 2.1.0: the frames a game renders itself, by their frame types, for their times, lows and graph.
+    // Since 2.0.1: the frames a game renders itself, by their frame types, for their times, lows and graph.
     private readonly FrameRateTracker _own = new(Stopwatch.Frequency);
     private double _clock = double.NaN; // this computer's clock at PresentMon's zero, in ticks
     private string? _generatedType;

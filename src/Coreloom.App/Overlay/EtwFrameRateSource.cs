@@ -35,7 +35,7 @@ internal sealed unsafe class EtwFrameRateSource : IFrameRateSource, IDisposable
     private readonly PresentCalls _calls = new(Stopwatch.Frequency);
     private long _starts;
 
-    // Since 2.1.0 (and 1.9.6–1.9.7): the frames the game renders itself, from the simulation starts in NVIDIA's Reflex (PC
+    // Since 2.0.1 (and 1.9.6–1.9.7): the frames the game renders itself, from the simulation starts in NVIDIA's Reflex (PC
     // Latency) markers. Listened to only while the overlay shows the real frame rate (WatchReflexMarkers).
     private readonly FrameRateTracker _own = new(Stopwatch.Frequency);
     private bool _reflexWanted;

@@ -24,7 +24,7 @@ public sealed class OverlayItemOptionViewModel : ObservableObject
 
     public string Name { get; }
 
-    /// <summary>A line on what it is and where it comes from, for the readings that need one (since 2.1.0).</summary>
+    /// <summary>A line on what it is and where it comes from, for the readings that need one (since 2.0.1).</summary>
     public string? Hint { get; init; }
 
     public bool IsShown
@@ -247,7 +247,7 @@ public sealed class OverlaySettingsViewModel : ObservableObject
         };
     }
 
-    // ---- Views (Windows, since 2.1.0) ------------------------------------------------------------------------------
+    // ---- Views (Windows, since 2.0.1) ------------------------------------------------------------------------------
 
     public IReadOnlyList<Option<OverlayView>> ViewOptions { get; } =
         [new(OverlayView.Compact, "Compact"), new(OverlayView.Expanded, "Expanded"), new(OverlayView.Lines, "Lines")];

@@ -980,7 +980,7 @@ present calls counted and left out. Real FPS (`fps-real`, the Reflex marker list
 `Normalize` keeps known ids only. The probe's `--present-test` makes a test present before every frame, and the
 overlay check compares the overlay's FPS with the probe's own count.
 
-**Compact and Expanded (2.1.0).** `OverlaySettings.View` is `Compact` (the default, also for settings from before),
+**Compact and Expanded (2.0.1).** `OverlaySettings.View` is `Compact` (the default, also for settings from before),
 `Expanded` or `Lines` (the overlay up to 2.0.0, its `Items` untouched); each view has its own readings (`CompactItems`,
 `ExpandedItems`, `ItemsFor`). `OverlayViewModel.Panel` (`OverlayPanelViewModel`) holds what the two panels show; the
 hardware rows are the same `Groups` the lines use, laid out in columns. Ctrl + the hotkey (Alt when the hotkey itself has

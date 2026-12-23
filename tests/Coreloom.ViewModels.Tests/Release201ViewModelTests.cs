@@ -8,8 +8,8 @@ using Coreloom.ViewModels.Services;
 
 namespace Coreloom.ViewModels.Tests;
 
-/// <summary>2.1.0: the overlay's Compact and Expanded views.</summary>
-public class Release210ViewModelTests
+/// <summary>2.0.1: the overlay's Compact and Expanded views.</summary>
+public class Release201ViewModelTests
 {
     private const long Gb = 1L << 30;
     private const int Game = 4242;

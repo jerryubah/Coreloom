@@ -126,7 +126,7 @@ public class Release195ViewModelTests
         var context = Fixture.Context(monitor, settings);
         var card = new OverlaySettingsViewModel(settings, context.Overlay);
         Assert.Null(card.InsightNote); // nothing chosen that needs PresentMon
-        Assert.Contains(card.ItemGroups.Single(g => g.Group == OverlayGroup.FrameRate).Items, i => i.Id == OverlayCatalog.RealFps); // back since 2.1.0
+        Assert.Contains(card.ItemGroups.Single(g => g.Group == OverlayGroup.FrameRate).Items, i => i.Id == OverlayCatalog.RealFps); // back since 2.0.1
         Assert.Contains(card.ItemGroups.Single(g => g.Group == OverlayGroup.FrameRate).Items, i => i.Id == OverlayCatalog.InputLatency);
 
         card.ItemGroups.Single(g => g.Group == OverlayGroup.FrameRate).Items.Single(i => i.Id == OverlayCatalog.InputLatency).IsShown = true;

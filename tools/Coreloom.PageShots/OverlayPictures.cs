@@ -13,7 +13,7 @@ using Path = System.IO.Path;
 namespace Coreloom.PageShots;
 
 /// <summary>
-/// 2.1.0: the overlay's views over a drawn landscape, with the sample game its settings preview uses, and the settings
+/// 2.0.1: the overlay's views over a drawn landscape, with the sample game its settings preview uses, and the settings
 /// card for each view.
 /// </summary>
 internal static class OverlayPictures
@@ -74,7 +74,54 @@ internal static class OverlayPictures
         }
 
         data.Settings.Dispose();
+        await ShootBothAsync(output);
     }
+
+    /// <summary>Expanded and Compact beside each other over the landscape, for the website and the README (1440 × 960 points at 2×).</summary>
+    private static async Task ShootBothAsync(string output)
+    {
+        const double Width = 1440, Height = 960;
+        var pages = new List<(SampleData Data, GamingViewModel Gaming)>();
+        foreach (var view in new[] { OverlayView.Expanded, OverlayView.Compact })
+        {
+            var data = new SampleData();
+            var gaming = data.Page(c => new GamingViewModel(c));
+            data.Settings.Update("Overlay", s => (s.Overlay.View, s.Overlay.FontSize) = (view, 20));
+            pages.Add((data, gaming));
+        }
+
+        var scene = Scene(pages[0].Gaming.OverlaySettings.PreviewContent, Width, Height, bright: false);
+        var expanded = (FrameworkElement)scene.Children[^1];
+        expanded.Margin = new Thickness(240, 0, 0, 0);
+        expanded.VerticalAlignment = VerticalAlignment.Center;
+        var compact = Panel(pages[1].Gaming.OverlaySettings.PreviewContent);
+        compact.Margin = new Thickness(0, 55, 240, 0);
+        compact.HorizontalAlignment = HorizontalAlignment.Right;
+        scene.Children.Add(compact);
+        TextOptions.SetTextFormattingMode(scene, TextFormattingMode.Ideal); // drawn at 2×, where text needn't sit on whole points
+        await Program.ShootAsync(Path.Combine(output, "windows-overlay-views.png"), scene, Height, () =>
+        {
+            foreach (var (data, gaming) in pages)
+            {
+                gaming.Refresh(data);
+                gaming.OverlaySettings.Preview.Tick(null);
+            }
+        }, Width, dpi: 192);
+        foreach (var (data, _) in pages)
+        {
+            data.Settings.Dispose();
+        }
+    }
+
+    private static ContentControl Panel(OverlayViewModel overlay) => new()
+    {
+        Content = overlay,
+        ContentTemplate = (DataTemplate)Application.Current.FindResource("OverlayContent"),
+        HorizontalAlignment = HorizontalAlignment.Left,
+        VerticalAlignment = VerticalAlignment.Top,
+        Margin = new Thickness(20),
+        Focusable = false,
+    };
 
     /// <summary>The overlay as it is, 20 px from the corner of a dusk landscape.</summary>
     private static Grid Scene(OverlayViewModel overlay, double width, double height, bool bright)
@@ -99,15 +146,7 @@ internal static class OverlayPictures
             scene.Children.Add(Ridge(width, height, 0.88, 0.05, 14, Color.FromRgb(0x1D, 0x22, 0x33)));
         }
 
-        scene.Children.Add(new ContentControl
-        {
-            Content = overlay,
-            ContentTemplate = (DataTemplate)Application.Current.FindResource("OverlayContent"),
-            HorizontalAlignment = HorizontalAlignment.Left,
-            VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(20),
-            Focusable = false,
-        });
+        scene.Children.Add(Panel(overlay));
         return scene;
     }
 

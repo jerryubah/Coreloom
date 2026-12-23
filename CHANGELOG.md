@@ -7,6 +7,8 @@ into the GitHub release notes, so keep each version's heading in the form `## [x
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-23
+
 The in-game overlay gets two new views on Windows, Compact and Expanded, and tells you much more about the game you're playing.
 
 ### Highlights

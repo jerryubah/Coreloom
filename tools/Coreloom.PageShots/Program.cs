@@ -60,7 +60,7 @@ internal static class Program
 
     private static async Task RunAsync(string output)
     {
-        Coreloom.ViewModels.Overlay.OverlayPanelViewModel.RunningVersion = "2.1.0"; // on the overlay's panel
+        Coreloom.ViewModels.Overlay.OverlayPanelViewModel.RunningVersion = "2.0.1"; // on the overlay's panel
 
         // PAGESHOTS_ONLY=overlay (the shots-overlay-* branches): only the in-game overlay check, for quicker rounds.
         if (Environment.GetEnvironmentVariable("PAGESHOTS_ONLY") == "overlay")
@@ -217,7 +217,7 @@ internal static class Program
         applications.Apps.First(a => a.App is not null).UninstallCommand.Execute(null);
         await ShootAsync(Path.Combine(output, "applications-startup.png"), new ApplicationsPage { DataContext = applications }, null, () => applications.Refresh(data), 1000);
 
-        // 2.1.0: the overlay's Compact and Expanded views over a game, and its settings for each.
+        // 2.0.1: the overlay's Compact and Expanded views over a game, and its settings for each.
         await OverlayPictures.RunAsync(output);
 
         await ShootBenchmarkingAsync(output, data);
@@ -582,7 +582,7 @@ internal static class Program
                 $"Frame-time graph {previewGraph.ActualWidth:0.#} px wide (at least {previewGraph.MinWidth:0.#}); the overlay's lines {widest:0.#} px; graph spans the width: {Math.Abs(previewGraph.ActualWidth - widest) < 1.5}{Environment.NewLine}");
         }
 
-        // 2.1.0: the Expanded view, with its sample game.
+        // 2.0.1: the Expanded view, with its sample game.
         data.Settings.Update("Overlay", s => s.Overlay.View = OverlayView.Expanded);
         for (int i = 0; i < 12; i++)
         {
@@ -954,7 +954,7 @@ internal static class Program
         }
     }
 
-    internal static async Task ShootAsync(string file, FrameworkElement page, double? height, Action tick, double width = PageWidth)
+    internal static async Task ShootAsync(string file, FrameworkElement page, double? height, Action tick, double width = PageWidth, double dpi = Dpi)
     {
         page.Width = width;
         if (height is { } h)
@@ -1002,7 +1002,7 @@ internal static class Program
             dc.DrawRectangle(window.Background, null, new Rect(0, 0, width, pageHeight));
         }
 
-        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(width * Dpi / 96), (int)Math.Ceiling(pageHeight * Dpi / 96), Dpi, Dpi, PixelFormats.Pbgra32);
+        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(width * dpi / 96), (int)Math.Ceiling(pageHeight * dpi / 96), dpi, dpi, PixelFormats.Pbgra32);
         bitmap.Render(background);
         bitmap.Render(page);
         var encoder = new PngBitmapEncoder();

@@ -19,7 +19,7 @@ public enum OverlayPosition
     Center,
 }
 
-/// <summary>How the overlay is laid out (since 2.1.0). Each view keeps its own choice of readings.</summary>
+/// <summary>How the overlay is laid out (since 2.0.1). Each view keeps its own choice of readings.</summary>
 public enum OverlayView
 {
     /// <summary>Lines of text, one group a line (or all on one line): the overlay up to 2.0.0, and the one on a Mac.</summary>
@@ -85,7 +85,7 @@ public enum HotkeyModifiers
 }
 
 /// <summary>
-/// Which modifier keys are held, from the key events themselves (since 2.1.0). Windows' own answer is about this moment,
+/// Which modifier keys are held, from the key events themselves (since 2.0.1). Windows' own answer is about this moment,
 /// and a quick press (a macro key, a Stream Deck) has let go of everything by the time its events are read, so Ctrl + End
 /// read as End alone. The events are followed instead, and Windows is asked too in case one was missed.
 /// </summary>
@@ -156,10 +156,10 @@ public enum OverlayGroup
     Processor,
     Memory,
 
-    /// <summary>The game's own use of the processor and memory (Windows, since 2.1.0).</summary>
+    /// <summary>The game's own use of the processor and memory (Windows, since 2.0.1).</summary>
     Game,
 
-    /// <summary>The game's graphics memory and pipelines (Windows, since 2.1.0).</summary>
+    /// <summary>The game's graphics memory and pipelines (Windows, since 2.0.1).</summary>
     Video,
 }
 
@@ -428,11 +428,11 @@ public static class OverlayCatalog
 
     /// <summary>
     /// The frames the game renders itself while frame generation adds more. Shown 1.9.5–1.9.7, gone in 1.9.8–2.0.0 (frames
-    /// were counted twice, so it was wrong), back in 2.1.0 on the count 1.9.8 put right.
+    /// were counted twice, so it was wrong), back in 2.0.1 on the count 1.9.8 put right.
     /// </summary>
     public const string RealFps = "fps-real";
 
-    // Since 2.1.0, about the game in front (Windows).
+    // Since 2.0.1, about the game in front (Windows).
     public const string VeryLowFps = "fps-low-01";
     public const string LongestFrame = "frame-longest";
     public const string Resolution = "resolution";
@@ -519,7 +519,7 @@ public static class OverlayCatalog
     /// <summary>Readings PresentMon measures (since 1.9.5): input latency.</summary>
     public static bool IsInsight(string id) => id is InputLatency;
 
-    /// <summary>Readings about the game in front that aren't its frame rate (since 2.1.0, Windows).</summary>
+    /// <summary>Readings about the game in front that aren't its frame rate (since 2.0.1, Windows).</summary>
     public static bool IsGame(string id) => id is Resolution || GroupOf(id) is OverlayGroup.Game or OverlayGroup.Video;
 
     /// <summary>Readings that come from the sensors (they set how often those are read while a game runs).</summary>
