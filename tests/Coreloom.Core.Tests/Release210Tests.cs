@@ -348,10 +348,12 @@ public class Release210Tests
         Assert.Equal(@"E:\Stuff\Racer", GameFiles.RootOf(@"E:\Stuff\Racer\Project\Binaries\Win64\Racer.exe", []));
         Assert.Equal(@"E:\Stuff\Old", GameFiles.RootOf(@"E:\Stuff\Old\old.exe", []));
         Assert.Null(GameFiles.RootOf(null, library));
+        Assert.Null(GameFiles.RootOf(@"C:\Windows\explorer.exe", library)); // never all of Windows
 
         string folder = Path.Combine(Path.GetTempPath(), "coreloom-game-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(Path.Combine(folder, "Engine", "Plugins", "DLSS", "Binaries", "Win64"));
-        File.WriteAllText(Path.Combine(folder, "Engine", "Plugins", "DLSS", "Binaries", "Win64", "nvngx_dlssg.dll"), string.Empty);
+        string plugin = Path.Combine(folder, "Engine", "Plugins", "Runtime", "Nvidia", "DLSS", "Binaries", "ThirdParty", "Win64"); // as Unreal has it
+        Directory.CreateDirectory(plugin);
+        File.WriteAllText(Path.Combine(plugin, "nvngx_dlssg.dll"), string.Empty);
         File.WriteAllText(Path.Combine(folder, "libxess.dll"), string.Empty);
         try
         {

@@ -3,8 +3,11 @@ namespace Coreloom.Core.Overlay;
 /// <summary>Where a game's files are, and what they say it can use for upscaling and frame generation.</summary>
 public static class GameFiles
 {
-    /// <summary>Folders deep a game is searched, and how many of its libraries are looked at, at most.</summary>
-    public const int SearchDepth = 7;
+    /// <summary>
+    /// Folders deep a game is searched (Unreal keeps DLSS in "Engine\Plugins\Runtime\Nvidia\DLSS\Binaries\ThirdParty\Win64"),
+    /// and how many of its libraries are looked at, at most.
+    /// </summary>
+    public const int SearchDepth = 10;
 
     public const int SearchLimit = 20_000;
 
@@ -47,9 +50,9 @@ public static class GameFiles
         }
 
         int slash = path.LastIndexOf('\\');
-        if (slash <= 0)
+        if (slash <= 0 || path.IndexOf(@":\Windows\", StringComparison.OrdinalIgnoreCase) == 1)
         {
-            return null;
+            return null; // Windows' own programs aren't games, and their folder is all of Windows
         }
 
         string own = path[..slash];

@@ -462,8 +462,16 @@ internal sealed partial class OverlayService : IDisposable
             return; // keeps what it was doing for the last game
         }
 
+        if (game != _realFpsGame)
+        {
+            (_realFpsGame, _hasMarkers, _drawingSince) = (game, false, Stopwatch.GetTimestamp());
+        }
+
+        // Once a game's markers were heard they are what counts, also while a loading screen has none.
+        _hasMarkers |= _frameRates.GetOwn(game) is not null;
         var ships = _game.Get(game).Technologies;
-        bool asksPresentMon = needs.HasFlag(GameNeeds.OwnFrames) && _frameRates.GetOwn(game) is null && (ships.FsrFrames || ships.XessFrames || HasAmdCard());
+        bool asksPresentMon = needs.HasFlag(GameNeeds.OwnFrames) && !_hasMarkers && Stopwatch.GetElapsedTime(_drawingSince) > MarkerWait
+            && (ships.FsrFrames || ships.XessFrames || HasAmdCard());
         if (asksPresentMon)
         {
             _insights.Acquire(RealFpsOwner);
@@ -473,6 +481,13 @@ internal sealed partial class OverlayService : IDisposable
             _insights.Release(RealFpsOwner);
         }
     }
+
+    /// <summary>How long a game gets to say its real frame rate itself before PresentMon is asked.</summary>
+    private static readonly TimeSpan MarkerWait = TimeSpan.FromSeconds(5);
+
+    private int _realFpsGame;
+    private bool _hasMarkers;
+    private long _drawingSince;
 
     private bool HasAmdCard() => _shell.Gpu.GpuName is { } name && (name.Contains("Radeon", StringComparison.OrdinalIgnoreCase) || name.Contains("AMD", StringComparison.OrdinalIgnoreCase));
 
