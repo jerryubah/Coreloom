@@ -1,0 +1,19 @@
+overlay-view-compact.png: 0 icon buttons checked, 0 cut off
+overlay-view-expanded.png: 0 icon buttons checked, 0 cut off
+overlay-view-expanded-suggestions.png: 0 icon buttons checked, 0 cut off
+overlay-view-expanded-bright.png: 0 icon buttons checked, 0 cut off
+overlay-view-lines.png: 0 icon buttons checked, 0 cut off
+overlay-view-compact-more.png: 0 icon buttons checked, 0 cut off
+overlay-settings-compact.png: 5 icon buttons checked, 3 cut off
+overlay-settings-compact.png: the icon button "Open folder" is cut by a ScrollContentPresenter: 0 × 29.5 px outside
+overlay-settings-compact.png: the icon button "Open folder" is cut by a ScrollContentPresenter: 0 × 29.5 px outside
+overlay-settings-compact.png: the icon button "Open folder" is cut by a ScrollContentPresenter: 0 × 29.5 px outside
+overlay-settings-expanded.png: 5 icon buttons checked, 3 cut off
+overlay-settings-expanded.png: the icon button "Open folder" is cut by a ScrollContentPresenter: 0 × 29.5 px outside
+overlay-settings-expanded.png: the icon button "Open folder" is cut by a ScrollContentPresenter: 0 × 29.5 px outside
+overlay-settings-expanded.png: the icon button "Open folder" is cut by a ScrollContentPresenter: 0 × 29.5 px outside
+overlay-settings-lines.png: 5 icon buttons checked, 3 cut off
+overlay-settings-lines.png: the icon button "Open folder" is cut by a ScrollContentPresenter: 0 × 29.5 px outside
+overlay-settings-lines.png: the icon button "Open folder" is cut by a ScrollContentPresenter: 0 × 29.5 px outside
+overlay-settings-lines.png: the icon button "Open folder" is cut by a ScrollContentPresenter: 0 × 29.5 px outside
+windows-overlay-views.png: 0 icon buttons checked, 0 cut off
