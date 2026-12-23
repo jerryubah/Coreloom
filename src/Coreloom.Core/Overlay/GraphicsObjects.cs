@@ -1,7 +1,26 @@
 namespace Coreloom.Core.Overlay;
 
-/// <summary>A heap a game made (Direct3D 12): its size, where it is, and the resource it was made for when it's a committed one's own.</summary>
-public readonly record struct GraphicsHeap(long Size, bool InGraphicsMemory, bool ProcessorWrites, ulong CommittedResource);
+/// <summary>
+/// A heap a game made (Direct3D 12): its size, where it is, whether the processor writes to it directly, and the resource
+/// it came with: the one it was made for, or the runtime's own buffer over a heap the game places resources in.
+/// </summary>
+public readonly record struct GraphicsHeap(long Size, bool InGraphicsMemory, bool ProcessorWrites, ulong Resource);
+
+/// <summary>Where a resource's memory comes from.</summary>
+public enum GraphicsPlacement
+{
+    /// <summary>In a heap the game made, at an offset; others can lie over it.</summary>
+    Placed,
+
+    /// <summary>In a heap of its own.</summary>
+    Committed,
+
+    /// <summary>The runtime's own buffer over a whole heap: not one of the game's.</summary>
+    WholeHeap,
+
+    /// <summary>Streamed: it takes tiles from the game's pools as it needs them.</summary>
+    Reserved,
+}
 
 /// <summary>A texture or buffer a game made.</summary>
 public readonly record struct GraphicsResource(
@@ -16,7 +35,7 @@ public readonly record struct GraphicsResource(
     long Offset,
     long Size,
     bool InGraphicsMemory,
-    bool Reserved);
+    GraphicsPlacement Placement);
 
 /// <summary>What the graphics objects of the game in front add up to.</summary>
 /// <param name="Output">The size of its frames on their way to the screen (its largest swap chain), or null when unknown.</param>
@@ -183,46 +202,58 @@ public sealed class GraphicsObjects
             }
         }
 
+        var own = new Dictionary<ulong, GraphicsHeap>(); // committed resources' own heaps
+        foreach (var heap in _heaps.Values)
+        {
+            if (heap.Resource != 0)
+            {
+                own[heap.Resource] = heap;
+            }
+        }
+
         bool streams = false;
         var placed = new Dictionary<ulong, List<GraphicsResource>>();
-        foreach (var resource in _resources.Values)
+        foreach (var (id, resource) in _resources)
         {
-            if (resource.Reserved)
+            switch (resource.Placement)
             {
-                streams = true;
-            }
-            else if (resource.Heap != 0 && _heaps.ContainsKey(resource.Heap))
-            {
-                if (!placed.TryGetValue(resource.Heap, out var list))
-                {
-                    placed[resource.Heap] = list = [];
-                }
+                case GraphicsPlacement.Reserved:
+                    streams = true;
+                    break;
 
-                list.Add(resource);
-            }
-            else if (resource.InGraphicsMemory)
-            {
-                Count(resource.Kind, resource.Size);
+                case GraphicsPlacement.Placed:
+                    if (!placed.TryGetValue(resource.Heap, out var list))
+                    {
+                        placed[resource.Heap] = list = [];
+                    }
+
+                    list.Add(resource);
+                    break;
+
+                case GraphicsPlacement.Committed when own.TryGetValue(id, out var heap):
+                    if (heap.InGraphicsMemory)
+                    {
+                        Count(heap.ProcessorWrites ? GraphicsMemoryKind.Copies : resource.Kind, heap.Size);
+                    }
+
+                    break;
+
+                case GraphicsPlacement.Committed when resource.InGraphicsMemory: // Direct3D 11
+                    Count(resource.Kind, resource.Size);
+                    break;
             }
         }
 
         foreach (var (id, heap) in _heaps)
         {
-            if (!heap.InGraphicsMemory)
+            if (!heap.InGraphicsMemory || (_resources.TryGetValue(heap.Resource, out var first) && first.Placement == GraphicsPlacement.Committed))
             {
                 continue;
             }
 
             if (!placed.TryGetValue(id, out var list))
             {
-                if (heap.CommittedResource != 0 && _resources.TryGetValue(heap.CommittedResource, out var own) && !own.Reserved)
-                {
-                    if (own.Heap != 0)
-                    {
-                        Count(heap.ProcessorWrites ? GraphicsMemoryKind.Copies : own.Kind, heap.Size); // (else already counted by itself)
-                    }
-                }
-                else if (streams && heap.CommittedResource == 0)
+                if (streams)
                 {
                     Count(GraphicsMemoryKind.Streamed, heap.Size);
                 }

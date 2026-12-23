@@ -1,7 +1,13 @@
 namespace Coreloom.Core.Overlay;
 
-/// <summary>Frame rate of one process: average FPS over the last second, average frame time and the 1% low.</summary>
-public readonly record struct FrameRateStats(double Fps, double FrameTimeMilliseconds, double LowFps, int FramesInLastSecond);
+/// <summary>Frame rate of one process.</summary>
+/// <param name="Fps">Frames in the last second.</param>
+/// <param name="FrameTimeMilliseconds">Their average time.</param>
+/// <param name="LowFps">1% low: the average frame rate of the slowest 1% of the last ten seconds' frames.</param>
+/// <param name="FramesInLastSecond">How many frames that second had.</param>
+/// <param name="VeryLowFps">0.1% low: the same for the slowest 0.1% of the last minute's frames (0 when not worked out).</param>
+/// <param name="LongestMilliseconds">The longest frame of the last minute (0 when not worked out).</param>
+public readonly record struct FrameRateStats(double Fps, double FrameTimeMilliseconds, double LowFps, int FramesInLastSecond, double VeryLowFps = 0, double LongestMilliseconds = 0);
 
 /// <summary>
 /// Turns present (frame shown) timestamps into frame rates, per process. Fed from the frame-rate event stream on
@@ -51,7 +57,7 @@ public sealed class FrameRateTracker
         {
             if (!_processes.TryGetValue(processId, out var frames))
             {
-                frames = new Frames();
+                frames = new Frames(_ticksPerSecond);
                 _processes[processId] = frames;
             }
 
@@ -137,7 +143,10 @@ public sealed class FrameRateTracker
                 low = Math.Min(fps, _ticksPerSecond / average);
             }
 
-            return new FrameRateStats(fps, frameTime, low, inWindow);
+            var (veryLow, longest) = frames.LastMinute(last, _ticksPerSecond);
+            return new FrameRateStats(fps, frameTime, low, inWindow,
+                veryLow > 0 ? Math.Min(low, _ticksPerSecond / veryLow) : low,
+                Math.Max(longest * 1000.0 / _ticksPerSecond, 0));
         }
     }
 
@@ -199,13 +208,109 @@ public sealed class FrameRateTracker
     }
 
     /// <summary>A ring of the latest present timestamps, oldest first.</summary>
-    private sealed class Frames
+    private sealed class Frames(long ticksPerSecond)
     {
         private readonly long[] _items = new long[Capacity];
         private readonly Dictionary<ulong, int> _chainCounts = [];
+        private readonly Dictionary<long, Second> _seconds = [];
         private long _windowStart;
         private ulong _main;
         private int _start;
+
+        /// <summary>The slowest frames of one second, longest first, and how many frames it had.</summary>
+        private sealed class Second
+        {
+            public const int Kept = 16;
+            public readonly long[] Longest = new long[Kept];
+            public int Frames;
+
+            public void Add(long gap)
+            {
+                Frames++;
+                int i = Kept - 1;
+                if (gap <= Longest[i])
+                {
+                    return;
+                }
+
+                while (i > 0 && Longest[i - 1] < gap)
+                {
+                    Longest[i] = Longest[i - 1];
+                    i--;
+                }
+
+                Longest[i] = gap;
+            }
+        }
+
+        /// <summary>
+        /// The last minute's 0.1% slowest frames on average, and its longest (both in ticks). Kept as each second's
+        /// sixteen slowest frames, so a minute at any frame rate takes a few kilobytes.
+        /// </summary>
+        public (double VeryLow, long Longest) LastMinute(long now, long ticksPerSecond)
+        {
+            long second = now / ticksPerSecond;
+            long frames = 0;
+            var slowest = new List<long>();
+            foreach (var (at, kept) in _seconds)
+            {
+                if (at > second - 60 && at <= second)
+                {
+                    frames += kept.Frames;
+                    slowest.AddRange(kept.Longest.TakeWhile(t => t > 0));
+                }
+            }
+
+            if (slowest.Count == 0)
+            {
+                return (0, 0);
+            }
+
+            slowest.Sort();
+            int count = Math.Clamp((int)Math.Ceiling(frames * 0.001), 1, slowest.Count);
+            double sum = 0;
+            for (int i = 1; i <= count; i++)
+            {
+                sum += slowest[^i];
+            }
+
+            return (sum / count, slowest[^1]);
+        }
+
+        /// <summary>
+        /// Files a frame under its second, a few frames late, so frames that arrive slightly out of order are in their
+        /// places by then. A gap of two seconds or more is the game not drawing (loading, minimized), not a long frame.
+        /// </summary>
+        private void File()
+        {
+            const int Late = 8;
+            if (Count < Late + 2 || _ticks == 0)
+            {
+                return;
+            }
+
+            long at = this[Count - 1 - Late];
+            long gap = at - this[Count - 2 - Late];
+            if (gap <= 0 || gap >= 2 * _ticks)
+            {
+                return;
+            }
+
+            long second = at / _ticks;
+            if (!_seconds.TryGetValue(second, out var kept))
+            {
+                foreach (long old in _seconds.Keys.Where(k => k <= second - 60 || k > second + 1).ToArray())
+                {
+                    _seconds.Remove(old);
+                }
+
+                _seconds[second] = kept = new Second();
+            }
+
+            kept.Add(gap);
+        }
+
+        private readonly long _ticks = ticksPerSecond;
 
         /// <summary>
         /// Whether a frame on <paramref name="swapChain"/> counts: the swap chain with the most frames in the last whole
@@ -262,6 +367,8 @@ public sealed class FrameRateTracker
                 _items[_start] = timestamp;
                 _start = (_start + 1) % Capacity;
             }
+
+            File();
         }
 
         private void Insert(long timestamp)

@@ -15,7 +15,7 @@ public enum GraphicsMemoryKind
     /// <summary>Buffers: vertices, indices, instance and shader data.</summary>
     Geometry,
 
-    /// <summary>Ray tracing's acceleration structures, when the game marks them as such (see <see cref="GraphicsEvents"/>).</summary>
+    /// <summary>Ray tracing's acceleration structures: the scene as the rays see it.</summary>
     RayTracing,
 
     /// <summary>Pools that streamed (tiled) textures take their tiles from.</summary>
@@ -37,8 +37,9 @@ public sealed record GraphicsProvider(string Name, Guid Provider, ulong AnyKeywo
 /// written while drawing, and the runtimes also list what already exists when asked ("DCStart" events).
 /// <para>
 /// Ids, keywords and layouts are from the providers' manifests, the same from Windows 10 1803 to Windows 11 26H2. What
-/// they don't say: which buffers hold ray tracing's acceleration structures, unless the game marks them with
-/// Direct3D 12's own flag (<see cref="FlagRayTracing"/>, newer games); the rest are counted as geometry.
+/// they don't say was measured with a test game (tools/Coreloom.FrameProbe <c>--scene</c>): a buffer made to hold ray
+/// tracing's acceleration structures carries <see cref="FlagRayTracing"/> even when the game only said so through its first
+/// state, and the resource events' "HeapType" isn't a heap type but how the resource is placed (<see cref="GraphicsPlacement"/>).
 /// </para>
 /// </summary>
 public static class GraphicsEvents
@@ -146,9 +147,9 @@ public static class GraphicsEvents
                 fields.UInt32(); // format
                 fields.UInt32();
                 fields.UInt32(); // samples
-                uint layout = fields.UInt32();
+                fields.UInt32(); // layout
                 uint flags = fields.UInt32();
-                uint heapType = fields.UInt32();
+                uint placement = fields.UInt32();
                 ulong heap = fields.Pointer();
                 ulong offset = fields.UInt64();
                 fields.UInt64(); // alignment
@@ -164,15 +165,15 @@ public static class GraphicsEvents
                 var kind = buffer
                     ? (flags & FlagRayTracing) != 0 ? GraphicsMemoryKind.RayTracing : GraphicsMemoryKind.Geometry
                     : target ? GraphicsMemoryKind.RenderTargets : GraphicsMemoryKind.Textures;
-                if (heapType == 5)
-                {
-                    kind = GraphicsMemoryKind.Copies;
-                }
-
-                bool reserved = heap == 0 && !buffer && layout is 2 or 3 && size == 0;
                 return objects.AddResource(instance, new GraphicsResource(kind, dimension == 3, (int)Math.Min(width, int.MaxValue), (int)Math.Min(height, int.MaxValue),
                     (int)Math.Min(array, int.MaxValue), depth, target, heap, (long)Math.Min(offset, long.MaxValue), (long)Math.Min(size, long.MaxValue),
-                    heapType == 0 ? heap != 0 : InGraphicsMemory(heapType, 0), reserved));
+                    InGraphicsMemory: true, placement switch
+                    {
+                        0 when heap != 0 => GraphicsPlacement.Placed,
+                        1 => GraphicsPlacement.Committed,
+                        2 => GraphicsPlacement.WholeHeap,
+                        _ => GraphicsPlacement.Reserved,
+                    }));
             }
 
             default:
@@ -222,7 +223,7 @@ public static class GraphicsEvents
         return objects.AddResource(instance, new GraphicsResource(
             buffer ? GraphicsMemoryKind.Geometry : target ? GraphicsMemoryKind.RenderTargets : GraphicsMemoryKind.Textures,
             id is >= 12 and <= 14, (int)Math.Min(width, int.MaxValue), (int)Math.Min(height, int.MaxValue), (int)Math.Min(array, int.MaxValue),
-            isDepth, target, 0, 0, size, usage != 3 /* STAGING lives in system memory */, false));
+            isDepth, target, 0, 0, size, usage != 3 /* STAGING lives in system memory */, GraphicsPlacement.Committed));
     }
 
     private static bool ReadDxgi(ushort id, ref Fields fields, GraphicsObjects objects)

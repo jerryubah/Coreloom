@@ -100,7 +100,7 @@ internal static unsafe class Scene
             Committed(device, 1, desc, 0);
         }
 
-        IntPtr textures = Heap(device, 64 * Mb, 0x4 | 0x80);
+        IntPtr textures = Heap(device, 64 * Mb, 0x4 | 0x40);
         Placed(device, textures, 0, desc, 0);
         Placed(device, textures, 32 * Mb, desc, 0);
         Placed(device, textures, 32 * Mb, desc, 0);
@@ -134,11 +134,11 @@ internal static unsafe class Scene
         // A streamed (reserved) texture with a 32 MB pool of tiles nothing is placed in.
         try
         {
-            Describe(desc, 8192, 8192, 1, 28, 0, 3 /* 64KB_UNDEFINED_SWIZZLE */);
+            Describe(desc, 8192, 8192, 1, 28, 0, 2 /* 64KB_UNDEFINED_SWIZZLE */);
             var id = ResourceId;
             IntPtr reserved;
             Ok(((delegate* unmanaged[Stdcall]<IntPtr, void*, uint, void*, Guid*, IntPtr*, int>)Vt(device, 30))(device, desc, 0, null, &id, &reserved), "CreateReservedResource");
-            Heap(device, 32 * Mb, 0x4 | 0x80);
+            Heap(device, 32 * Mb, 0x4 | 0x40);
             report.AppendLine("scene_streamed_mb=32");
         }
         catch (InvalidOperationException e)
@@ -171,10 +171,10 @@ internal static unsafe class Scene
 
         var pipelineId = PipelineId;
         int made = 0;
+        byte* desc = stackalloc byte[656];
         for (int i = 0; i < 5; i++)
         {
             IntPtr cs = Compile($"RWByteAddressBuffer b : register(u0); [numthreads({i + 1},1,1)] void main() {{ }}", "cs_5_0");
-            byte* desc = stackalloc byte[56];
             new Span<byte>(desc, 56).Clear();
             *(IntPtr*)desc = root;
             *(IntPtr*)(desc + 8) = (IntPtr)Data(cs);
@@ -188,7 +188,6 @@ internal static unsafe class Scene
         for (int i = 0; i < 7; i++)
         {
             IntPtr ps = Compile($"float4 main() : SV_Target {{ return {i}; }}", "ps_5_0");
-            byte* desc = stackalloc byte[656];
             new Span<byte>(desc, 656).Clear();
             *(IntPtr*)desc = root;
             *(IntPtr*)(desc + 8) = (IntPtr)Data(vs);
