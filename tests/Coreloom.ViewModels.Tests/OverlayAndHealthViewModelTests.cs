@@ -249,7 +249,7 @@ public class OverlaySettingsViewModelTests
         Assert.Contains(OverlayCatalog.GpuVoltage, settings.Current.Overlay.Items);
         card.ItemGroups.SelectMany(g => g.Items).First(i => i.Id == OverlayCatalog.Fps).IsShown = false;
         Assert.DoesNotContain(OverlayCatalog.Fps, settings.Current.Overlay.Items);
-        Assert.Equal<string>(new[] { "Frame rate", "Graphics card", "Processor", "Memory" }, card.ItemGroups.Select(g => g.Name));
+        Assert.Equal<string>(new[] { "Frame rate", "Graphics card", "Processor", "Memory", "The game's use", "Its VRAM" }, card.ItemGroups.Select(g => g.Name));
 
         var bottomRight = card.Positions.First(p => p.Position == OverlayPosition.BottomRight);
         bottomRight.SelectCommand.Execute(null);

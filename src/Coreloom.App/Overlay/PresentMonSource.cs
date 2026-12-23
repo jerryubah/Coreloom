@@ -38,6 +38,11 @@ internal sealed partial class PresentMonSource : IFrameInsightSource, IDisposabl
     private static readonly TimeSpan NoDisplayEvents = TimeSpan.FromSeconds(4);
 
     private readonly FrameInsightTracker _tracker = new();
+
+    // Since 2.1.0: the frames a game renders itself, by their frame types, for their times, lows and graph.
+    private readonly FrameRateTracker _own = new(Stopwatch.Frequency);
+    private double _clock = double.NaN; // this computer's clock at PresentMon's zero, in ticks
+    private string? _generatedType;
     private readonly HashSet<string> _owners = [];
     private readonly object _gate = new();
     private Process? _process;
@@ -99,6 +104,20 @@ internal sealed partial class PresentMonSource : IFrameInsightSource, IDisposabl
         }
 
         return _tracker.Get(processId);
+    }
+
+    public FrameRateStats? GetOwn(int processId) => Get(processId) is { FrameGeneration: true } ? _own.Get(processId, Stopwatch.GetTimestamp()) : null;
+
+    public int RecentOwnFrameTimes(int processId, Span<double> buffer, out double newestAgeMilliseconds) =>
+        _own.RecentFrameTimes(processId, Stopwatch.GetTimestamp(), buffer, out newestAgeMilliseconds);
+
+    /// <summary>The type of the generated frames seen last for a program ("Intel XeSS-FG"), or null.</summary>
+    public string? GeneratedType(int processId)
+    {
+        lock (_gate)
+        {
+            return processId == _processId ? _generatedType : null;
+        }
     }
 
     /// <summary>Starts measuring for <paramref name="owner"/>; PresentMon runs (for the program in front) while anyone needs it.</summary>
@@ -242,6 +261,9 @@ internal sealed partial class PresentMonSource : IFrameInsightSource, IDisposabl
             {
                 _csv = new PresentMonCsv();
                 _tracker.Clear();
+                _own.Clear();
+                _clock = double.NaN;
+                _generatedType = null;
                 _processId = processId;
                 _lastRow = Stopwatch.GetTimestamp();
                 _errorLines = 0;
@@ -369,6 +391,7 @@ internal sealed partial class PresentMonSource : IFrameInsightSource, IDisposabl
                 {
                     _tracker.Add(frame);
                     _lastRow = Stopwatch.GetTimestamp();
+                    CountOwn(frame);
                     _anyRow = true;
                 }
             }
@@ -376,6 +399,25 @@ internal sealed partial class PresentMonSource : IFrameInsightSource, IDisposabl
         catch (Exception e)
         {
             Log.Warn(LogCategory, "A PresentMon line couldn't be read.", e);
+        }
+    }
+
+    /// <summary>
+    /// Counts the game's own frames (not the generated ones) on this computer's clock: PresentMon's times are its own, and
+    /// its lines arrive a little late, so its zero is taken from the line that came soonest after its frame.
+    /// </summary>
+    private void CountOwn(PresentMonFrame frame)
+    {
+        double at = frame.Time * Stopwatch.Frequency;
+        double zero = _lastRow - at;
+        _clock = double.IsNaN(_clock) ? zero : Math.Min(_clock, zero);
+        if (frame.IsGenerated)
+        {
+            _generatedType = frame.FrameType;
+        }
+        else
+        {
+            _own.OnPresent(frame.ProcessId, (long)(at + _clock));
         }
     }
 

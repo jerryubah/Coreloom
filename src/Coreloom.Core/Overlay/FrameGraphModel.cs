@@ -36,6 +36,7 @@ public sealed class FrameGraphModel
     private double _delayTarget;
     private double _scale = 20;       // milliseconds at the top of the graph
     private bool _started;
+    private double _fixed;            // milliseconds at the top as asked for (0: the graph scales itself)
 
     /// <summary>Frames to draw (2 or more).</summary>
     public bool HasFrames => _count >= 2;
@@ -53,10 +54,12 @@ public sealed class FrameGraphModel
 
     /// <summary>
     /// Reads the newest frames and moves the graph on by <paramref name="dtSeconds"/>. Returns whether there are frames
-    /// to draw; without them the graph is empty (and the next frames start it afresh).
+    /// to draw; without them the graph is empty (and the next frames start it afresh). <paramref name="scale"/> is the
+    /// milliseconds at the top when something beside the graph says what they are; 0 lets it scale itself.
     /// </summary>
-    public bool Update(FrameTimeReader read, double target, double dtSeconds)
+    public bool Update(FrameTimeReader read, double target, double dtSeconds, double scale = 0)
     {
+        _fixed = scale > 0 && double.IsFinite(scale) ? scale : 0;
         int count = read(_times.AsSpan(0, _wanted), out double age);
         Target = target > 0 && double.IsFinite(target) ? target : 0;
         if (count < 2)
@@ -206,7 +209,7 @@ public sealed class FrameGraphModel
     }
 
     /// <summary>The top of the graph: room above the typical frame and the target.</summary>
-    private double Wanted(int visible) =>
+    private double Wanted(int visible) => _fixed > 0 ? _fixed :
         Math.Max(Math.Max(Percentile(visible, 0.5) * 2, Percentile(visible, 0.95) * 1.25), Math.Max(Target * 1.6, 8));
 
     private double Percentile(int newest, double p)

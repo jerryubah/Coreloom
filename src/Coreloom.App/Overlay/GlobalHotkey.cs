@@ -39,6 +39,7 @@ internal sealed unsafe partial class GlobalHotkey : IDisposable
 
     private readonly Action _pressed;
     private readonly Action? _pressedWithShift;
+    private readonly Action? _pressedToSwitch;
     private readonly HookProc _proc;
     private Thread? _thread;
     private uint _threadId;
@@ -52,10 +53,12 @@ internal sealed unsafe partial class GlobalHotkey : IDisposable
 
     /// <param name="pressed">Called on the hook thread when the hotkey goes down: keep it short (post to the UI).</param>
     /// <param name="pressedWithShift">Called when the hotkey goes down with Shift added (a hotkey that has no Shift of its own).</param>
-    public GlobalHotkey(Action pressed, Action? pressedWithShift = null)
+    /// <param name="pressedToSwitch">Called when it goes down with Ctrl added, or Alt for a hotkey with Ctrl (<see cref="Hotkeys.SwitchModifier"/>).</param>
+    public GlobalHotkey(Action pressed, Action? pressedWithShift = null, Action? pressedToSwitch = null)
     {
         _pressed = pressed;
         _pressedWithShift = pressedWithShift;
+        _pressedToSwitch = pressedToSwitch;
         _proc = OnKey; // kept in a field: Windows calls it for as long as the hook is installed
     }
 
@@ -272,6 +275,11 @@ internal sealed unsafe partial class GlobalHotkey : IDisposable
             && ModifiersMatch(wanted | HotkeyModifiers.Shift))
         {
             _pressedWithShift();
+        }
+        else if (!_paused && _pressedToSwitch is not null && Hotkeys.SwitchModifier(wanted) is var extra and not HotkeyModifiers.None
+            && ModifiersMatch(wanted | extra))
+        {
+            _pressedToSwitch();
         }
     }
 

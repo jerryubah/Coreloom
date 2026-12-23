@@ -69,6 +69,7 @@ internal sealed class InGameRenderer
         (int X, int Y, int Width, int Height)? graphRect = null;
         uint color = 0xFFFFFF;
         double opacity = 1;
+        double corner = 0;
         if (FindGraph(_root) is { } graph)
         {
             var bounds = graph.TransformToAncestor(_root).TransformBounds(new Rect(graph.RenderSize));
@@ -79,6 +80,7 @@ internal sealed class InGameRenderer
             if (x >= 0 && y >= 0 && w > 1 && h > 1)
             {
                 graphRect = (x, y, w, h);
+                corner = graph.CornerRadius * scale;
                 if (graph.Stroke is SolidColorBrush solid)
                 {
                     color = ((uint)solid.Color.R << 16) | ((uint)solid.Color.G << 8) | solid.Color.B;
@@ -94,7 +96,7 @@ internal sealed class InGameRenderer
             }
         }
 
-        return new InGamePicture(pixels, width, height, graphRect, color, opacity, scale);
+        return new InGamePicture(pixels, width, height, graphRect, color, opacity, scale, corner);
     }
 
     /// <summary>

@@ -11,7 +11,7 @@ using Coreloom.ViewModels.Overlay;
 namespace Coreloom.App.Overlay;
 
 /// <summary>One picture of the overlay for a game's frame: premultiplied BGRA, and where its frame-time graph goes.</summary>
-internal sealed record InGamePicture(byte[] Pixels, int Width, int Height, (int X, int Y, int Width, int Height)? Graph, uint GraphColor, double GraphOpacity, double Scale);
+internal sealed record InGamePicture(byte[] Pixels, int Width, int Height, (int X, int Y, int Width, int Height)? Graph, uint GraphColor, double GraphOpacity, double Scale, double GraphCorner = 0);
 
 /// <summary>
 /// Draws the overlay inside the game in front (since 1.9.6) through Coreloom's overlay DLL (native/overlay): decides
@@ -633,13 +633,13 @@ internal sealed unsafe class InGameDrawer : IDisposable
                 bool changed = version != written || !ReferenceEquals(session, writtenTo);
                 if (picture.Graph is { } g && g.Width > 1 && g.Height > 1)
                 {
-                    graphActive = model.Update(_feed.Read, _feed.TargetFrameTime, dt);
+                    graphActive = model.Update(_feed.Read, _feed.TargetFrameTime, dt, _feed.Scale);
                     if (graph.Length < g.Width * g.Height)
                     {
                         graph = new uint[g.Width * g.Height];
                     }
 
-                    raster.Draw(graph, g.Width, g.Height, model, new FrameGraphLook(picture.GraphColor, picture.GraphOpacity, picture.Scale));
+                    raster.Draw(graph, g.Width, g.Height, model, new FrameGraphLook(picture.GraphColor, picture.GraphOpacity, picture.Scale, picture.GraphCorner));
                     changed = true;
                 }
                 else

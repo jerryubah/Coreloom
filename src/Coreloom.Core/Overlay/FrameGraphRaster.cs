@@ -1,7 +1,10 @@
 namespace Coreloom.Core.Overlay;
 
-/// <summary>How the graph is drawn: its line color (0xRRGGBB), how opaque it is (0–1) and the display scale (1 at 96 DPI).</summary>
-public readonly record struct FrameGraphLook(uint Color, double Opacity, double Scale);
+/// <summary>
+/// How the graph is drawn: its line color (0xRRGGBB), how opaque it is (0–1) and the display scale (1 at 96 DPI). With a
+/// <paramref name="CornerRadius"/> (pixels) it reaches the bottom of a panel with round corners: it is cut to them there.
+/// </summary>
+public readonly record struct FrameGraphLook(uint Color, double Opacity, double Scale, double CornerRadius = 0);
 
 /// <summary>
 /// Draws <see cref="FrameGraphModel"/> into a block of pixels (premultiplied BGRA, one <see cref="uint"/> each, rows top
@@ -39,7 +42,12 @@ public sealed class FrameGraphRaster
         // flat line, so the graph's place always shows.
         int baseline = Math.Max(1, (int)Math.Round(scale));
         int count = model.Layout(width, height, _points);
-        FillRect(canvas, width, height, 0, height - baseline, width, baseline, look.Color, (count < 2 ? IdleAlpha : 0x10) / 255.0 * opacity);
+        bool edge = look.CornerRadius > 0; // along a panel's edge a baseline would only draw the edge again
+        if (!edge)
+        {
+            FillRect(canvas, width, height, 0, height - baseline, width, baseline, look.Color, (count < 2 ? IdleAlpha : 0x10) / 255.0 * opacity);
+        }
+
         if (count < 2)
         {
             return;
@@ -78,6 +86,43 @@ public sealed class FrameGraphRaster
                 FillRect(canvas, width, height, from, row, to - from, thickness, TargetColor, (0xCC / 255.0) * opacity);
             }
         }
+
+        if (edge)
+        {
+            RoundBottom(canvas, width, height, look.CornerRadius);
+        }
+    }
+
+    /// <summary>Clears what lies outside the two round corners at the bottom, with a soft edge.</summary>
+    private static void RoundBottom(Span<uint> canvas, int width, int height, double radius)
+    {
+        int reach = Math.Min((int)Math.Ceiling(radius), Math.Min(height, width / 2));
+        for (int up = 0; up < reach; up++)
+        {
+            double dy = radius - up - 0.5;
+            int row = (height - 1 - up) * width;
+            for (int column = 0; column < reach; column++)
+            {
+                double dx = radius - column - 0.5;
+                double inside = Math.Clamp(radius - Math.Sqrt((dx * dx) + (dy * dy)) + 0.5, 0, 1);
+                if (inside >= 1)
+                {
+                    break;
+                }
+
+                Fade(ref canvas[row + column], inside);
+                Fade(ref canvas[row + width - 1 - column], inside);
+            }
+        }
+    }
+
+    /// <summary>A premultiplied pixel at a fraction of its opacity.</summary>
+    private static void Fade(ref uint pixel, double by)
+    {
+        uint part = (uint)Math.Round(by * 256);
+        uint low = ((pixel & 0x00FF00FF) * part) >> 8;
+        uint high = ((pixel >> 8) & 0x00FF00FF) * part;
+        pixel = (low & 0x00FF00FF) | (high & 0xFF00FF00);
     }
 
     /// <summary>The area under the line, fading from the line's color at the top of the area to clear at the bottom.</summary>
