@@ -9,7 +9,7 @@ var md = new StringBuilder();
 void Say(string s) { Console.WriteLine(s); md.AppendLine(s); }
 foreach (string api in new[] { "--d3d12", "" })
 {
-    foreach (bool skip in new[] { true, false })
+    foreach (bool skip in new[] { false })
     {
         string report = Path.GetFullPath($"scene-{(api == "" ? 11 : 12)}-{skip}.txt");
         var start = new ProcessStartInfo(game, $"--seconds 9 --vsync --scene {api} --out \"{report}\"") { UseShellExecute = false };
