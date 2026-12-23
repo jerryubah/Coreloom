@@ -35,6 +35,7 @@ internal sealed class FrameGraphLayer : IDisposable
     private uint _color = 0xFFFFFF;
     private double _opacity = 1;
     private double _scale = 1;
+    private double _corner;
     private int _rate = 60;
     private bool _visible;
     private bool _disposed;
@@ -86,13 +87,14 @@ internal sealed class FrameGraphLayer : IDisposable
         _wake.Set();
     }
 
-    /// <summary>The line's color (0xRRGGBB) and how opaque the graph is.</summary>
-    public void SetLook(uint color, double opacity)
+    /// <summary>The line's color (0xRRGGBB), how opaque the graph is, and the round corners it is cut to at the bottom (window units).</summary>
+    public void SetLook(uint color, double opacity, double corner = 0)
     {
         lock (_gate)
         {
             _color = color;
             _opacity = opacity;
+            _corner = corner;
         }
 
         _wake.Set();
@@ -186,11 +188,11 @@ internal sealed class FrameGraphLayer : IDisposable
                 last = now;
 
                 uint color;
-                double opacity, scale;
+                double opacity, scale, corner;
                 bool visible;
                 lock (_gate)
                 {
-                    (color, opacity, scale, visible) = (_color, _opacity, _scale, _visible);
+                    (color, opacity, scale, corner, visible) = (_color, _opacity, _scale, _corner, _visible);
                 }
 
                 var (width, height) = _surface.Size;
@@ -202,7 +204,7 @@ internal sealed class FrameGraphLayer : IDisposable
                     continue;
                 }
 
-                active = model.Update(_read, _feed.TargetFrameTime, dt);
+                active = model.Update(_read, _feed.TargetFrameTime, dt, _feed.Scale);
                 if (!active && blankShown && shownSize == (width, height))
                 {
                     continue; // nothing drawing: the empty graph is already up
@@ -213,7 +215,7 @@ internal sealed class FrameGraphLayer : IDisposable
                     pixels = new uint[width * height];
                 }
 
-                raster.Draw(pixels, width, height, model, new FrameGraphLook(color, opacity, scale));
+                raster.Draw(pixels, width, height, model, new FrameGraphLook(color, opacity, scale, corner * scale));
                 if (_surface.Present(pixels, width, height))
                 {
                     shownSize = (width, height);

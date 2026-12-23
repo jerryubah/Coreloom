@@ -60,9 +60,19 @@ internal static class Program
 
     private static async Task RunAsync(string output)
     {
+        Coreloom.ViewModels.Overlay.OverlayPanelViewModel.RunningVersion = "2.0.1"; // on the overlay's panel
+
         // PAGESHOTS_ONLY=overlay (the shots-overlay-* branches): only the in-game overlay check, for quicker rounds.
+        // PAGESHOTS_ONLY=overlay-pictures (shots-pictures-*): only the overlay's pictures.
+        if (Environment.GetEnvironmentVariable("PAGESHOTS_ONLY") == "overlay-pictures")
+        {
+            await OverlayPictures.RunAsync(output);
+            return;
+        }
+
         if (Environment.GetEnvironmentVariable("PAGESHOTS_ONLY") == "overlay")
         {
+            await OverlayPictures.RunAsync(output);
             await OverlayCheck.RunAsync(output);
             return;
         }
@@ -166,7 +176,11 @@ internal static class Program
 
         // The overlay's settings (on the Gaming page since 1.9.6) with Input latency in its preview, over a game at 141 FPS
         // (sample readings; Real FPS left in 1.9.8).
-        data.Settings.Update("Overlay", s => s.Overlay.Items = OverlayCatalog.Normalize([.. s.Overlay.Items, OverlayCatalog.InputLatency]));
+        data.Settings.Update("Overlay", s =>
+        {
+            s.Overlay.View = OverlayView.Lines;
+            s.Overlay.Items = OverlayCatalog.Normalize([.. s.Overlay.Items, OverlayCatalog.InputLatency]);
+        });
         var preview = gaming.OverlaySettings.Preview;
         preview.FrameRates = new SampleFrameRates();
         preview.FrameInsights = new SampleInsights();
@@ -178,7 +192,11 @@ internal static class Program
             preview.Tick(SampleFrameRates.GameProcess);
         });
         gaming.OverlaySettings.CloseCommand.Execute(null);
-        data.Settings.Update("Overlay", s => s.Overlay.Items = OverlayCatalog.Defaults());
+        data.Settings.Update("Overlay", s =>
+        {
+            s.Overlay.View = OverlayView.Compact;
+            s.Overlay.Items = OverlayCatalog.Defaults();
+        });
         preview.FrameRates = null;
         preview.FrameInsights = null;
         preview.Tick(null);
@@ -205,6 +223,9 @@ internal static class Program
         applications.Filter = AppFilter.Startup;
         applications.Apps.First(a => a.App is not null).UninstallCommand.Execute(null);
         await ShootAsync(Path.Combine(output, "applications-startup.png"), new ApplicationsPage { DataContext = applications }, null, () => applications.Refresh(data), 1000);
+
+        // 2.0.1: the overlay's Compact and Expanded views over a game, and its settings for each.
+        await OverlayPictures.RunAsync(output);
 
         await ShootBenchmarkingAsync(output, data);
         await CheckBenchmarksAsync(output);
@@ -352,7 +373,7 @@ internal static class Program
         }
     }
 
-    private static void Refresh(this PageViewModel page, SampleData data)
+    internal static void Refresh(this PageViewModel page, SampleData data)
     {
         data.Engine.PollOnce();
         page.Update(data.Engine.LatestFrame);
@@ -538,7 +559,11 @@ internal static class Program
         }
 
         // The overlay's settings over the Gaming page (since 1.9.6), its preview over a game at 141 FPS, with Input latency on.
-        data.Settings.Update("Overlay", s => s.Overlay.Items = OverlayCatalog.Normalize([.. s.Overlay.Items, OverlayCatalog.InputLatency]));
+        data.Settings.Update("Overlay", s =>
+        {
+            s.Overlay.View = OverlayView.Lines;
+            s.Overlay.Items = OverlayCatalog.Normalize([.. s.Overlay.Items, OverlayCatalog.InputLatency]);
+        });
         shell.Overlay.FrameRates = new SampleFrameRates();
         shell.Overlay.FrameInsights = new SampleInsights();
         shell.Navigate(shell.Gaming);
@@ -551,7 +576,7 @@ internal static class Program
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         }
 
-        Save(root, Path.Combine(output, "windows-overlay-settings.png"));
+        Save(root, Path.Combine(output, "windows-overlay-settings-lines.png"));
 
         // 1.9.6: the frame-time graph under the FPS line is as wide as the overlay's widest line.
         if (Descendants(root).OfType<Coreloom.App.Controls.FrameGraph>().FirstOrDefault(g => g.IsVisible) is { } previewGraph
@@ -564,8 +589,24 @@ internal static class Program
                 $"Frame-time graph {previewGraph.ActualWidth:0.#} px wide (at least {previewGraph.MinWidth:0.#}); the overlay's lines {widest:0.#} px; graph spans the width: {Math.Abs(previewGraph.ActualWidth - widest) < 1.5}{Environment.NewLine}");
         }
 
+        // 2.0.1: the Expanded view, with its sample game.
+        data.Settings.Update("Overlay", s => s.Overlay.View = OverlayView.Expanded);
+        for (int i = 0; i < 12; i++)
+        {
+            shell.OnFrame(data.Poll());
+            shell.Overlay.Tick(SampleFrameRates.GameProcess);
+            await Task.Delay(120);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        }
+
+        Save(root, Path.Combine(output, "windows-overlay-settings.png"));
+
         shell.Gaming.OverlaySettings.CloseCommand.Execute(null);
-        data.Settings.Update("Overlay", s => s.Overlay.Items = OverlayCatalog.Defaults());
+        data.Settings.Update("Overlay", s =>
+        {
+            s.Overlay.View = OverlayView.Compact;
+            s.Overlay.Items = OverlayCatalog.Defaults();
+        });
         shell.Overlay.FrameRates = null;
         shell.Overlay.FrameInsights = null;
         shell.Overlay.Tick(null);
@@ -920,7 +961,7 @@ internal static class Program
         }
     }
 
-    private static async Task ShootAsync(string file, FrameworkElement page, double? height, Action tick, double width = PageWidth)
+    internal static async Task ShootAsync(string file, FrameworkElement page, double? height, Action tick, double width = PageWidth, double dpi = Dpi)
     {
         page.Width = width;
         if (height is { } h)
@@ -968,7 +1009,7 @@ internal static class Program
             dc.DrawRectangle(window.Background, null, new Rect(0, 0, width, pageHeight));
         }
 
-        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(width * Dpi / 96), (int)Math.Ceiling(pageHeight * Dpi / 96), Dpi, Dpi, PixelFormats.Pbgra32);
+        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(width * dpi / 96), (int)Math.Ceiling(pageHeight * dpi / 96), dpi, dpi, PixelFormats.Pbgra32);
         bitmap.Render(background);
         bitmap.Render(page);
         var encoder = new PngBitmapEncoder();

@@ -913,8 +913,23 @@ public sealed class BackgroundAppsViewModel : ObservableObject
         return list.Count switch { 0 => string.Empty, 1 => list[0], _ => string.Join(", ", list.Take(list.Count - 1)) + " and " + list[^1] };
     }
 
-    /// <summary>Reads the running apps again (heaviest first) and keeps the ticks.</summary>
+    private readonly SemaphoreSlim _refreshing = new(1, 1);
+
+    /// <summary>Reads the running apps again (heaviest first) and keeps the ticks; one refresh at a time.</summary>
     public async Task RefreshAsync()
+    {
+        await _refreshing.WaitAsync();
+        try
+        {
+            await RefreshCoreAsync();
+        }
+        finally
+        {
+            _refreshing.Release();
+        }
+    }
+
+    private async Task RefreshCoreAsync()
     {
         var apps = await Task.Run(_owner.Service.RunningApps);
         var candidates = BackgroundGovernor.Rank(apps, _owner.Game?.Name, null);

@@ -126,7 +126,7 @@ public class Release195ViewModelTests
         var context = Fixture.Context(monitor, settings);
         var card = new OverlaySettingsViewModel(settings, context.Overlay);
         Assert.Null(card.InsightNote); // nothing chosen that needs PresentMon
-        Assert.DoesNotContain(card.ItemGroups.Single(g => g.Group == OverlayGroup.FrameRate).Items, i => i.Id == OverlayCatalog.RemovedRealFps);
+        Assert.Contains(card.ItemGroups.Single(g => g.Group == OverlayGroup.FrameRate).Items, i => i.Id == OverlayCatalog.RealFps); // back since 2.0.1
         Assert.Contains(card.ItemGroups.Single(g => g.Group == OverlayGroup.FrameRate).Items, i => i.Id == OverlayCatalog.InputLatency);
 
         card.ItemGroups.Single(g => g.Group == OverlayGroup.FrameRate).Items.Single(i => i.Id == OverlayCatalog.InputLatency).IsShown = true;
@@ -153,7 +153,7 @@ public class Release195ViewModelTests
         var remote = new RemoteOverlay(Fixture.Context(monitor, settings), frameRates: null);
         using var json = JsonDocument.Parse(remote.Values(monitor.Engine.LatestFrame));
         var catalog = json.RootElement.GetProperty("catalog").EnumerateArray().Select(c => c.GetProperty("id").GetString()).ToList();
-        Assert.DoesNotContain(OverlayCatalog.RemovedRealFps, catalog);
+        Assert.DoesNotContain(OverlayCatalog.RealFps, catalog);
         Assert.DoesNotContain(OverlayCatalog.InputLatency, catalog);
         settings.Dispose();
     }

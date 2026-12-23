@@ -527,7 +527,8 @@
 
   <!-- A value: the number, then a smaller unit on the same baseline. The FPS number is the headline: bigger and bold. -->
   <DataTemplate x:Key="OverlayValue" DataType="{x:Type overlay:OverlayValueViewModel}">
-    <TextBlock x:Name="Value" Margin="{Binding Group.ValueSpacing}" Foreground="{Binding Color, Converter={StaticResource HexToBrush}}" VerticalAlignment="Bottom">
+    <TextBlock x:Name="Value" Margin="{Binding Group.ValueSpacing}" Foreground="{Binding Color, Converter={StaticResource HexToBrush}}" VerticalAlignment="Bottom"
+               Visibility="{Binding IsShown, Converter={StaticResource BoolToVisibility}}">
       <Run Text="{Binding Number, Mode=OneWay}" /><Run Text="{Binding Unit, Mode=OneWay, StringFormat={}&#x2009;{0}}" FontSize="{Binding Group.SmallFontSize, Mode=OneWay}" FontWeight="Medium" />
     </TextBlock>
     <DataTemplate.Triggers>
@@ -618,6 +619,183 @@
     </DataTemplate.Triggers>
   </DataTemplate>
 
+  <!-- ==== The Compact and Expanded views (2.0.1): a panel of a fixed width, so it never jumps while you play ==== -->
+
+  <!-- "Windows budget      30.1 GB" -->
+  <DataTemplate x:Key="OverlayFactRow" DataType="{x:Type overlay:OverlayFactViewModel}">
+    <DockPanel Margin="{Binding Overlay.Panel.RowSpacing}" LastChildFill="True" TextElement.FontSize="{Binding Overlay.Panel.SmallSize}">
+      <TextBlock DockPanel.Dock="Right" Margin="8,0,0,0">
+        <Run Text="{Binding Number, Mode=OneWay}" /><Run Text="{Binding Rest, Mode=OneWay, StringFormat=' {0}'}" Foreground="{Binding Overlay.DimTextColor, Mode=OneWay, Converter={StaticResource HexToBrush}}" FontWeight="Medium" />
+      </TextBlock>
+      <TextBlock Text="{Binding Label}" Foreground="{Binding Overlay.DimTextColor, Converter={StaticResource HexToBrush}}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+    </DockPanel>
+  </DataTemplate>
+
+  <!-- A low, the longest frame, the latency: its name over its value -->
+  <DataTemplate x:Key="OverlayTimeCell" DataType="{x:Type overlay:OverlayFactViewModel}">
+    <StackPanel MinWidth="{Binding Overlay.Panel.TimeWidth}">
+      <TextBlock Text="{Binding Label}" FontSize="{Binding Overlay.Panel.TinySize}" Foreground="{Binding Overlay.DimTextColor, Converter={StaticResource HexToBrush}}" FontWeight="Medium" />
+      <TextBlock Margin="0,1,0,0">
+        <Run Text="{Binding Number, Mode=OneWay}" /><Run Text="{Binding Rest, Mode=OneWay, StringFormat=' {0}'}" FontSize="{Binding Overlay.Panel.TinySize, Mode=OneWay}" Foreground="{Binding Overlay.DimTextColor, Mode=OneWay, Converter={StaticResource HexToBrush}}" FontWeight="Medium" />
+      </TextBlock>
+    </StackPanel>
+  </DataTemplate>
+
+  <!-- A value in the hardware's rows, in columns of one width -->
+  <DataTemplate x:Key="OverlayPanelValue" DataType="{x:Type overlay:OverlayValueViewModel}">
+    <TextBlock Foreground="{Binding Color, Converter={StaticResource HexToBrush}}" Visibility="{Binding IsShown, Converter={StaticResource BoolToVisibility}}">
+      <Run Text="{Binding Number, Mode=OneWay}" /><Run Text="{Binding Unit, Mode=OneWay, StringFormat={}&#x2009;{0}}" FontSize="{Binding Overlay.Panel.TinySize, Mode=OneWay}" FontWeight="Medium" />
+    </TextBlock>
+  </DataTemplate>
+
+  <!-- "GPU   99 %   64 °C   480 W": as many of a part's readings as you pick, beside each other -->
+  <DataTemplate x:Key="OverlayPanelRow" DataType="{x:Type overlay:OverlayGroupViewModel}">
+    <DockPanel Margin="{Binding Overlay.Panel.RowSpacing}">
+      <TextBlock DockPanel.Dock="Left" Text="{Binding Label}" Width="{Binding Overlay.Panel.LabelWidth}" FontSize="{Binding Overlay.Panel.SmallSize}" FontWeight="Medium"
+                 Foreground="{Binding Overlay.DimTextColor, Converter={StaticResource HexToBrush}}" VerticalAlignment="Top" Margin="0,1,0,0" />
+      <ItemsControl ItemsSource="{Binding Values}" ItemTemplate="{StaticResource OverlayPanelValue}" Focusable="False">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel ItemWidth="{Binding Overlay.Panel.ValueWidth}" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+      </ItemsControl>
+    </DockPanel>
+  </DataTemplate>
+
+  <!-- A kind of graphics memory in the bar's legend -->
+  <DataTemplate x:Key="OverlayMemoryKindCell" DataType="{x:Type overlay:OverlayMemoryKind}">
+    <DockPanel Margin="{Binding Overlay.Panel.KindSpacing}" TextElement.FontSize="{Binding Overlay.Panel.SmallSize}">
+      <Border DockPanel.Dock="Left" Width="{Binding Overlay.Panel.SwatchSize}" Height="{Binding Overlay.Panel.SwatchSize}" CornerRadius="2" VerticalAlignment="Center"
+              Background="{Binding Color, Converter={StaticResource HexToBrush}}" />
+      <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Margin="6,0,0,0" />
+      <TextBlock Text="{Binding Name}" Margin="7,0,0,0" Foreground="{Binding Overlay.DimTextColor, Converter={StaticResource HexToBrush}}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+    </DockPanel>
+  </DataTemplate>
+
+  <DataTemplate x:Key="OverlayPanel" DataType="{x:Type overlay:OverlayPanelViewModel}">
+    <StackPanel Width="{Binding Width}" Margin="{Binding Content}">
+      <!-- Coreloom's mark and name, and the version -->
+      <DockPanel Margin="{Binding Sides}" Visibility="{Binding ShowHeader, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock DockPanel.Dock="Right" Text="{Binding Version}" FontSize="{Binding SmallSize}" FontWeight="Medium" VerticalAlignment="Center"
+                   Foreground="{Binding Overlay.DimTextColor, Converter={StaticResource HexToBrush}}" />
+        <Image DockPanel.Dock="Left" Source="pack://application:,,,/Coreloom;component/Assets/coreloom-dark-64.png" Width="{Binding MarkSize}" Height="{Binding MarkSize}"
+               RenderOptions.BitmapScalingMode="HighQuality" />
+        <TextBlock Text="Coreloom" FontWeight="Bold" Margin="{Binding NameSpacing}" VerticalAlignment="Center" />
+      </DockPanel>
+
+      <!-- The frame rate, and the real one while frames are generated -->
+      <DockPanel Margin="{Binding HeadlineSpacing}" Visibility="{Binding ShowsFps, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock DockPanel.Dock="Left" Text="{Binding Fps}" Foreground="{Binding FpsColor, Converter={StaticResource HexToBrush}}" FontSize="{Binding HeadlineSize}" FontWeight="Bold" LineHeight="{Binding HeadlineHeight}" LineStackingStrategy="BlockLineHeight" />
+        <StackPanel Margin="{Binding BesideFps}" VerticalAlignment="Bottom">
+          <TextBlock Text="FPS" FontWeight="Bold" Foreground="{Binding Overlay.DimTextColor, Converter={StaticResource HexToBrush}}" />
+          <TextBlock Visibility="{Binding HasRealFps, Converter={StaticResource BoolToVisibility}}" FontSize="{Binding RealSize}" FontWeight="Bold" Margin="0,-2,0,-1">
+            <Run Text="{Binding RealFps, Mode=OneWay}" /><Run Text=" real FPS" FontSize="{Binding SmallSize, Mode=OneWay}" FontWeight="Medium" Foreground="{Binding Overlay.DimTextColor, Mode=OneWay, Converter={StaticResource HexToBrush}}" />
+          </TextBlock>
+        </StackPanel>
+      </DockPanel>
+
+      <!-- "2288×960 to 3440×1440      DLSS 2×" -->
+      <DockPanel Margin="{Binding ResolutionSpacing}" Visibility="{Binding HasResolution, Converter={StaticResource BoolToVisibility}}" TextElement.FontSize="{Binding SmallSize}">
+        <TextBlock DockPanel.Dock="Right" Text="{Binding GeneratorText}" FontWeight="Bold" Margin="8,0,0,0" />
+        <TextBlock>
+          <Run Text="{Binding RenderText, Mode=OneWay}" FontWeight="Bold" /><Run Text="{Binding OutputText, Mode=OneWay}" FontWeight="Medium" Foreground="{Binding Overlay.DimTextColor, Mode=OneWay, Converter={StaticResource HexToBrush}}" />
+        </TextBlock>
+      </DockPanel>
+
+      <!-- Compact: "Real frame time 39.0 ms      1% low 11" -->
+      <DockPanel Margin="{Binding PartSpacing}" Visibility="{Binding ShowsInlineTimes, Converter={StaticResource BoolToVisibility}}" TextElement.FontSize="{Binding SmallSize}">
+        <TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" Visibility="{Binding ShowsLow, Converter={StaticResource BoolToVisibility}}">
+          <Run Text="1% low " FontWeight="Medium" Foreground="{Binding Overlay.DimTextColor, Mode=OneWay, Converter={StaticResource HexToBrush}}" /><Run Text="{Binding Low, Mode=OneWay}" FontWeight="Bold" />
+        </TextBlock>
+        <TextBlock Visibility="{Binding ShowsFrameTime, Converter={StaticResource BoolToVisibility}}">
+          <Run Text="{Binding FrameTimeLabel, Mode=OneWay, StringFormat='{}{0} '}" FontWeight="Medium" Foreground="{Binding Overlay.DimTextColor, Mode=OneWay, Converter={StaticResource HexToBrush}}" /><Run Text="{Binding FrameTime, Mode=OneWay}" FontWeight="Bold" /><Run Text=" ms" FontWeight="Medium" Foreground="{Binding Overlay.DimTextColor, Mode=OneWay, Converter={StaticResource HexToBrush}}" />
+        </TextBlock>
+      </DockPanel>
+
+      <!-- Expanded: the frame time over its graph, which says what its height means -->
+      <DockPanel Margin="{Binding PartSpacing}" Visibility="{Binding ShowsFrameTimeRow, Converter={StaticResource BoolToVisibility}}" TextElement.FontSize="{Binding SmallSize}">
+        <TextBlock DockPanel.Dock="Right" Margin="8,0,0,0">
+          <Run Text="{Binding FrameTime, Mode=OneWay}" FontWeight="Bold" /><Run Text=" ms" FontWeight="Medium" Foreground="{Binding Overlay.DimTextColor, Mode=OneWay, Converter={StaticResource HexToBrush}}" />
+        </TextBlock>
+        <TextBlock Text="{Binding FrameTimeLabel}" FontWeight="Medium" Foreground="{Binding Overlay.DimTextColor, Converter={StaticResource HexToBrush}}" />
+      </DockPanel>
+      <DockPanel Margin="{Binding GraphSpacing}" Height="{Binding GraphHeight}" Visibility="{Binding ShowsMarkedGraph, Converter={StaticResource BoolToVisibility}}">
+        <Grid DockPanel.Dock="Left" Width="{Binding MarksWidth}" TextElement.FontSize="{Binding TinySize}" TextElement.FontWeight="Medium"
+              TextElement.Foreground="{Binding Overlay.DimTextColor, Converter={StaticResource HexToBrush}}">
+          <TextBlock Text="{Binding UpperMark}" Margin="{Binding UpperLabelMargin}" VerticalAlignment="Top" />
+          <TextBlock Text="{Binding LowerMark}" Margin="{Binding LowerLabelMargin}" VerticalAlignment="Top" />
+        </Grid>
+        <Grid>
+          <Border Height="1" VerticalAlignment="Top" Margin="{Binding UpperMarkMargin}" Background="{Binding Overlay.LineColor, Converter={StaticResource HexToBrush}}" />
+          <Border Height="1" VerticalAlignment="Top" Margin="{Binding LowerMarkMargin}" Background="{Binding Overlay.LineColor, Converter={StaticResource HexToBrush}}" />
+          <c:FrameGraph Feed="{Binding Overlay.FrameTimes}" Stroke="{Binding Overlay.GraphColor, Converter={StaticResource HexToBrush}}" />
+        </Grid>
+      </DockPanel>
+
+      <ItemsControl ItemsSource="{Binding Times}" ItemTemplate="{StaticResource OverlayTimeCell}" Margin="{Binding PartSpacing}" Focusable="False"
+                    Visibility="{Binding HasTimes, Converter={StaticResource BoolToVisibility}}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+      </ItemsControl>
+
+      <!-- What limits the frame rate and one thing to change (off by default) -->
+      <Border Margin="{Binding PartSpacing}" Padding="{Binding CardPadding}" CornerRadius="{Binding CardRadius}" Visibility="{Binding HasSuggestion, Converter={StaticResource BoolToVisibility}}"
+              Background="{Binding Overlay.InsetColor, Converter={StaticResource HexToBrush}}">
+        <StackPanel TextElement.FontSize="{Binding SmallSize}">
+          <TextBlock Text="{Binding SuggestionTitle}" FontWeight="Bold" />
+          <TextBlock Text="{Binding SuggestionTip}" FontWeight="Medium" TextWrapping="Wrap" Margin="0,2,0,0" Foreground="{Binding Overlay.DimTextColor, Converter={StaticResource HexToBrush}}" />
+        </StackPanel>
+      </Border>
+
+      <!-- The hardware and the game's own use, several readings beside each other -->
+      <StackPanel Margin="{Binding PartSpacing}" Visibility="{Binding HasRows, Converter={StaticResource BoolToVisibility}}">
+        <ItemsControl ItemsSource="{Binding Overlay.Groups}" ItemTemplate="{StaticResource OverlayPanelRow}" Focusable="False" />
+        <ItemsControl ItemsSource="{Binding Facts}" ItemTemplate="{StaticResource OverlayFactRow}" Focusable="False" />
+      </StackPanel>
+
+      <!-- The game's graphics memory: how much of the card's, what fills it, and Windows' budget -->
+      <StackPanel Margin="{Binding PartSpacing}" Visibility="{Binding HasVideo, Converter={StaticResource BoolToVisibility}}">
+        <StackPanel Visibility="{Binding HasVram, Converter={StaticResource BoolToVisibility}}">
+          <DockPanel TextElement.FontSize="{Binding SmallSize}">
+            <TextBlock DockPanel.Dock="Right">
+              <Run Text="{Binding VramUsed, Mode=OneWay}" /><Run Text="{Binding VramOf, Mode=OneWay, StringFormat=' {0}'}" FontWeight="Medium" Foreground="{Binding Overlay.DimTextColor, Mode=OneWay, Converter={StaticResource HexToBrush}}" />
+            </TextBlock>
+            <TextBlock Text="VRAM" FontWeight="Medium" Foreground="{Binding Overlay.DimTextColor, Converter={StaticResource HexToBrush}}" />
+          </DockPanel>
+          <c:OverlayMemoryBar Height="{Binding BarHeight}" Margin="{Binding RowSpacing}" Segments="{Binding Segments}" Mark="{Binding BudgetMark}"
+                              Track="{Binding Overlay.InsetColor, Converter={StaticResource HexToBrush}}" MarkBrush="{Binding Overlay.TextColor, Converter={StaticResource HexToBrush}}" />
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding MemoryKinds}" ItemTemplate="{StaticResource OverlayMemoryKindCell}" Margin="{Binding KindsMargin}" Focusable="False"
+                      Visibility="{Binding HasMemoryKinds, Converter={StaticResource BoolToVisibility}}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Columns="2" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+        <ItemsControl ItemsSource="{Binding VideoFacts}" ItemTemplate="{StaticResource OverlayFactRow}" Margin="{Binding RowSpacing}" Focusable="False" />
+      </StackPanel>
+
+      <StackPanel Margin="{Binding PartSpacing}" Visibility="{Binding HasPipelines, Converter={StaticResource BoolToVisibility}}">
+        <Border Height="1" Background="{Binding Overlay.LineColor, Converter={StaticResource HexToBrush}}" />
+        <DockPanel Margin="{Binding PipelinesSpacing}" TextElement.FontSize="{Binding SmallSize}">
+          <TextBlock DockPanel.Dock="Right">
+            <Run Text="{Binding Pipelines, Mode=OneWay}" /><Run Text=" ready" FontWeight="Medium" Foreground="{Binding Overlay.DimTextColor, Mode=OneWay, Converter={StaticResource HexToBrush}}" />
+          </TextBlock>
+          <TextBlock Text="Pipelines" FontWeight="Medium" Foreground="{Binding Overlay.DimTextColor, Converter={StaticResource HexToBrush}}" />
+        </DockPanel>
+      </StackPanel>
+
+      <!-- Compact: the graph along the bottom edge, cut to the panel's corners -->
+      <c:FrameGraph Height="{Binding GraphHeight}" Margin="{Binding EdgeGraphSpacing}" CornerRadius="{Binding Overlay.CornerRadius}" Visibility="{Binding ShowsEdgeGraph, Converter={StaticResource BoolToVisibility}}"
+                    Feed="{Binding Overlay.FrameTimes}" Stroke="{Binding Overlay.GraphColor, Converter={StaticResource HexToBrush}}" />
+    </StackPanel>
+  </DataTemplate>
+
   <!-- The overlay: a squircle of smoked glass (its own background color and opacity) with a soft sheen toward the top and
        no outline, the lines stacked or on one line. -->
   <DataTemplate x:Key="OverlayContent" DataType="{x:Type overlay:OverlayViewModel}">
@@ -636,8 +814,22 @@
           </c:SquircleBorder.Background>
         </c:SquircleBorder>
       </Grid>
+      <!-- (in a grid of its own: a presenter's bindings look at what it presents, not at the overlay) -->
+      <Grid Opacity="{Binding TextOpacity}" Visibility="{Binding IsPanel, Converter={StaticResource BoolToVisibility}}">
+        <Grid.Style>
+          <Style TargetType="Grid">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding PanelShadow}" Value="True">
+                <Setter Property="Effect" Value="{StaticResource OverlayTextShadow}" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Grid.Style>
+        <ContentPresenter Content="{Binding Panel}" ContentTemplate="{StaticResource OverlayPanel}" />
+      </Grid>
       <ItemsControl ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource OverlayGroup}" Margin="{Binding Padding}"
-                    Opacity="{Binding TextOpacity}" Grid.IsSharedSizeScope="True" Focusable="False">
+                    Opacity="{Binding TextOpacity}" Grid.IsSharedSizeScope="True" Focusable="False"
+                    Visibility="{Binding IsLines, Converter={StaticResource BoolToVisibility}}">
         <ItemsControl.Style>
           <Style TargetType="ItemsControl">
             <Setter Property="ItemsPanel">

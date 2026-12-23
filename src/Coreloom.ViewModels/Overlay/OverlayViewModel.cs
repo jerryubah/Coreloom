@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Coreloom.Core.Appearance;
 using Coreloom.Core.Formatting;
 using Coreloom.Core.Overlay;
 using Coreloom.Core.Settings;
@@ -27,6 +28,23 @@ public interface IFrameRateSource
     /// many were written.
     /// </summary>
     int RecentFrameTimes(int processId, Span<double> buffer, out double newestAgeMilliseconds);
+
+    /// <summary>The frames a process renders itself, from its NVIDIA Reflex markers, or null when it writes none (since 2.0.1).</summary>
+    FrameRateStats? GetOwn(int processId) => null;
+
+    /// <summary>As <see cref="RecentFrameTimes"/>, for those frames.</summary>
+    int RecentOwnFrameTimes(int processId, Span<double> buffer, out double newestAgeMilliseconds)
+    {
+        newestAgeMilliseconds = 0;
+        return 0;
+    }
+}
+
+/// <summary>What else Coreloom measures about the game in front (Windows, since 2.0.1): its own use, its graphics memory, its graphics objects.</summary>
+public interface IGameReadingsSource
+{
+    /// <summary>The latest readings for a process (<see cref="GameReadings.None"/> while there are none).</summary>
+    GameReadings Get(int processId);
 }
 
 /// <summary>
@@ -42,6 +60,15 @@ public interface IFrameInsightSource
 
     /// <summary>The latest sums for a process, or null while there are none (it hasn't drawn lately, or measuring has only just started).</summary>
     FrameInsight? Get(int processId);
+
+    /// <summary>The frames a process renders itself, told apart by their frame types (FSR, XeSS, AMD Fluid Motion Frames), or null.</summary>
+    FrameRateStats? GetOwn(int processId) => null;
+
+    int RecentOwnFrameTimes(int processId, Span<double> buffer, out double newestAgeMilliseconds)
+    {
+        newestAgeMilliseconds = 0;
+        return 0;
+    }
 }
 
 /// <summary>Frame times for the overlay's graph (milliseconds, oldest first), read each time the graph draws.</summary>
@@ -55,6 +82,9 @@ public interface IFrameTimeFeed
 
     /// <summary>The frame time the frame limiter aims for (milliseconds), or 0 when the game in front isn't limited.</summary>
     double TargetFrameTime { get; }
+
+    /// <summary>Milliseconds at the top of the graph, when something beside it says what they are; 0 when it scales itself.</summary>
+    double Scale => 0;
 }
 
 /// <summary>One value on the overlay: "72" + "°C", tinted when it reaches a warning level.</summary>
@@ -97,6 +127,15 @@ public sealed class OverlayValueViewModel : ObservableObject
     }
 
     public bool HasUnit => _unit.Length > 0;
+
+    private bool _isShown = true;
+
+    /// <summary>False while there is nothing to say (the real frame rate without frame generation).</summary>
+    public bool IsShown
+    {
+        get => _isShown;
+        set => SetProperty(ref _isShown, value);
+    }
 
     /// <summary>#RRGGBB: the text color, or amber/red at warning levels.</summary>
     public string Color
@@ -193,13 +232,77 @@ public sealed class OverlayViewModel : ObservableObject
     private string? _currentGame;
 
     public OverlayViewModel(PageContext context)
+        : this(context, sample: false)
+    {
+    }
+
+    private OverlayViewModel(PageContext context, bool sample)
     {
         _context = context;
+        _sample = sample;
         _readings = new OverlayReadings(context);
+        Panel = new OverlayPanelViewModel(this);
         FrameTimes = new Feed(this);
         FinishMovingCommand = new RelayCommand(() => IsMoving = false);
         context.Settings.Changed += OnSettingsChanged;
         Rebuild(context.Monitor.Engine.LatestFrame);
+    }
+
+    // ---- Views (since 2.0.1) -------------------------------------------------------------------------------------
+
+    private readonly bool _sample;
+    private OverlayViewModel? _samples;
+
+    /// <summary>The layout: lines, or the Compact or Expanded panel (Windows; a Mac always shows lines).</summary>
+    public OverlayView View => _context.IsMac ? OverlayView.Lines : Options.View;
+
+    public bool IsLines => View == OverlayView.Lines;
+
+    public bool IsPanel => !IsLines;
+
+    public bool IsCompact => View == OverlayView.Compact;
+
+    public bool IsExpanded => View == OverlayView.Expanded;
+
+    /// <summary>The Compact and Expanded views' content.</summary>
+    public OverlayPanelViewModel Panel { get; }
+
+    internal bool ShowsHeader => Options.ShowHeader;
+
+    /// <summary>The readings the view shows.</summary>
+    private List<string> Shown => Options.ItemsFor(View);
+
+    /// <summary>Compact ↔ Expanded (Ctrl with the hotkey, also in games); from lines, Compact.</summary>
+    public void SwitchView()
+    {
+        if (!_context.IsMac)
+        {
+            var next = View == OverlayView.Compact ? OverlayView.Expanded : OverlayView.Compact;
+            _context.Settings.Update("Overlay", s => s.Overlay.View = next);
+        }
+    }
+
+    /// <summary>
+    /// The overlay as its settings show it: while no game is in front, with a sample game's frames and memory, so there is
+    /// something to judge the look by. The sensors are the real ones.
+    /// </summary>
+    public OverlayViewModel Samples
+    {
+        get
+        {
+            if (_sample)
+            {
+                return this;
+            }
+
+            if (_samples is null)
+            {
+                _samples = new OverlayViewModel(_context, sample: true) { ScreenScale = 1 };
+                _samples.Tick(null);
+            }
+
+            return _samples;
+        }
     }
 
     // ---- Size --------------------------------------------------------------------------------------------------
@@ -374,7 +477,7 @@ public sealed class OverlayViewModel : ObservableObject
     public IFrameTimeFeed FrameTimes { get; }
 
     /// <summary>The frame-time graph is shown (under the FPS line).</summary>
-    public bool ShowGraph => Options.Items.Contains(OverlayCatalog.FrameGraph);
+    public bool ShowGraph => Shown.Contains(OverlayCatalog.FrameGraph);
 
     /// <summary>The frame limiter limits the game in front (its own limit or the one for all games).</summary>
     public bool IsPacing => _pacingCap > 0;
@@ -394,8 +497,43 @@ public sealed class OverlayViewModel : ObservableObject
     /// <summary>Set by the app once frame rates can be measured.</summary>
     public IFrameRateSource? FrameRates { get; set; }
 
-    /// <summary>Set by the app (Windows): PresentMon's real frame rate and input latency.</summary>
+    /// <summary>Set by the app (Windows): PresentMon's input latency, and the frames other kinds of frame generation make.</summary>
     public IFrameInsightSource? FrameInsights { get; set; }
+
+    /// <summary>Set by the app (Windows): what else is measured about the game in front.</summary>
+    public IGameReadingsSource? GameReadings { get; set; }
+
+    /// <summary>The refresh rate of the screen the game is on (set by the app; for the suggestions).</summary>
+    public int RefreshHz { get; set; }
+
+    /// <summary>What has to be measured about the game in front for the readings shown.</summary>
+    public GameNeeds GameNeeds
+    {
+        get
+        {
+            var needs = GameNeeds.None;
+            if (_context.IsMac)
+            {
+                return needs;
+            }
+
+            foreach (string id in Shown)
+            {
+                needs |= id switch
+                {
+                    OverlayCatalog.GameCpu or OverlayCatalog.BusiestThread or OverlayCatalog.GameRam => GameNeeds.Usage,
+                    OverlayCatalog.GameVram or OverlayCatalog.VramBudget or OverlayCatalog.VramShared => GameNeeds.Video,
+                    OverlayCatalog.VramKinds => GameNeeds.Video | GameNeeds.Graphics,
+                    OverlayCatalog.Pipelines => GameNeeds.Graphics,
+                    OverlayCatalog.Resolution => GameNeeds.Graphics | GameNeeds.Technologies,
+                    OverlayCatalog.RealFps => GameNeeds.OwnFrames | GameNeeds.Technologies,
+                    _ => GameNeeds.None,
+                };
+            }
+
+            return IsPanel && Options.Suggestions ? needs | GameNeeds.Usage | GameNeeds.Video | GameNeeds.Graphics | GameNeeds.Technologies | GameNeeds.OwnFrames : needs;
+        }
+    }
 
     private OverlaySettings Options => _context.Settings.Current.Overlay;
 
@@ -403,13 +541,13 @@ public sealed class OverlayViewModel : ObservableObject
 
     public bool IsEnabled => Options.Enabled;
 
-    public bool HasContent => Groups.Count > 0;
+    public bool HasContent => IsPanel ? Shown.Count > 0 : Groups.Count > 0;
 
-    /// <summary>Whether the overlay needs frame rates (an FPS item is shown).</summary>
-    public bool NeedsFrameRates => Options.Items.Any(OverlayCatalog.IsFrameRate);
+    /// <summary>Whether frames have to be counted: a frame-rate reading is shown, or one that follows the game (which is known by its frames).</summary>
+    public bool NeedsFrameRates => Shown.Any(OverlayCatalog.IsFrameRate) || GameNeeds != GameNeeds.None || (!_context.IsMac && Shown.Contains(OverlayCatalog.CopiedPerFrame));
 
-    /// <summary>Whether the overlay needs PresentMon (real FPS or input latency is shown).</summary>
-    public bool NeedsFrameInsight => Options.Items.Any(OverlayCatalog.IsInsight);
+    /// <summary>Whether the overlay always needs PresentMon (input latency is shown). Real FPS needs it only in some games.</summary>
+    public bool NeedsFrameInsight => Shown.Any(OverlayCatalog.IsInsight);
 
     /// <summary>The text size: the chosen size times the overlay's scale.</summary>
     public double FontSize => Math.Round(Options.FontSize * Factor, 1);
@@ -427,6 +565,15 @@ public sealed class OverlayViewModel : ObservableObject
 
     public string TextColor => Options.TextColor;
 
+    /// <summary>Names, units and what matters less: the text color, a little see-through.</summary>
+    public string DimTextColor => "#A6" + Options.TextColor.TrimStart('#');
+
+    /// <summary>Hairlines and the graph's marks.</summary>
+    public string LineColor => "#24" + Options.TextColor.TrimStart('#');
+
+    /// <summary>A part set off from the panel (the suggestion, the memory bar's empty part).</summary>
+    public string InsetColor => "#17" + Options.TextColor.TrimStart('#');
+
     public double TextOpacity => Options.TextOpacity / 100.0;
 
     public string BackgroundColor => Options.BackgroundColor;
@@ -434,6 +581,14 @@ public sealed class OverlayViewModel : ObservableObject
     public double BackgroundOpacity => Options.BackgroundOpacity / 100.0;
 
     public double CornerRadius => Math.Round(Options.CornerRadius * Factor);
+
+    /// <summary>The graph's color: the text's on lines, Coreloom's accent on the panel, a little lighter where the panel is dark.</summary>
+    public string GraphColor => !IsPanel ? Options.TextColor
+        : Rgb.Parse(Options.BackgroundColor).Luma < 0.5 ? Rgb.Parse(_context.Settings.Current.Appearance.Accent).Shift(0, 0.09).ToHex()
+        : _context.Settings.Current.Appearance.Accent;
+
+    /// <summary>The panel's text gets a shadow where a bright game shows through its background.</summary>
+    public bool PanelShadow => Options.TextShadow && Options.BackgroundOpacity < 90;
 
     /// <summary>Padding inside the background, in proportion to the text.</summary>
     public string Padding => $"{Math.Round(FontSize * 0.85)},{Math.Round(FontSize * 0.55)}";
@@ -482,6 +637,8 @@ public sealed class OverlayViewModel : ObservableObject
             cpuFan.Unit = formatted.Unit;
             cpuFan.Color = Options.TextColor;
         }
+
+        _samples?.OnFrame(frame);
     }
 
     /// <summary>
@@ -492,8 +649,28 @@ public sealed class OverlayViewModel : ObservableObject
     {
         _processId = foregroundProcessId;
         _frameRate = foregroundProcessId is int pid ? FrameRates?.Get(pid) : null;
-        _insight = foregroundProcessId is int id && NeedsFrameInsight ? FrameInsights?.Get(id) : null;
+        _insight = foregroundProcessId is int id && (NeedsFrameInsight || GameNeeds.HasFlag(GameNeeds.OwnFrames)) ? FrameInsights?.Get(id) : null;
+        _game = foregroundProcessId is int gameId && GameNeeds != GameNeeds.None ? GameReadings?.Get(gameId) ?? Coreloom.Core.Overlay.GameReadings.None : Coreloom.Core.Overlay.GameReadings.None;
+        _frames = null;
+        _graphOf = GraphOf.Shown;
+        if (foregroundProcessId is int process && _frameRate is not null)
+        {
+            bool real = GameNeeds.HasFlag(GameNeeds.OwnFrames);
+            _frames = GameFrames.From(_frameRate, real ? FrameRates?.GetOwn(process) : null, real ? _insight : null, real ? FrameInsights?.GetOwn(process) : null);
+            if (IsPanel && _frames is { Generating: true } generated)
+            {
+                _graphOf = generated.Source == OwnFrameSource.Reflex ? GraphOf.Reflex : GraphOf.Typed;
+            }
+        }
+
+        if (_sample && _frames is null)
+        {
+            (_frames, _game) = (OverlaySample.Frames, OverlaySample.Readings);
+            _graphOf = GraphOf.Sample;
+        }
+
         ShowFrameRate();
+        ShowGame();
 
         int cap = _frameRate is not null ? _context.Settings.Current.Gaming.ActiveFrameCap(executable) : 0;
         if (cap != _pacingCap)
@@ -503,6 +680,155 @@ public sealed class OverlayViewModel : ObservableObject
             OnPropertyChanged(nameof(PacingText));
             OnPropertyChanged(nameof(PacingToolTip));
         }
+
+        _samples?.Tick(foregroundProcessId, executable);
+    }
+
+    // ---- The game in front (since 2.0.1) -------------------------------------------------------------------------------
+
+    private enum GraphOf
+    {
+        /// <summary>Every frame shown.</summary>
+        Shown,
+
+        /// <summary>The game's own, from its Reflex markers.</summary>
+        Reflex,
+
+        /// <summary>The game's own, by their frame types.</summary>
+        Typed,
+
+        /// <summary>The settings' sample game.</summary>
+        Sample,
+    }
+
+    private volatile GraphOf _graphOf;
+    private GameFrames? _frames;
+    private GameReadings _game = Coreloom.Core.Overlay.GameReadings.None;
+
+    /// <summary>An NVIDIA card that runs DLSS Frame Generation (RTX 40 and 50).</summary>
+    private bool CardHasDlssFrames =>
+        _context.Monitor.Gpus().FirstOrDefault(g => g.Slot == _context.GpuSlot).Name is { } name
+        && System.Text.RegularExpressions.Regex.IsMatch(name, @"RTX\s*(40|50|60)\d\d", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>"DLSS 2×" for the game in front, or empty without frame generation.</summary>
+    private string GeneratorText => _frames is { Generating: true, Factor: int factor } frames
+        ? GameTechnologies.Label(_game.Technologies.Generator(frames.Source, _game.GeneratedType, _sample || CardHasDlssFrames), factor)
+        : string.Empty;
+
+    private double? Reading(string? metric) => metric is not null && _context.Monitor.Engine.LatestFrame.TryGetValue(metric, out double value) ? value : null;
+
+    /// <summary>What crosses the bus to the graphics card, in bytes a second.</summary>
+    private double? Copied => _sample && _graphOf == GraphOf.Sample ? OverlaySample.CopiedPerSecond : Reading(MetricIds.GpuPcieRx(_context.GpuSlot));
+
+    /// <summary>Fills in the readings about the game: on their lines, or on the panel.</summary>
+    private void ShowGame()
+    {
+        var f = _context.Settings.Formatter;
+        if (_values.TryGetValue(OverlayCatalog.GameCpu, out var cpu))
+        {
+            Put(cpu, _game.Usage is { } u ? f.Percent(u.Cpu).Number : "—", "% CPU");
+        }
+
+        if (_values.TryGetValue(OverlayCatalog.BusiestThread, out var thread))
+        {
+            Put(thread, _game.Usage is { } u ? f.Percent(u.BusiestThread).Number : "—", "% thread");
+            if (Options.ColorWarnings && _game.Usage is { BusiestThread: >= 95 })
+            {
+                thread.Color = WarningColor;
+            }
+        }
+
+        if (_values.TryGetValue(OverlayCatalog.GameRam, out var ram))
+        {
+            var used = _game.Usage is { } u ? f.MemoryBytes(u.MemoryBytes) : FormattedValue.Unavailable;
+            Put(ram, used.Number, used.Unit);
+        }
+
+        double card = Reading(MetricIds.GpuMemoryTotal(_context.GpuSlot)) ?? 0;
+        if (IsPanel)
+        {
+            Panel.Update(_frames, _game, _insight, _sample && _graphOf == GraphOf.Sample ? OverlaySample.CardMemory : card, Copied, GeneratorText, Options.Suggestions ? Limits() : null, f);
+            return;
+        }
+
+        if (_values.TryGetValue(OverlayCatalog.RealFps, out var real))
+        {
+            // Only while frames are generated: without, it would repeat FPS.
+            real.IsShown = _frames is { Generating: true };
+            Put(real, _frames is { Generating: true } g ? Math.Round(g.Own!.Value.Fps).ToString("0", CultureInfo.CurrentCulture) : "—", $"real · {GeneratorText}");
+        }
+
+        if (_values.TryGetValue(OverlayCatalog.Resolution, out var resolution))
+        {
+            var graphics = _game.Graphics;
+            resolution.IsShown = graphics?.Output is not null;
+            Put(resolution, graphics is { Output: { } o }
+                ? graphics is { Render: { } r, Upscaled: true } ? $"{r.Width}×{r.Height} to {o.Width}×{o.Height}" : $"{o.Width}×{o.Height}"
+                : "—", string.Empty);
+        }
+
+        if (_values.TryGetValue(OverlayCatalog.VeryLowFps, out var veryLow))
+        {
+            Put(veryLow, _frameRate is { VeryLowFps: > 0 } s ? Math.Round(s.VeryLowFps).ToString("0", CultureInfo.CurrentCulture) : "—", "0.1% low");
+        }
+
+        if (_values.TryGetValue(OverlayCatalog.LongestFrame, out var longest))
+        {
+            Put(longest, _frameRate is { LongestMilliseconds: > 0 } s ? s.LongestMilliseconds.ToString("0.0", CultureInfo.CurrentCulture) : "—", "ms longest");
+        }
+
+        if (_values.TryGetValue(OverlayCatalog.CopiedPerFrame, out var copied))
+        {
+            var amount = Copied is double rate && _frames is { } frames && frames.Rendered.Fps > 0 ? f.MemoryBytes(rate / frames.Rendered.Fps) : FormattedValue.Unavailable;
+            Put(copied, amount.Number, amount.IsUnavailable ? string.Empty : amount.Unit + " a frame");
+        }
+
+        void Memory(string id, double? bytes, string what)
+        {
+            if (_values.TryGetValue(id, out var value))
+            {
+                var amount = bytes is double b and > 0 ? f.MemoryBytes(b) : FormattedValue.Unavailable;
+                Put(value, amount.Number, amount.IsUnavailable ? what : $"{amount.Unit} {what}".TrimEnd());
+            }
+        }
+
+        Memory(OverlayCatalog.GameVram, _game.Video?.Used, string.Empty);
+        Memory(OverlayCatalog.VramBudget, _game.Video?.Budget, "budget");
+        Memory(OverlayCatalog.VramShared, _game.Video?.SharedUsed, "shared");
+        if (_values.TryGetValue(OverlayCatalog.Pipelines, out var pipelines))
+        {
+            pipelines.IsShown = _game.Graphics is { Pipelines: > 0 };
+            Put(pipelines, _game.Graphics?.Pipelines.ToString("N0", CultureInfo.CurrentCulture) ?? "—", "pipelines");
+        }
+
+        void Put(OverlayValueViewModel value, string number, string unit)
+        {
+            value.Number = number;
+            value.Unit = unit;
+            value.Color = Options.TextColor;
+        }
+    }
+
+    /// <summary>What the suggestion goes by, or null while no game draws.</summary>
+    private FrameLimitInputs? Limits()
+    {
+        if (_frames is not { } frames)
+        {
+            return null;
+        }
+
+        bool sample = _graphOf == GraphOf.Sample;
+        return new FrameLimitInputs(
+            sample ? 99 : Reading(MetricIds.GpuLoad(_context.GpuSlot)),
+            Reading(MetricIds.CpuLoad),
+            _game.Usage?.BusiestThread,
+            _game.Video,
+            frames.Shown.Fps,
+            _pacingCap,
+            RefreshHz,
+            frames.Generating,
+            _game.Graphics?.RenderScale,
+            _game.Technologies);
     }
 
     private void OnSettingsChanged(string section)
@@ -514,6 +840,7 @@ public sealed class OverlayViewModel : ObservableObject
 
         Rebuild(_context.Monitor.Engine.LatestFrame);
         OnPropertyChanged(string.Empty); // every appearance property
+        Panel.Refresh();
         foreach (var group in Groups)
         {
             group.Refresh();
@@ -524,11 +851,17 @@ public sealed class OverlayViewModel : ObservableObject
     private string LayoutKey(TelemetryFrame frame)
     {
         int slot = _context.GpuSlot;
-        var shown = Options.Items.Where(id => OverlayCatalog.IsFrameRate(id) || OverlayCatalog.IsInsight(id) || IsAvailable(id, frame, slot));
-        return $"{slot}|{Options.ShowLabels}|{string.Join(',', shown)}";
+        var shown = Shown.Where(id => IsAvailable(id, frame, slot));
+        return $"{View}|{slot}|{Options.ShowLabels}|{string.Join(',', shown)}";
     }
 
-    private bool IsAvailable(string id, TelemetryFrame frame, int slot) => _readings.IsAvailable(id, frame, slot);
+    /// <summary>
+    /// Whether an item has a place: frame rates and the game's readings always (they wait for a game), the rest when this
+    /// computer reports them.
+    /// </summary>
+    private bool IsAvailable(string id, TelemetryFrame frame, int slot) =>
+        id == OverlayCatalog.CopiedPerFrame ? _sample || frame.Contains(MetricIds.GpuPcieRx(slot))
+        : OverlayCatalog.IsFrameRate(id) || OverlayCatalog.IsInsight(id) || OverlayCatalog.IsGame(id) || _readings.IsAvailable(id, frame, slot);
 
     private void Rebuild(TelemetryFrame frame)
     {
@@ -538,8 +871,15 @@ public sealed class OverlayViewModel : ObservableObject
         _metrics.Clear();
         Groups.Clear();
 
-        var shown = Options.Items.Where(id => OverlayCatalog.IsValue(id) && (OverlayCatalog.IsFrameRate(id) || OverlayCatalog.IsInsight(id) || IsAvailable(id, frame, slot))).ToList();
-        if (ShowGraph && !shown.Any(OverlayCatalog.IsFrameRate))
+        var shown = Shown.Where(id => OverlayCatalog.IsValue(id) && IsAvailable(id, frame, slot)).ToList();
+        if (IsPanel)
+        {
+            // The panel has its own places for the frames, the copied data and the graphics memory; its rows are the hardware's
+            // and the game's.
+            Panel.Rebuild(Shown, shown.Contains(OverlayCatalog.CopiedPerFrame));
+            shown.RemoveAll(id => id == OverlayCatalog.CopiedPerFrame || OverlayCatalog.GroupOf(id) is OverlayGroup.FrameRate or OverlayGroup.Video);
+        }
+        else if (ShowGraph && !shown.Any(OverlayCatalog.IsFrameRate))
         {
             shown.Insert(0, OverlayCatalog.Fps); // the graph sits on the FPS line
         }
@@ -566,6 +906,7 @@ public sealed class OverlayViewModel : ObservableObject
 
         OnFrameValues(frame);
         ShowFrameRate();
+        ShowGame();
         OnPropertyChanged(nameof(HasContent));
         OnPropertyChanged(nameof(NeedsFrameRates));
         OnPropertyChanged(nameof(NeedsFrameInsight));
@@ -639,7 +980,9 @@ public sealed class OverlayViewModel : ObservableObject
         OverlayGroup.FrameRate => "FPS",
         OverlayGroup.Graphics => "GPU",
         OverlayGroup.Processor => "CPU",
-        _ => "RAM",
+        OverlayGroup.Memory => "RAM",
+        OverlayGroup.Game => "Game",
+        _ => "VRAM",
     };
 
     private MetricViewModel? MetricFor(string id, int slot, TelemetryFrame? frame = null) => _readings.MetricFor(id, slot, frame);
@@ -647,12 +990,30 @@ public sealed class OverlayViewModel : ObservableObject
     /// <summary>The graph's view of the frame-rate source: the program in front, and its pacing target.</summary>
     private sealed class Feed(OverlayViewModel overlay) : IFrameTimeFeed
     {
-        public double TargetFrameTime => overlay._pacingCap > 0 ? 1000.0 / overlay._pacingCap : 0;
+        public double TargetFrameTime => overlay._pacingCap > 0 && overlay._graphOf == GraphOf.Shown ? 1000.0 / overlay._pacingCap : 0;
+
+        public double Scale => overlay.IsPanel ? overlay.Panel.GraphScale : 0;
 
         public int Read(Span<double> buffer, out double newestAgeMilliseconds)
         {
             newestAgeMilliseconds = 0;
-            return overlay._processId is int pid && overlay.FrameRates is { } source ? source.RecentFrameTimes(pid, buffer, out newestAgeMilliseconds) : 0;
+            var of = overlay._graphOf;
+            if (of == GraphOf.Sample)
+            {
+                return OverlaySample.FrameTimes(buffer);
+            }
+
+            if (overlay._processId is not int pid)
+            {
+                return 0;
+            }
+
+            return of switch
+            {
+                GraphOf.Reflex => overlay.FrameRates?.RecentOwnFrameTimes(pid, buffer, out newestAgeMilliseconds) ?? 0,
+                GraphOf.Typed => overlay.FrameInsights?.RecentOwnFrameTimes(pid, buffer, out newestAgeMilliseconds) ?? 0,
+                _ => overlay.FrameRates?.RecentFrameTimes(pid, buffer, out newestAgeMilliseconds) ?? 0,
+            };
         }
     }
 }

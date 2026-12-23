@@ -202,6 +202,19 @@ Work through each area and tick what works.
       Coreloom closes, and the activity log says *Coreloom closed during the search, so it put back …*.
 - [ ] (2.0.0) **The PC sleeps again afterwards.** After a search or a long test, the PC goes to sleep on its usual
       schedule (`powercfg /requests` in a terminal lists nothing from Coreloom).
+- [ ] (2.0.1) **Compact and Expanded in your games.** With the overlay on, a game opens with the Compact panel. Ctrl + End
+      switches to Expanded and back. The overlay covers nothing you need, and its text is readable at your resolution.
+- [ ] (2.0.1) **Rendered resolution.** With DLSS Quality at 3840×2160, the line reads about *2560×1440 to 3840×2160*.
+      Change the DLSS mode and it follows within a few seconds. With DLAA or no upscaling it's one resolution.
+- [ ] (2.0.1) **Real FPS with DLSS frame generation.** At 2×, the big number is about twice the real one and the line says
+      *DLSS 2×*; at 4× it says *DLSS 4×*. With frame generation off, the real number goes away. The big number is the same
+      as NVIDIA's own overlay shows.
+- [ ] (2.0.1) **Graphics memory.** *VRAM* is close to what Task Manager shows for the game (*Details › Dedicated GPU
+      memory*). *Pipelines* goes up while a game compiles shaders.
+- [ ] (2.0.1) **No cost you can see.** Play the same spot with the overlay off, Compact and Expanded, and compare the game's
+      own frame rate. Watch for a hitch about 4 s after a game starts drawing (when Coreloom asks Windows for the list of
+      what the game has loaded); there shouldn't be one.
+- [ ] (2.0.1) **Games with anti-cheat** open and run as before with Expanded on. Readings they don't allow show a dash.
 - [ ] (1.9.9) **Your cooler on the Processor page.** The health card reads *CPU cooler spinning … (CPU Fan #1)*. Choose
       *Cooler › Liquid cooler*: it reads *Liquid cooler running* with the speed on the CPU fan header, and the note under
       the picker says it's often the pump's. With the cooler's cables on separate headers (pump on AIO_PUMP), *Automatic*

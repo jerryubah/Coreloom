@@ -418,7 +418,8 @@ public sealed class ShellViewModel : ObservableObject
         var s = _deps.Settings.Current;
         var engine = _deps.Monitor.Engine;
         bool lighter = _gameInFront && s.Monitoring.LighterWhileGaming;
-        bool overlayReadings = s.Overlay.Enabled && s.Overlay.Items.Any(i => !Coreloom.Core.Settings.OverlayCatalog.IsFrameRate(i) && !Coreloom.Core.Settings.OverlayCatalog.IsInsight(i));
+        var overlayView = _context.IsMac ? OverlayView.Lines : s.Overlay.View;
+        bool overlayReadings = s.Overlay.Enabled && ((overlayView != OverlayView.Lines && s.Overlay.Suggestions) || s.Overlay.ItemsFor(overlayView).Any(OverlayCatalog.IsSensor));
         int ms = AdaptiveMonitoring.IntervalMs(s.Monitoring.PollingIntervalMs, _gameInFront, s.Monitoring.LighterWhileGaming, s.Monitoring.GamingIntervalMs, overlayReadings);
         engine.TemporaryInterval = ms > s.Monitoring.PollingIntervalMs ? TimeSpan.FromMilliseconds(ms) : null;
         engine.LowPriority = lighter;

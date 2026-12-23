@@ -8,7 +8,8 @@
 - Signed by Intel Corporation (Authenticode); statically linked (it imports only kernel32.dll).
 
 Coreloom (Windows) ships it as `PresentMon\PresentMon.exe` next to the app and runs it only while the in-game overlay
-shows *Real FPS* (frame generation) or *Input latency*, for the game in front only, with GPU tracking off:
+shows *Input latency*, or the real frame rate of a game that ships FSR or XeSS frame generation (or on an AMD card, for
+Fluid Motion Frames), for the game in front only, with GPU tracking off:
 
 ```
 PresentMon.exe --process_id <game> --output_stdout --no_console_stats --no_track_gpu

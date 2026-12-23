@@ -102,7 +102,9 @@ internal static class Fixture
         };
 
         string dir = settingsDir ?? Path.Combine(Path.GetTempPath(), "coreloom-vm-" + Guid.NewGuid().ToString("N"));
-        var settings = new SettingsService(new SettingsStore(Path.Combine(dir, "settings.json")), new AppSettings().Normalize());
+        var saved = new AppSettings().Normalize();
+        saved.Overlay.View = OverlayView.Lines; // the tests from before 2.0.1 are about its lines; Release201ViewModelTests choose their view
+        var settings = new SettingsService(new SettingsStore(Path.Combine(dir, "settings.json")), saved);
         return (monitor, settings, provider);
     }
 

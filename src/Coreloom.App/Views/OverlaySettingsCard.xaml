@@ -179,8 +179,28 @@
                        Text="The hotkey shows or hides the overlay from anywhere, also inside games, and the key still reaches the game. A key on its own also works while you type in other apps; pick a combination like Alt + R if that gets in the way."
                        Visibility="{Binding HotkeyIsSingleKey, Converter={StaticResource BoolToVisibility}}" />
 
+            <!-- The view (2.0.1): Compact, Expanded, or the lines it was up to 2.0.0 -->
+            <Border Style="{StaticResource Divider}" Margin="0,18,0,16" />
+            <TextBlock Style="{StaticResource OverlaySection}" Text="View" />
+            <StackPanel Orientation="Horizontal">
+              <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding ViewOptions}" SelectedItem="{Binding SelectedView}" DisplayMemberPath="Label"
+                       VerticalAlignment="Center" AutomationProperties.Name="Overlay view" />
+              <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowHeader}" Margin="24,0,0,0" VerticalAlignment="Center"
+                        Visibility="{Binding IsPanel, Converter={StaticResource BoolToVisibility}}" ToolTip="Coreloom's name and version at the top">
+                <TextBlock Text="Name" FontSize="12.5" Foreground="{DynamicResource Brush.Text}" />
+              </CheckBox>
+              <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Suggestions}" Margin="24,0,0,0" VerticalAlignment="Center"
+                        Visibility="{Binding IsPanel, Converter={StaticResource BoolToVisibility}}"
+                        ToolTip="Says what limits your frame rate right now (the graphics card, the processor, graphics memory, a cap or the screen) and one thing that would help">
+                <TextBlock Text="Suggestions" FontSize="12.5" Foreground="{DynamicResource Brush.Text}" />
+              </CheckBox>
+            </StackPanel>
+            <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,8,0,0">
+              <Run Text="{Binding ViewText, Mode=OneWay}" /><Run Text="{Binding SwitchHint, Mode=OneWay, StringFormat=' {0}'}" />
+            </TextBlock>
+
             <!-- Live preview -->
-            <c:SquircleBorder CornerRadius="12" Height="190" Margin="0,16,0,0" ClipContent="True">
+            <c:SquircleBorder CornerRadius="12" Height="{Binding PreviewHeight}" Margin="0,16,0,0" ClipContent="True">
               <c:SquircleBorder.Background>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                   <GradientStop Offset="0" Color="#2B3A52" />
@@ -191,7 +211,7 @@
               <Grid>
                 <!-- In the bottom corner away from the overlay (since 1.9.5: with real FPS and input latency a centred
                      label ran into it). -->
-                <TextBlock Text="Preview" FontSize="11" Foreground="#80FFFFFF" Margin="14,0,14,10" VerticalAlignment="Bottom">
+                <TextBlock Text="{Binding PreviewText}" FontSize="11" Foreground="#80FFFFFF" Margin="14,0,14,10" VerticalAlignment="Bottom">
                   <TextBlock.Style>
                     <Style TargetType="TextBlock">
                       <Setter Property="HorizontalAlignment" Value="Right" />
@@ -209,9 +229,10 @@
                     </Style>
                   </TextBlock.Style>
                 </TextBlock>
-                <ContentPresenter Content="{Binding Preview}" ContentTemplate="{StaticResource OverlayContent}" Margin="12">
-                  <ContentPresenter.Style>
-                    <Style TargetType="ContentPresenter">
+                <!-- scaled down when it's taller than its place (the Expanded view) -->
+                <Viewbox Stretch="Uniform" StretchDirection="DownOnly" Margin="12">
+                  <Viewbox.Style>
+                    <Style TargetType="Viewbox">
                       <Setter Property="HorizontalAlignment" Value="Left" />
                       <Setter Property="VerticalAlignment" Value="Top" />
                       <Style.Triggers>
@@ -245,8 +266,9 @@
                         </DataTrigger>
                       </Style.Triggers>
                     </Style>
-                  </ContentPresenter.Style>
-                </ContentPresenter>
+                  </Viewbox.Style>
+                  <ContentPresenter Content="{Binding PreviewContent}" ContentTemplate="{StaticResource OverlayContent}" />
+                </Viewbox>
               </Grid>
             </c:SquircleBorder>
             <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding FrameRateNote}" TextWrapping="Wrap" Margin="0,6,0,0"
@@ -254,8 +276,10 @@
 
             <Border Style="{StaticResource Divider}" Margin="0,18,0,16" />
 
-            <!-- What it shows: a row per line, its readings as chips and its size (S, M, L) -->
-            <TextBlock Style="{StaticResource OverlaySection}" Text="Show" />
+            <!-- What the view shows: a row per group, its readings as chips and (lines only) its size (S, M, L) -->
+            <TextBlock Style="{StaticResource OverlaySection}">
+              <Run Text="Show in" /><Run Text="{Binding SelectedView.Label, Mode=OneWay, StringFormat=' {0}'}" />
+            </TextBlock>
             <ItemsControl ItemsSource="{Binding ItemGroups}" Focusable="False">
               <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type overlay:OverlayItemGroupViewModel}">
@@ -274,11 +298,11 @@
                       </ItemsControl.ItemsPanel>
                       <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type overlay:OverlayItemOptionViewModel}">
-                          <CheckBox Style="{StaticResource OverlayChip}" IsChecked="{Binding IsShown}" Content="{Binding Name}" AutomationProperties.Name="{Binding Name}" />
+                          <CheckBox Style="{StaticResource OverlayChip}" IsChecked="{Binding IsShown}" Content="{Binding Name}" AutomationProperties.Name="{Binding Name}" ToolTip="{Binding Hint}" />
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <ListBox Grid.Column="2" Style="{StaticResource Segmented}" VerticalAlignment="Top" Margin="8,0,0,0" ItemsSource="{Binding SizeOptions}"
+                    <ListBox Grid.Column="2" Visibility="{Binding ShowsSize, Converter={StaticResource BoolToVisibility}}" Style="{StaticResource Segmented}" VerticalAlignment="Top" Margin="8,0,0,0" ItemsSource="{Binding SizeOptions}"
                              SelectedItem="{Binding SelectedSize}" DisplayMemberPath="Label" ToolTip="This line's size: small, medium or large"
                              AutomationProperties.Name="{Binding Name, StringFormat='{}{0} size'}" />
                   </Grid>
@@ -348,8 +372,8 @@
                   <RowDefinition Height="Auto" />
                   <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <TextBlock Text="Layout" Style="{StaticResource Text.Label}" VerticalAlignment="Center" />
-                <ListBox Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource Segmented}" HorizontalAlignment="Right" ItemsSource="{Binding LayoutOptions}" SelectedItem="{Binding SelectedLayout}"
+                <TextBlock Text="Layout" Style="{StaticResource Text.Label}" VerticalAlignment="Center" Visibility="{Binding IsLines, Converter={StaticResource BoolToVisibility}}" />
+                <ListBox Visibility="{Binding IsLines, Converter={StaticResource BoolToVisibility}}" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource Segmented}" HorizontalAlignment="Right" ItemsSource="{Binding LayoutOptions}" SelectedItem="{Binding SelectedLayout}"
                          DisplayMemberPath="Label" AutomationProperties.Name="Layout" />
 
                 <TextBlock Grid.Row="1" Text="From the edge" Style="{StaticResource Text.Label}" VerticalAlignment="Center" Margin="0,10,0,0" />
@@ -399,7 +423,7 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </Grid>
-            <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowLabels}" Margin="0,10,0,0" HorizontalAlignment="Left">
+            <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowLabels}" Margin="0,10,0,0" HorizontalAlignment="Left" Visibility="{Binding IsLines, Converter={StaticResource BoolToVisibility}}">
               <TextBlock Text="Labels (FPS, GPU, CPU, RAM)" FontSize="12.5" Foreground="{DynamicResource Brush.Text}" />
             </CheckBox>
             <!-- Exclusive fullscreen (1.9.5): by default the overlay steps aside, since a window over such a game can throw it out of fullscreen or crash it -->

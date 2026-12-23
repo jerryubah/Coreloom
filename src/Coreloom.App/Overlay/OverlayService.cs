@@ -40,6 +40,9 @@ internal sealed partial class OverlayService : IDisposable
 {
     private const string LogCategory = "Overlay";
     private const string FrameRateOwner = "overlay";
+
+    /// <summary>PresentMon's second reason to run: a game that may generate frames without Reflex markers.</summary>
+    private const string RealFpsOwner = "overlay real fps";
     private static readonly IntPtr HwndTopmost = new(-1);
     private const uint SwpNoSize = 0x0001;
     private const uint SwpNoMove = 0x0002;
@@ -57,6 +60,7 @@ internal sealed partial class OverlayService : IDisposable
     private readonly OverlaySettingsViewModel _card;
     private readonly EtwFrameRateSource _frameRates;
     private readonly PresentMonSource _insights;
+    private readonly GameReadingsSource _game;
     private readonly GlobalHotkey _hotkey;
     private readonly DispatcherTimer _timer;
     private readonly int _ownProcessId = Environment.ProcessId;
@@ -100,7 +104,9 @@ internal sealed partial class OverlayService : IDisposable
         _card = shell.Gaming.OverlaySettings;
         _overlay.FrameRates = _frameRates;
         _overlay.FrameInsights = _insights;
-        _hotkey = new GlobalHotkey(() => _dispatcher.BeginInvoke(Toggle), () => _dispatcher.BeginInvoke(ToggleMoving));
+        _game = new GameReadingsSource(() => _libraryFolders, _insights.GeneratedType);
+        _overlay.GameReadings = _game;
+        _hotkey = new GlobalHotkey(() => _dispatcher.BeginInvoke(Toggle), () => _dispatcher.BeginInvoke(ToggleMoving), () => _dispatcher.BeginInvoke(SwitchView));
         _timer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = TimeSpan.FromMilliseconds(500) };
         _timer.Tick += (_, _) => Tick();
 
@@ -127,6 +133,8 @@ internal sealed partial class OverlayService : IDisposable
         _hotkey.Dispose();
         _frameRates.Release(FrameRateOwner);
         _insights.Release(FrameRateOwner);
+        _insights.Release(RealFpsOwner);
+        _game.Dispose();
         _inGame?.Dispose();
         _inGame = null;
         _window?.Close();
@@ -145,7 +153,7 @@ internal sealed partial class OverlayService : IDisposable
 
     private void OnOverlayChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(OverlayViewModel.HasContent) or nameof(OverlayViewModel.NeedsFrameRates) or nameof(OverlayViewModel.NeedsFrameInsight))
+        if (e.PropertyName is nameof(OverlayViewModel.HasContent) or nameof(OverlayViewModel.NeedsFrameRates) or nameof(OverlayViewModel.NeedsFrameInsight) or nameof(OverlayViewModel.View))
         {
             Apply();
         }
@@ -175,6 +183,15 @@ internal sealed partial class OverlayService : IDisposable
         }
 
         _overlay.IsMoving = !_overlay.IsMoving;
+    }
+
+    /// <summary>Ctrl + the hotkey: Compact ↔ Expanded (only while the overlay is up).</summary>
+    private void SwitchView()
+    {
+        if (!_disposed && Options.Enabled)
+        {
+            _overlay.SwitchView();
+        }
     }
 
     /// <summary>Saves where the overlay was dropped or resized: the nearest of the nine places and the offset from it.</summary>
@@ -247,6 +264,10 @@ internal sealed partial class OverlayService : IDisposable
             _countingFrames = false;
         }
 
+        // The real frame rate: the game's Reflex markers, listened to only while it is shown.
+        _frameRates.WatchReflexMarkers(on && _overlay.GameNeeds.HasFlag(GameNeeds.OwnFrames));
+        _libraryFolders = [.. LibraryFolders()];
+
         // Input latency: PresentMon (PC Latency, input to photon), only while that reading is shown.
         if (on && _overlay.NeedsFrameInsight)
         {
@@ -306,6 +327,8 @@ internal sealed partial class OverlayService : IDisposable
 
             _overlay.Tick(null);
             _overlay.IsMoving = false;
+            _game.Follow(null, GameNeeds.None, null, drawing: false);
+            _insights.Release(RealFpsOwner);
             _inGame?.Follow(null, IntPtr.Zero, options, wanted: false); // nothing drawn inside any game
             _drawingInside = false;
             _card.SetLiveDrawStatus(null);
@@ -344,10 +367,12 @@ internal sealed partial class OverlayService : IDisposable
         {
             _lastForeground = foreground;
             _guard.Reset(); // a new window in front: it gets its own claims
+            _overlay.RefreshHz = foreground == IntPtr.Zero ? 0 : Interop.DisplayInfo.RefreshRateAt(foreground);
         }
 
         string? program = processId is int id ? ProgramName(id) : null;
         _insights.Follow(processId, _countingFrames && processId is int drawingId ? _frameRates.Get(drawingId) is { FramesInLastSecond: > 0 } : null);
+        FollowGame(processId, foreground);
         _overlay.Tick(processId, program);
         LogFrameRate(processId, program);
         if (processId is not null)
@@ -414,6 +439,57 @@ internal sealed partial class OverlayService : IDisposable
             }
         }
     }
+
+    /// <summary>The library's game folders, as of the last change of settings (read on another thread).</summary>
+    private volatile IReadOnlyList<string> _libraryFolders = [];
+
+    /// <summary>
+    /// Has the game in front measured for the readings shown, and PresentMon run for the real frame rate where only it can
+    /// tell: a game that ships FSR or XeSS frame generation, or an AMD card (whose driver can generate frames in any game),
+    /// as long as the game's own Reflex markers haven't answered.
+    /// </summary>
+    private void FollowGame(int? processId, IntPtr foreground)
+    {
+        var needs = _overlay.GameNeeds;
+        bool drawing = processId is int id && _countingFrames && _frameRates.Get(id) is { FramesInLastSecond: >= 10 };
+        (int, int)? window = needs.HasFlag(GameNeeds.Graphics) && processId is not null && GetClientRect(foreground, out var rect) && rect.Right > 0 && rect.Bottom > 0
+            ? (rect.Right, rect.Bottom)
+            : null;
+        _game.Follow(processId, needs, window, drawing);
+
+        if (processId is not int game || !drawing)
+        {
+            return; // keeps what it was doing for the last game
+        }
+
+        if (game != _realFpsGame)
+        {
+            (_realFpsGame, _hasMarkers, _drawingSince) = (game, false, Stopwatch.GetTimestamp());
+        }
+
+        // Once a game's markers were heard they are what counts, also while a loading screen has none.
+        _hasMarkers |= _frameRates.GetOwn(game) is not null;
+        var ships = _game.Get(game).Technologies;
+        bool asksPresentMon = needs.HasFlag(GameNeeds.OwnFrames) && !_hasMarkers && Stopwatch.GetElapsedTime(_drawingSince) > MarkerWait
+            && (ships.FsrFrames || ships.XessFrames || HasAmdCard());
+        if (asksPresentMon)
+        {
+            _insights.Acquire(RealFpsOwner);
+        }
+        else
+        {
+            _insights.Release(RealFpsOwner);
+        }
+    }
+
+    /// <summary>How long a game gets to say its real frame rate itself before PresentMon is asked.</summary>
+    private static readonly TimeSpan MarkerWait = TimeSpan.FromSeconds(5);
+
+    private int _realFpsGame;
+    private bool _hasMarkers;
+    private long _drawingSince;
+
+    private bool HasAmdCard() => _shell.Gpu.GpuName is { } name && (name.Contains("Radeon", StringComparison.OrdinalIgnoreCase) || name.Contains("AMD", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Has the overlay drawn inside the game in front when it qualifies (<see cref="InGameOverlay.Judge"/>) and the DLL
@@ -631,9 +707,10 @@ internal sealed partial class OverlayService : IDisposable
             (_loggedCalls, _loggedFrames, _loggedTests, _loggedNested) = (0, 0, 0, 0); // the session started again
         }
 
+        string real = _frameRates.GetOwn(id) is { } own ? FormattableString.Invariant($"; the game renders {own.Fps:0.0} itself (Reflex markers)") : string.Empty;
         string ending = stops ? "." : "; no present stops seen, so presents inside others can't be told apart.";
         Log.Info(LogCategory, FormattableString.Invariant(
-            $"FPS in {program ?? "the program in front"}: {shown.Value.Fps:0.0} ({shown.Value.FrameTimeMilliseconds:0.0} ms), main swap chain. Since the last line, all programs: {frames - _loggedFrames} frames from {calls - _loggedCalls} present calls; {tests - _loggedTests} test presents and {nested - _loggedNested} presents inside other presents left out{ending}"));
+            $"FPS in {program ?? "the program in front"}: {shown.Value.Fps:0.0} ({shown.Value.FrameTimeMilliseconds:0.0} ms){real}, main swap chain. Since the last line, all programs: {frames - _loggedFrames} frames from {calls - _loggedCalls} present calls; {tests - _loggedTests} test presents and {nested - _loggedNested} presents inside other presents left out{ending}"));
         (_loggedCalls, _loggedFrames, _loggedTests, _loggedNested) = (calls, frames, tests, nested);
     }
 

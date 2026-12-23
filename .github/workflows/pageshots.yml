@@ -41,7 +41,7 @@ jobs:
         shell: pwsh
         env:
           FRAMEPROBE: ${{ github.workspace }}/artifacts/frameprobe/Coreloom.FrameProbe.exe
-          PAGESHOTS_ONLY: ${{ startsWith(github.ref_name, 'shots-overlay') && 'overlay' || '' }}
+          PAGESHOTS_ONLY: ${{ startsWith(github.ref_name, 'shots-overlay') && 'overlay' || startsWith(github.ref_name, 'shots-pictures') && 'overlay-pictures' || '' }}
         run: dotnet run --project tools/Coreloom.PageShots/Coreloom.PageShots.csproj -c Release -- artifacts/pageshots
 
       - name: Upload the pictures

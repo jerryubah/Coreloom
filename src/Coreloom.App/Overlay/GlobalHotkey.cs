@@ -39,6 +39,7 @@ internal sealed unsafe partial class GlobalHotkey : IDisposable
 
     private readonly Action _pressed;
     private readonly Action? _pressedWithShift;
+    private readonly Action? _pressedToSwitch;
     private readonly HookProc _proc;
     private Thread? _thread;
     private uint _threadId;
@@ -46,16 +47,19 @@ internal sealed unsafe partial class GlobalHotkey : IDisposable
     private volatile int _modifiers;
     private volatile bool _paused;
     private bool _down;
+    private readonly HeldModifiers _held = new(); // only touched on the hotkey's own thread
 
     /// <summary>How key presses are heard: "raw input", "keyboard hook" or null while not listening (for tests and the log).</summary>
     public string? Method { get; private set; }
 
     /// <param name="pressed">Called on the hook thread when the hotkey goes down: keep it short (post to the UI).</param>
     /// <param name="pressedWithShift">Called when the hotkey goes down with Shift added (a hotkey that has no Shift of its own).</param>
-    public GlobalHotkey(Action pressed, Action? pressedWithShift = null)
+    /// <param name="pressedToSwitch">Called when it goes down with Ctrl added, or Alt for a hotkey with Ctrl (<see cref="Hotkeys.SwitchModifier"/>).</param>
+    public GlobalHotkey(Action pressed, Action? pressedWithShift = null, Action? pressedToSwitch = null)
     {
         _pressed = pressed;
         _pressedWithShift = pressedWithShift;
+        _pressedToSwitch = pressedToSwitch;
         _proc = OnKey; // kept in a field: Windows calls it for as long as the hook is installed
     }
 
@@ -245,6 +249,8 @@ internal sealed unsafe partial class GlobalHotkey : IDisposable
     /// <summary>A key went down or up (from raw input or the hook): fires the hotkey once per press.</summary>
     private void OnKeyEvent(int virtualKey, bool down)
     {
+        TimeSpan now = TimeSpan.FromMilliseconds(Environment.TickCount64);
+        _held.OnKey(virtualKey, down, now);
         int key = _key;
         if (key == 0 || virtualKey != key)
         {
@@ -264,22 +270,29 @@ internal sealed unsafe partial class GlobalHotkey : IDisposable
 
         _down = true;
         var wanted = (HotkeyModifiers)_modifiers;
-        if (!_paused && ModifiersMatch(wanted))
+        var held = _held.Held(HeldNow(), now);
+        if (!_paused && held == wanted)
         {
             _pressed();
         }
         else if (!_paused && _pressedWithShift is not null && !wanted.HasFlag(HotkeyModifiers.Shift)
-            && ModifiersMatch(wanted | HotkeyModifiers.Shift))
+            && held == (wanted | HotkeyModifiers.Shift))
         {
             _pressedWithShift();
         }
+        else if (!_paused && _pressedToSwitch is not null && Hotkeys.SwitchModifier(wanted) is var extra and not HotkeyModifiers.None
+            && held == (wanted | extra))
+        {
+            _pressedToSwitch();
+        }
     }
 
-    private static bool ModifiersMatch(HotkeyModifiers wanted) =>
-        IsDown(VkControl) == wanted.HasFlag(HotkeyModifiers.Control)
-        && IsDown(VkMenu) == wanted.HasFlag(HotkeyModifiers.Alt)
-        && IsDown(VkShift) == wanted.HasFlag(HotkeyModifiers.Shift)
-        && (IsDown(VkLWin) || IsDown(VkRWin)) == wanted.HasFlag(HotkeyModifiers.Windows);
+    /// <summary>The modifier keys Windows says are down at this moment.</summary>
+    private static HotkeyModifiers HeldNow() =>
+        (IsDown(VkControl) ? HotkeyModifiers.Control : 0)
+        | (IsDown(VkMenu) ? HotkeyModifiers.Alt : 0)
+        | (IsDown(VkShift) ? HotkeyModifiers.Shift : 0)
+        | (IsDown(VkLWin) || IsDown(VkRWin) ? HotkeyModifiers.Windows : 0);
 
     private static bool IsDown(int key) => (GetAsyncKeyState(key) & 0x8000) != 0;
 

@@ -980,6 +980,44 @@ present calls counted and left out. Real FPS (`fps-real`, the Reflex marker list
 `Normalize` keeps known ids only. The probe's `--present-test` makes a test present before every frame, and the
 overlay check compares the overlay's FPS with the probe's own count.
 
+**Compact and Expanded (2.0.1).** `OverlaySettings.View` is `Compact` (the default, also for settings from before),
+`Expanded` or `Lines` (the overlay up to 2.0.0, its `Items` untouched); each view has its own readings (`CompactItems`,
+`ExpandedItems`, `ItemsFor`). `OverlayViewModel.Panel` (`OverlayPanelViewModel`) holds what the two panels show; the
+hardware rows are the same `Groups` the lines use, laid out in columns. Ctrl + the hotkey (Alt when the hotkey itself has
+Ctrl, `Hotkeys.SwitchModifier`) switches Compact ↔ Expanded. A Mac always shows Lines (it has no frame rates), and the
+phone's overlay leaves out the readings only a game in front has (`OverlayCatalog.IsInGameOnly`). The settings card's
+preview of a panel is `OverlayViewModel.Samples`, a second view model fed by `OverlaySample`; the overlay itself never
+shows sample values.
+
+What the panels say about the game comes from outside it, read once a second by `GameReadingsSource` (App, a
+below-normal thread, only while shown and only the parts `OverlayViewModel.GameNeeds` names):
+
+- **Graphics objects** (`EtwGraphicsSource`, `GraphicsEvents`, `GraphicsObjects`): a real-time session,
+  *Coreloom-Graphics*, with the Direct3D 12, Direct3D 11 and DXGI providers, a process filter and an event-id filter
+  that leaves only the events about heaps, resources, pipelines and swap chains being made and released. Nothing
+  is written per frame. The runtimes list what a game already has when the session asks for its capture state
+  (`EVENT_CONTROL_CODE_CAPTURE_STATE`; enabling alone doesn't), once, 4 s after the program started drawing in front.
+  The payloads were read from real events with a probe: a Direct3D 12 resource says how it is placed (0 placed,
+  1 committed, 2 the runtime's own buffer over a heap, 3 reserved), and its memory's kind comes from the heap, whose
+  event names the committed resource it belongs to. Placed resources over the same bytes count once. System-memory
+  heaps (upload, read-back) aren't graphics memory; what the game holds beyond the counted kinds is *Other*.
+- **The resolution it renders at** (`GraphicsObjects.RenderSize`): no game reports it, so it is the depth-buffer size,
+  shaped like the output, that most render targets share. No such size shows only the output.
+- **Real FPS** (`GameFrames`, `ReflexMarkers`): the Reflex markers' `SIMULATION_START` again, on 1.9.8's corrected
+  counting, or PresentMon's frame types for games that ship FSR or XeSS frame generation and for AMD cards
+  (PresentMon runs only then). It shows only while the factor is 2 or more. `GameTechnologies` names the generator from
+  the DLLs in the game's folder, the source and the card.
+- **Graphics memory** (`GameVideoMemoryReader`): `D3DKMTQueryVideoMemoryInfo` with a handle to the game
+  (`PROCESS_QUERY_INFORMATION`) for its use and Windows' budget; a game that refuses the handle falls back to the
+  *GPU Process Memory* counters, without a budget. **Processor and memory** (`GameProcessSampler`): one
+  `NtQuerySystemInformation` pass, no handle needed.
+- **0.1% low and the longest frame**: `FrameRateTracker` keeps the slowest 16 frames of every second for a minute. A gap
+  of over a second is a loading screen, not a frame.
+- **Suggestions** (`FrameLimits`, off by default): a verdict shows after it held for three half-second ticks.
+
+`tools/Coreloom.FrameProbe --scene` makes textures, heaps, geometry, ray tracing buffers, tiled textures and pipelines of
+known sizes; the page-shot run's overlay check (`OverlayCheck.Views.cs`) compares the panel with them.
+
 ## Gaming
 
 `GamingViewModel` (the *Gaming* page, above Graphics) has four parts; everything Windows-specific is behind
