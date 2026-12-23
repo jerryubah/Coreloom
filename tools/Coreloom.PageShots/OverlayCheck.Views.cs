@@ -72,7 +72,7 @@ internal static partial class OverlayCheck
 
             Shoot(output, $"overlay-game-d3d{api}-expanded.png");
 
-            SendKeys(0x11, 0x23); // Ctrl + End
+            SendKeys(0x11, 0x23); // Ctrl + End, let go at once as a macro key does
             await Pump(shell, data, 3);
             md.AppendLine($"- Ctrl + End: the view is now **{shell.Overlay.View}**; overlay still on: {settings.Current.Overlay.Enabled}.");
             Shoot(output, $"overlay-game-d3d{api}-compact.png");

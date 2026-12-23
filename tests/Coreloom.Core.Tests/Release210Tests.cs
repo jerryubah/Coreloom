@@ -486,4 +486,22 @@ public class Release210Tests
         Assert.Equal(HotkeyModifiers.Alt, Hotkeys.SwitchModifier(HotkeyModifiers.Control | HotkeyModifiers.Shift));
         Assert.Equal(HotkeyModifiers.None, Hotkeys.SwitchModifier(HotkeyModifiers.Control | HotkeyModifiers.Alt));
     }
+
+    [Fact]
+    public void HeldKeys_ComeFromTheKeyEvents_SoAQuickPressCounts()
+    {
+        var keys = new HeldModifiers();
+        var t = TimeSpan.FromSeconds(100);
+        keys.OnKey(0xA2, true, t); // left Ctrl; by the time End's event is read, Windows says it's up again
+        Assert.Equal(HotkeyModifiers.Control, keys.Held(HotkeyModifiers.None, t));
+        keys.OnKey(0x23, true, t); // End is no modifier
+        Assert.Equal(HotkeyModifiers.Control | HotkeyModifiers.Shift, keys.Held(HotkeyModifiers.Shift, t));
+        keys.OnKey(0xA2, false, t);
+        Assert.Equal(HotkeyModifiers.None, keys.Held(HotkeyModifiers.None, t));
+
+        // Held for long, Windows says so itself; a release that was missed (Ctrl + Alt + Del) is forgotten.
+        keys.OnKey(0x11, true, t);
+        Assert.Equal(HotkeyModifiers.Control, keys.Held(HotkeyModifiers.Control, t + TimeSpan.FromSeconds(30)));
+        Assert.Equal(HotkeyModifiers.None, keys.Held(HotkeyModifiers.None, t + TimeSpan.FromSeconds(2)));
+    }
 }

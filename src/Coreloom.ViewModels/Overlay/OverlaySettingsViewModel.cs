@@ -845,7 +845,7 @@ public sealed class OverlaySettingsViewModel : ObservableObject
         OverlayGroup.Graphics => "Graphics card",
         OverlayGroup.Processor => "Processor",
         OverlayGroup.Memory => "Memory",
-        OverlayGroup.Game => "The game's use",
+        OverlayGroup.Game => "The game",
         _ => "Its VRAM",
     };
 }

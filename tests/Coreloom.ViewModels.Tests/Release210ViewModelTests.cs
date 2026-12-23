@@ -144,6 +144,15 @@ public class Release210ViewModelTests
         Assert.Equal(("6.0", 0.0, false, false), (panel.VramUsed, panel.BudgetMark, panel.HasMemoryKinds, panel.HasPipelines));
         Assert.Equal("—", panel.VideoFacts[0].Number);
         Assert.Equal("2× frame gen", panel.GeneratorText);
+
+        // Windows doesn't say what it holds, but its objects are known: the kinds alone, nothing left over from before.
+        game.Now = new GameReadings(null, null, Sample().Graphics, GameTechnologies.None);
+        overlay.Tick(Game, "game.exe");
+        Assert.Equal((false, true, string.Empty, 0.0), (panel.HasVram, panel.HasVideo, panel.VramUsed, panel.BudgetMark));
+        Assert.Equal(["Textures 3.2", "Render targets 2.1", "Geometry 1.3", "Ray tracing 0.7", "Streamed 1.6"], panel.MemoryKinds.Select(k => $"{k.Name} {k.Value}"));
+        Assert.All(panel.VideoFacts, f => Assert.Equal("—", f.Number));
+        overlay.Tick(null);
+        Assert.False(panel.HasVideo || panel.HasMemoryKinds);
         settings.Dispose();
     }
 
@@ -267,6 +276,34 @@ public class Release210ViewModelTests
         rates.Own = null;
         overlay.Tick(Game);
         Assert.False(overlay.Groups[0].Values.Single(v => v.Id == OverlayCatalog.RealFps).IsShown);
+        settings.Dispose();
+    }
+
+    [Theory]
+    [InlineData(12)]
+    [InlineData(14)]
+    [InlineData(17)]
+    [InlineData(22)]
+    public void ThreeReadings_FitBesideEachOther_AtAnyTextSize(int size)
+    {
+        var (overlay, settings, _, _, _) = Create(OverlayView.Expanded, s => s.FontSize = size);
+        var panel = overlay.Panel;
+        double sides = panel.Sides.Split(',').Select(v => double.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).Sum();
+        Assert.True(panel.LabelWidth + (3 * panel.ValueWidth) <= panel.Width - sides);
+        Assert.True(panel.ValueWidth > overlay.FontSize * 5);
+        settings.Dispose();
+    }
+
+    [Fact]
+    public void TheGraph_IsTheAccent_ALittleLighterOnADarkPanel()
+    {
+        var (overlay, settings, _, _, _) = Create(OverlayView.Compact);
+        string accent = settings.Current.Appearance.Accent;
+        Assert.True(Coreloom.Core.Appearance.Rgb.Parse(overlay.GraphColor).Luma > Coreloom.Core.Appearance.Rgb.Parse(accent).Luma);
+        settings.Update("Overlay", s => s.Overlay.BackgroundColor = "#FFFFFF");
+        Assert.Equal(accent, overlay.GraphColor);
+        settings.Update("Overlay", s => s.Overlay.View = OverlayView.Lines);
+        Assert.Equal(settings.Current.Overlay.TextColor, overlay.GraphColor);
         settings.Dispose();
     }
 

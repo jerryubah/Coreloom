@@ -633,7 +633,7 @@
 
   <!-- A low, the longest frame, the latency: its name over its value -->
   <DataTemplate x:Key="OverlayTimeCell" DataType="{x:Type overlay:OverlayFactViewModel}">
-    <StackPanel>
+    <StackPanel MinWidth="{Binding Overlay.Panel.TimeWidth}">
       <TextBlock Text="{Binding Label}" FontSize="{Binding Overlay.Panel.TinySize}" Foreground="{Binding Overlay.DimTextColor, Converter={StaticResource HexToBrush}}" FontWeight="Medium" />
       <TextBlock Margin="0,1,0,0">
         <Run Text="{Binding Number, Mode=OneWay}" /><Run Text="{Binding Rest, Mode=OneWay, StringFormat=' {0}'}" FontSize="{Binding Overlay.Panel.TinySize, Mode=OneWay}" Foreground="{Binding Overlay.DimTextColor, Mode=OneWay, Converter={StaticResource HexToBrush}}" FontWeight="Medium" />
@@ -737,7 +737,7 @@
                     Visibility="{Binding HasTimes, Converter={StaticResource BoolToVisibility}}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
-            <UniformGrid Columns="3" />
+            <WrapPanel />
           </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
       </ItemsControl>
@@ -814,8 +814,19 @@
           </c:SquircleBorder.Background>
         </c:SquircleBorder>
       </Grid>
-      <ContentPresenter Content="{Binding Panel}" ContentTemplate="{StaticResource OverlayPanel}" Opacity="{Binding TextOpacity}"
-                        Visibility="{Binding IsPanel, Converter={StaticResource BoolToVisibility}}" />
+      <!-- (in a grid of its own: a presenter's bindings look at what it presents, not at the overlay) -->
+      <Grid Opacity="{Binding TextOpacity}" Visibility="{Binding IsPanel, Converter={StaticResource BoolToVisibility}}">
+        <Grid.Style>
+          <Style TargetType="Grid">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding PanelShadow}" Value="True">
+                <Setter Property="Effect" Value="{StaticResource OverlayTextShadow}" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Grid.Style>
+        <ContentPresenter Content="{Binding Panel}" ContentTemplate="{StaticResource OverlayPanel}" />
+      </Grid>
       <ItemsControl ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource OverlayGroup}" Margin="{Binding Padding}"
                     Opacity="{Binding TextOpacity}" Grid.IsSharedSizeScope="True" Focusable="False"
                     Visibility="{Binding IsLines, Converter={StaticResource BoolToVisibility}}">

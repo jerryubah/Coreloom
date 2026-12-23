@@ -7,6 +7,27 @@ into the GitHub release notes, so keep each version's heading in the form `## [x
 
 ## [Unreleased]
 
+The in-game overlay gets two new views on Windows, Compact and Expanded, and tells you much more about the game you're playing.
+
+### Highlights
+
+- **Compact and Expanded.** Compact is a small panel: your frame rate and the real one, the resolution the game renders at and shows, the frame time, 1% low, and the graph along its bottom edge. Expanded adds 0.1% low and the longest frame of the last minute, a graph with marks for its frame times, rows for your graphics card, processor, memory and the game, what fills the game's graphics memory, and its pipelines. Ctrl + the overlay's hotkey (Ctrl + End) switches between them while you play. Your overlay from before is still there as *Lines*, with everything you chose for it.
+- **Real FPS is back.** While a game uses frame generation, the overlay shows the frames the game renders itself beside the frames you see, with the factor and what makes them, like *DLSS 2×*. Without frame generation there's one number, not the same one twice.
+- **Rendered and shown resolution.** *2288×960 to 3440×1440* tells you what upscaling starts from.
+- **What the game uses.** Its share of the processor, its busiest thread, its memory, the graphics memory it holds and what fills it (textures, render targets, geometry, ray tracing, streamed textures, copies), Windows' budget for it, shared memory, and how many pipelines are ready.
+- **Suggestions, if you want them.** Off by default. Turned on, the overlay says what holds your frame rate back, like *GPU is the limit*, and one thing to change.
+
+### In detail
+
+- After the update the overlay opens in Compact. To get your lines back, choose *Customize › View › Lines*.
+- Each view keeps its own readings. You can add any reading to any view: GPU, CPU and RAM readings sit beside each other on one row per part, without bars.
+- All of it is read from outside the game: Windows' own Direct3D events, the graphics kernel, the process list and the names of the files in the game's folder. Nothing is added to the game.
+- Some games say less. Vulkan and OpenGL games show no resolution, kinds of memory or pipelines. A game that hides itself behind anti-cheat may not show Windows' budget. A reading Coreloom can't get shows a dash or is left out, never a guess.
+- The rendered resolution is worked out from the game's depth buffers, because no game reports it. A game that renders in an unusual way can show none.
+- *Copied per frame* is what your graphics card received over PCI Express for each frame the game rendered. It needs an NVIDIA card.
+- The preview in the overlay's settings shows a sample game, so you can see a view without starting one.
+- On a Mac and on your phone, the overlay is as it was.
+
 ## [2.0.0] - 2026-12-21
 
 Overclocking & Undervolting is back on Windows, rebuilt around a score target, a long stability test and a stabilizer that only reacts to the graphics card.

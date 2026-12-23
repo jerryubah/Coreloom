@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Coreloom.Core.Appearance;
 using Coreloom.Core.Formatting;
 using Coreloom.Core.Overlay;
 using Coreloom.Core.Settings;
@@ -581,11 +582,13 @@ public sealed class OverlayViewModel : ObservableObject
 
     public double CornerRadius => Math.Round(Options.CornerRadius * Factor);
 
-    /// <summary>The graph's color: the text's on lines, Coreloom's accent on the panel.</summary>
-    public string GraphColor => IsPanel ? _context.Settings.Current.Appearance.Accent : Options.TextColor;
+    /// <summary>The graph's color: the text's on lines, Coreloom's accent on the panel, a little lighter where the panel is dark.</summary>
+    public string GraphColor => !IsPanel ? Options.TextColor
+        : Rgb.Parse(Options.BackgroundColor).Luma < 0.5 ? Rgb.Parse(_context.Settings.Current.Appearance.Accent).Shift(0, 0.09).ToHex()
+        : _context.Settings.Current.Appearance.Accent;
 
-    /// <summary>The panel's text gets a shadow only where its background is too clear to carry it.</summary>
-    public bool PanelShadow => Options.TextShadow && Options.BackgroundOpacity < 55;
+    /// <summary>The panel's text gets a shadow where a bright game shows through its background.</summary>
+    public bool PanelShadow => Options.TextShadow && Options.BackgroundOpacity < 90;
 
     /// <summary>Padding inside the background, in proportion to the text.</summary>
     public string Padding => $"{Math.Round(FontSize * 0.85)},{Math.Round(FontSize * 0.55)}";

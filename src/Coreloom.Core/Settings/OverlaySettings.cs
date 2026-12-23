@@ -84,6 +84,50 @@ public enum HotkeyModifiers
     Windows = 8,
 }
 
+/// <summary>
+/// Which modifier keys are held, from the key events themselves (since 2.1.0). Windows' own answer is about this moment,
+/// and a quick press (a macro key, a Stream Deck) has let go of everything by the time its events are read, so Ctrl + End
+/// read as End alone. The events are followed instead, and Windows is asked too in case one was missed.
+/// </summary>
+public sealed class HeldModifiers
+{
+    /// <summary>How long a key that Windows says is up still counts as held without its own event saying so.</summary>
+    public static readonly TimeSpan Trust = TimeSpan.FromSeconds(1);
+
+    private readonly Dictionary<int, TimeSpan> _down = [];
+
+    public static HotkeyModifiers Of(int virtualKey) => virtualKey switch
+    {
+        0x10 or 0xA0 or 0xA1 => HotkeyModifiers.Shift,
+        0x11 or 0xA2 or 0xA3 => HotkeyModifiers.Control,
+        0x12 or 0xA4 or 0xA5 => HotkeyModifiers.Alt,
+        0x5B or 0x5C => HotkeyModifiers.Windows,
+        _ => HotkeyModifiers.None,
+    };
+
+    /// <summary>A key went down or up, at a time that only grows.</summary>
+    public void OnKey(int virtualKey, bool down, TimeSpan now)
+    {
+        if (Of(virtualKey) == HotkeyModifiers.None)
+        {
+            return;
+        }
+
+        if (down)
+        {
+            _down[virtualKey] = now;
+        }
+        else
+        {
+            _down.Remove(virtualKey);
+        }
+    }
+
+    /// <summary>What is held now: what Windows says, and what the events say went down a moment ago.</summary>
+    public HotkeyModifiers Held(HotkeyModifiers windows, TimeSpan now) =>
+        _down.Where(k => now - k.Value < Trust).Aggregate(windows, (held, k) => held | Of(k.Key));
+}
+
 /// <summary>A keyboard shortcut: a Windows virtual-key code (0 = none) and modifiers.</summary>
 public sealed class OverlayHotkey
 {

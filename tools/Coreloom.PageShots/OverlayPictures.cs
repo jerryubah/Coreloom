@@ -30,7 +30,7 @@ internal static class OverlayPictures
             card.Preview.Tick(null);
         }
 
-        async Task ShootView(string name, double width, double height, Action<OverlaySettings> change)
+        async Task ShootView(string name, double width, double height, Action<OverlaySettings> change, bool bright = false)
         {
             Set(s =>
             {
@@ -42,7 +42,7 @@ internal static class OverlayPictures
                 s.ShowHeader = true;
                 change(s);
             });
-            await Program.ShootAsync(Path.Combine(output, name), Scene(card.PreviewContent, width, height), height, Tick, width);
+            await Program.ShootAsync(Path.Combine(output, name), Scene(card.PreviewContent, width, height, bright), height, Tick, width);
         }
 
         await ShootView("overlay-view-compact.png", 420, 300, _ => { });
@@ -52,6 +52,8 @@ internal static class OverlayPictures
             s.View = OverlayView.Expanded;
             s.Suggestions = true;
         });
+        await ShootView("overlay-view-expanded-bright.png", 420, 640, s => s.View = OverlayView.Expanded, bright: true);
+        await ShootView("overlay-view-lines.png", 420, 300, s => s.View = OverlayView.Lines);
         await ShootView("overlay-view-compact-more.png", 420, 420, s =>
         {
             s.CompactItems = OverlayCatalog.Normalize([.. s.CompactItems, OverlayCatalog.GpuLoad, OverlayCatalog.GpuTemperature, OverlayCatalog.GpuPower, OverlayCatalog.CpuLoad, OverlayCatalog.CpuTemperature, OverlayCatalog.Ram, OverlayCatalog.GameVram]);
@@ -75,7 +77,7 @@ internal static class OverlayPictures
     }
 
     /// <summary>The overlay as it is, 20 px from the corner of a dusk landscape.</summary>
-    private static Grid Scene(OverlayViewModel overlay, double width, double height)
+    private static Grid Scene(OverlayViewModel overlay, double width, double height, bool bright)
     {
         var scene = new Grid { Width = width, Height = height, ClipToBounds = true };
         scene.Background = new LinearGradientBrush(
@@ -85,9 +87,18 @@ internal static class OverlayPictures
             new GradientStop(Color.FromRgb(0xE8, 0xA9, 0x7C), 0.68),
             new GradientStop(Color.FromRgb(0x5B, 0x4A, 0x52), 1),
         ], new Point(0, 0), new Point(0, 1));
-        scene.Children.Add(Ridge(width, height, 0.62, 0.10, 5, Color.FromRgb(0x6B, 0x5A, 0x7C)));
-        scene.Children.Add(Ridge(width, height, 0.74, 0.08, 9, Color.FromRgb(0x3E, 0x3B, 0x56)));
-        scene.Children.Add(Ridge(width, height, 0.88, 0.05, 14, Color.FromRgb(0x1D, 0x22, 0x33)));
+        if (bright)
+        {
+            // Snow under a white sky: as bright as a game gets.
+            scene.Background = new LinearGradientBrush(Color.FromRgb(0xDD, 0xE8, 0xF4), Color.FromRgb(0xFF, 0xFF, 0xFF), 90);
+        }
+        else
+        {
+            scene.Children.Add(Ridge(width, height, 0.62, 0.10, 5, Color.FromRgb(0x6B, 0x5A, 0x7C)));
+            scene.Children.Add(Ridge(width, height, 0.74, 0.08, 9, Color.FromRgb(0x3E, 0x3B, 0x56)));
+            scene.Children.Add(Ridge(width, height, 0.88, 0.05, 14, Color.FromRgb(0x1D, 0x22, 0x33)));
+        }
+
         scene.Children.Add(new ContentControl
         {
             Content = overlay,

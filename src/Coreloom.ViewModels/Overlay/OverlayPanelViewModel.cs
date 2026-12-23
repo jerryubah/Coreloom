@@ -352,13 +352,21 @@ public sealed class OverlayPanelViewModel : ObservableObject
 
     private void Video(GameReadings readings, double cardMemory, UnitFormatter f)
     {
-        HasVideo = readings.Video is { Used: > 0 };
-        HasVram = _showsVram && HasVideo;
+        double counted = _showsKinds && readings.Graphics is { } objects ? objects.Memory.Values.Sum() : 0;
+        HasVram = _showsVram && readings.Video is { Used: > 0 };
         if (readings.Video is not { Used: > 0 } video)
         {
-            (Segments, MemoryKinds, BudgetMark) = ([], [], 0);
+            // Windows doesn't say how much the game holds: the kinds counted, without a whole to set them against.
+            HasVideo = counted > 0;
+            (Segments, BudgetMark, VramUsed, VramOf) = ([], 0, string.Empty, string.Empty);
+            MemoryKinds = [.. Kinds.Where(k => counted > 0 && readings.Graphics!.Memory.GetValueOrDefault(k.Kind) >= counted * 0.004)
+                .Select(k => new OverlayMemoryKind(k.Name, k.Color, Size(readings.Graphics!.Memory[k.Kind], counted, f).Number, _overlay))];
+            _budget?.Set("—", string.Empty);
+            _shared?.Set("—", string.Empty);
             return;
         }
+
+        HasVideo = true;
 
         double whole = Math.Max(Math.Max(cardMemory, video.Used), video.Budget);
         (VramUsed, VramOf) = Of(video.Used, cardMemory > 0 ? cardMemory : video.Budget, f);
@@ -441,7 +449,7 @@ public sealed class OverlayPanelViewModel : ObservableObject
 
     public double MarkSize => Math.Round(Em * 1.35, 1);
 
-    public double GraphHeight => Math.Round(Em * (_overlay.IsExpanded ? 4.6 : 3.4));
+    public double GraphHeight => Math.Round(Em * (_overlay.IsExpanded ? 4.6 : 2.9));
 
     /// <summary>How far the graph's marks are below its top.</summary>
     public string UpperMarkMargin => Down(GraphHeight * (1 - (1 / Headroom)));
@@ -458,7 +466,12 @@ public sealed class OverlayPanelViewModel : ObservableObject
     public double MarksWidth => Math.Round(Em * 2.75);
 
     /// <summary>The width of one value in the hardware's rows, so they line up in columns.</summary>
-    public double ValueWidth => Math.Round(Em * 5.35);
+    public double ValueWidth => Math.Floor((Width - (2 * Side) - LabelWidth) / ValueColumns * 10) / 10;
+
+    private const int ValueColumns = 3;
+
+    /// <summary>The least width of a low; the last one ("Longest, last minute") takes what its name needs.</summary>
+    public double TimeWidth => Math.Floor((Width - (2 * Side)) * 0.29);
 
     public double LabelWidth => Math.Round(Em * 3.2);
 
@@ -499,7 +512,7 @@ public sealed class OverlayPanelViewModel : ObservableObject
 
     public string GraphSpacing => $"{Side},{Math.Round(Em * 0.3)},{Side},0";
 
-    public string EdgeGraphSpacing => $"0,{Math.Round(Em * 0.45)},0,0";
+    public string EdgeGraphSpacing => $"0,{Math.Round(Em * 0.1)},0,0";
 
     public string PipelinesSpacing => $"0,{Math.Round(Em * 0.6)},0,0";
 
