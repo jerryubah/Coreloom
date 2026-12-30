@@ -358,7 +358,8 @@ public sealed partial class TuningViewModel : ObservableObject
         get
         {
             double score = ShownScore ?? 0;
-            var known = new[] { StockScore ?? LatestScore ?? 0, TargetScore, score }.Where(v => v > 0).ToList();
+            var known = Options.Found.Where(f => SameCard(f.Card)).Select(f => f.Score)
+                .Concat([StockScore ?? LatestScore ?? 0, TargetScore, score]).Where(v => v > 0).ToList();
             if (known.Count == 0)
             {
                 return null;
@@ -378,7 +379,8 @@ public sealed partial class TuningViewModel : ObservableObject
 
     private double? ApproximateScore => Proof is not null && Options.LastSearch is { } last ? ScoreSearch.ScoreAt(last.Points, Options.Applied) : null;
 
-    private double Place(double score) => Scale is { } s && score > 0 ? Math.Clamp((score - s.Low) / (s.High - s.Low), 0, 1) : double.NaN;
+    /// <summary>A score's place on the dial and on the presets' meters (NaN without one).</summary>
+    internal double Place(double score) => Scale is { } s && score > 0 ? Math.Clamp((score - s.Low) / (s.High - s.Low), 0, 1) : double.NaN;
 
     /// <summary>0…1: the score on the dial, or how far a search is while one runs.</summary>
     public double DialValue => IsRunning ? RunProgress : ShownScore is double score && Place(score) is double at && double.IsFinite(at) ? at : 0;
@@ -388,6 +390,10 @@ public sealed partial class TuningViewModel : ObservableObject
 
     /// <summary>Where the card's stock score sits, once something else is on the dial.</summary>
     public double DialStock => !IsRunning && IsTuned && StockScore is double stock ? Place(stock) : double.NaN;
+
+    public string DialTargetLabel => TargetScore > 0 ? $"Target {ScoreSearch.Number(TargetScore)}" : "";
+
+    public string DialStockLabel => StockScore is double stock ? $"Stock {ScoreSearch.Number(stock)}" : "";
 
     public string? DialStart => IsRunning ? null : Scale is { } s ? Short(s.Low) : null;
 
@@ -2108,7 +2114,7 @@ public sealed partial class TuningViewModel : ObservableObject
     /// <summary>The banner's headline, its lines and the dial.</summary>
     private void HeroChanged()
     {
-        foreach (string name in new[] { nameof(HeroTitle), nameof(HeroDetail), nameof(DialValue), nameof(DialTarget), nameof(DialStock), nameof(DialStart), nameof(DialEnd), nameof(DialText), nameof(DialCaption) })
+        foreach (string name in new[] { nameof(HeroTitle), nameof(HeroDetail), nameof(DialValue), nameof(DialTarget), nameof(DialStock), nameof(DialTargetLabel), nameof(DialStockLabel), nameof(DialStart), nameof(DialEnd), nameof(DialText), nameof(DialCaption) })
         {
             OnPropertyChanged(name);
         }

@@ -35,6 +35,19 @@ public sealed class HeroDial : FrameworkElement
     public static readonly DependencyProperty EndLabelProperty = DependencyProperty.Register(
         nameof(EndLabel), typeof(string), typeof(HeroDial), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    /// <summary>Two marks across the arc with a label outside it (the score target and the card's stock score), 0 … 1; NaN for none.</summary>
+    public static readonly DependencyProperty MarkProperty = DependencyProperty.Register(
+        nameof(Mark), typeof(double), typeof(HeroDial), new FrameworkPropertyMetadata(double.NaN, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty MarkLabelProperty = DependencyProperty.Register(
+        nameof(MarkLabel), typeof(string), typeof(HeroDial), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty SecondMarkProperty = DependencyProperty.Register(
+        nameof(SecondMark), typeof(double), typeof(HeroDial), new FrameworkPropertyMetadata(double.NaN, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty SecondMarkLabelProperty = DependencyProperty.Register(
+        nameof(SecondMarkLabel), typeof(string), typeof(HeroDial), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public static readonly DependencyProperty IsSpinningProperty = DependencyProperty.Register(
         nameof(IsSpinning), typeof(bool), typeof(HeroDial), new PropertyMetadata(false, (d, _) => ((HeroDial)d).UpdateSpin()));
 
@@ -109,6 +122,30 @@ public sealed class HeroDial : FrameworkElement
     {
         get => (string?)GetValue(EndLabelProperty);
         set => SetValue(EndLabelProperty, value);
+    }
+
+    public double Mark
+    {
+        get => (double)GetValue(MarkProperty);
+        set => SetValue(MarkProperty, value);
+    }
+
+    public string? MarkLabel
+    {
+        get => (string?)GetValue(MarkLabelProperty);
+        set => SetValue(MarkLabelProperty, value);
+    }
+
+    public double SecondMark
+    {
+        get => (double)GetValue(SecondMarkProperty);
+        set => SetValue(SecondMarkProperty, value);
+    }
+
+    public string? SecondMarkLabel
+    {
+        get => (string?)GetValue(SecondMarkLabelProperty);
+        set => SetValue(SecondMarkLabelProperty, value);
     }
 
     public bool IsSpinning
@@ -228,6 +265,36 @@ public sealed class HeroDial : FrameworkElement
         }
 
         DrawLabels(dc, center, radius, thickness);
+        DrawMark(dc, center, radius, thickness, Mark, MarkLabel, "Text", dark);
+        // Two marks close together would write over each other: the second keeps its line and gives up its label.
+        bool apart = !double.IsFinite(Mark) || !double.IsFinite(SecondMark) || Math.Abs(Mark - SecondMark) >= 0.09;
+        DrawMark(dc, center, radius, thickness, SecondMark, apart ? SecondMarkLabel : null, "TextSecondary", dark);
+    }
+
+    /// <summary>A line across the arc at a value, and its label just outside, on whichever side of the dial it falls.</summary>
+    private void DrawMark(DrawingContext dc, Point center, double radius, double thickness, double at, string? label, string colorKey, bool dark)
+    {
+        if (!double.IsFinite(at))
+        {
+            return;
+        }
+
+        double degrees = Start + (Sweep * Math.Clamp(at, 0, 1));
+        var color = ChartColors.Theme(colorKey);
+        double half = thickness / 2;
+        // A dark edge under the line keeps it clear of the lit arc.
+        dc.DrawLine(ChartColors.Pen(Color.FromArgb((byte)(dark ? 0x90 : 0x50), 0, 0, 0), 5, round: false), PointAt(center, radius - half, degrees), PointAt(center, radius + half, degrees));
+        dc.DrawLine(ChartColors.Pen(color, 2, round: false), PointAt(center, radius - half - 2, degrees), PointAt(center, radius + half + 3, degrees));
+        if (string.IsNullOrEmpty(label))
+        {
+            return;
+        }
+
+        var typeface = new Typeface(ChartFonts.Ui, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
+        var text = new FormattedText(label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, 12, ChartColors.Solid(color), VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        var p = PointAt(center, radius + half + 9, degrees);
+        double angle = degrees * Math.PI / 180;
+        dc.DrawText(text, new Point(p.X + ((Math.Cos(angle) - 1) / 2 * text.Width), p.Y + ((Math.Sin(angle) - 1) / 2 * text.Height)));
     }
 
     /// <summary>The deeper shade the arc starts in, the color itself, and the lighter shade it ends in.</summary>

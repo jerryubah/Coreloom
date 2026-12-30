@@ -99,6 +99,9 @@ public sealed class TuningGoalViewModel : ObservableObject
     /// <summary>Found, but the score is under the target set now.</summary>
     public bool IsUnderTarget => Found is { SteppedBack: false } f && !f.Reaches(_owner.TargetScore);
 
+    /// <summary>Its settings passed the long test here (whatever the target is now).</summary>
+    public bool IsProven => State is TuningGoalState.Ready or TuningGoalState.UnderTarget;
+
     public string StatusText => State switch
     {
         TuningGoalState.Finding => "Finding",
@@ -136,6 +139,11 @@ public sealed class TuningGoalViewModel : ObservableObject
             return Math.Abs(gain) < 0.001 ? "same as stock" : $"{Signed(gain * 100)} % on stock";
         }
     }
+
+    /// <summary>The score on the banner dial's scale, and the target's place on it, for the meter under the number.</summary>
+    public double ScoreFraction => Found is { Score: > 0 } f && _owner.Place(f.Score) is double at && double.IsFinite(at) ? at : 0;
+
+    public double ScoreMark => _owner.TargetScore > 0 ? _owner.Place(_owner.TargetScore) : double.NaN;
 
     /// <summary>The average power in the long test; without a reading, the limit the card's firmware keeps it under.</summary>
     public string PowerText
@@ -228,9 +236,6 @@ public sealed class TuningGoalViewModel : ObservableObject
         TuningGoalState.Unavailable => "Not on this card",
         _ => "Find settings",
     };
-
-    /// <summary>Applying is one press; finding is the accent button only when nothing is found yet.</summary>
-    public bool ActionIsPrimary => State is TuningGoalState.Ready;
 
     public string ActionHint => State switch
     {

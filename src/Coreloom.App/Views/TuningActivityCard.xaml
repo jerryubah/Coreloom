@@ -76,6 +76,19 @@
 
         <ScrollViewer Grid.Row="1" Style="{StaticResource ScrollViewer.Page}">
           <StackPanel Margin="22,8,22,18">
+            <!-- the last search, step by step (since 2.1.0): what each one scored, and at what power -->
+            <c:SquircleBorder Style="{StaticResource Card.Inset}" Padding="14,12" Margin="0,0,0,16" Visibility="{Binding HasRunLog, Converter={StaticResource BoolToVisibility}}">
+              <StackPanel>
+                <TextBlock Text="{Binding RunTitle}" Style="{StaticResource Text.Label}" Margin="0,0,0,6" />
+                <ItemsControl ItemsSource="{Binding RunLog}" Focusable="False">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding}" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </c:SquircleBorder>
             <TextBlock Text="Nothing has needed stabilizing." Style="{StaticResource Text.Caption}"
                        Visibility="{Binding HasHistory, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}" />
             <ItemsControl ItemsSource="{Binding History}" Focusable="False">

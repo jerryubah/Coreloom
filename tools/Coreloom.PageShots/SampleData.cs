@@ -277,11 +277,9 @@ internal sealed class SampleGaming : IGamingService
     private readonly Dictionary<GamingTweak, TweakStatus> _tweaks = new()
     {
         [GamingTweak.GpuScheduling] = new(true, true),
-        [GamingTweak.UltimatePower] = new(true, true),
         [GamingTweak.GameMode] = new(true, true),
         [GamingTweak.WindowedOptimizations] = new(true, true),
         [GamingTweak.NoBackgroundRecording] = new(true, true),
-        [GamingTweak.MaxGpuPerformance] = new(true, true),
         [GamingTweak.GSync] = new(true, true),
         [GamingTweak.ShaderCache] = new(true, true),
         [GamingTweak.KeepShaderCaches] = new(true, true),
@@ -304,7 +302,7 @@ internal sealed class SampleGaming : IGamingService
         FrameCap = 237,
         RefreshRate = 240,
         DriverVersion = "581.57",
-        ActivePowerPlan = new PowerPlan(Guid.NewGuid(), "Ultimate Performance", true),
+        ActivePowerPlan = new PowerPlan(PowerPlans.Balanced, "Balanced", true),
         ShaderCacheLimit = uint.MaxValue,
         ShaderCaches =
         [
@@ -829,9 +827,10 @@ internal sealed class SampleInsights : IFrameInsightSource
 
 /// <summary>
 /// 2.0.0: an RTX 5090 for the Overclocking &amp; Undervolting section, as the PNY card reports it (600 W default and
-/// maximum, three fans), a curve shaped like its stock one, and a score model: compute follows the core offset,
-/// bandwidth the memory offset up to +1,750 MHz, about 370,000 at stock. Tests pass at once unless
-/// <see cref="HoldLongTests"/> holds the long one (for the picture of a test under way).
+/// maximum, three fans), a curve shaped like its stock one, and since 2.1.0 a power model: a clock costs its voltage
+/// squared, a core offset gives the same clock at a lower voltage, and a lower power limit costs clocks. It scores
+/// 372,501 at stock and about 405,000 with +750 MHz on the memory. Tests pass at once unless <see cref="HoldLongTests"/>
+/// holds the long one (for the picture of a test under way).
 /// </summary>
 internal sealed class SampleTuning : IGpuTuningService
 {
@@ -859,7 +858,6 @@ internal sealed class SampleTuning : IGpuTuningService
 
     public GpuTuningStatus Status()
     {
-        var top = VfCurve.TopOf(Curve, _applied)!.Value;
         return new GpuTuningStatus
         {
             Available = true,
@@ -869,10 +867,10 @@ internal sealed class SampleTuning : IGpuTuningService
             Curve = Curve,
             Temperature = 66,
             FanPercent = 52,
-            CoreClock = top.MHz,
+            CoreClock = Clock(_applied),
             MemoryClock = 14001 + _applied.MemoryOffsetMHz,
-            PowerWatts = 574,
-            MilliVolts = top.MilliVolts,
+            PowerWatts = Watts(Clock(_applied), _applied) * 0.93,
+            MilliVolts = Volts(Clock(_applied), _applied) * 1000,
         };
     }
 
@@ -892,23 +890,49 @@ internal sealed class SampleTuning : IGpuTuningService
         bool longTest = seconds >= 300;
         if (longTest && HoldLongTests is { } hold)
         {
-            progress?.Report(new TuningTestProgress(HeldFraction, 3105, 71, 1015));
+            progress?.Report(new TuningTestProgress(HeldFraction, Clock(_applied), 68, Volts(Clock(_applied), _applied) * 1000));
             await hold.Task.WaitAsync(cancellationToken);
         }
 
         _hot = longTest;
-        return new TuningTestResult(true, 100, 3105, null, PeakCelsius: 72);
+        return new TuningTestResult(true, 100, Clock(_applied), null, PeakCelsius: 72, Watts: Watts(Clock(_applied), _applied));
+    }
+
+    private const int Peak = 2850;
+
+    /// <summary>The highest clock the power limit and the cap leave the card.</summary>
+    private static int Clock(GpuTune t)
+    {
+        int mhz = Math.Min(Peak + t.CoreOffsetMHz, t.MaxClockMHz > 0 ? t.MaxClockMHz : int.MaxValue);
+        while (mhz > 600 && Watts(mhz, t) > 600 * t.PowerPercent / 100.0)
+        {
+            mhz -= 5;
+        }
+
+        return mhz;
+    }
+
+    private static double Volts(int mhz, GpuTune t) => 0.66 + ((mhz - t.CoreOffsetMHz - 1600) / (Peak - 1600.0) * 0.39);
+
+    private static double Watts(int mhz, GpuTune t)
+    {
+        double at = Volts(mhz, t) / 1.05;
+        return (591 * 0.88 * mhz / Peak * at * at) + (591 * 0.12);
     }
 
     public Task<ScoreRun> ScoreAsync(GpuTune tune, CancellationToken cancellationToken)
     {
         _applied = Limits.Clamp(tune);
-        double compute = 1 + (_applied.CoreOffsetMHz / 2800.0 * 0.9);
-        double memory = _applied.MemoryOffsetMHz;
-        double gain = memory <= 1750 ? memory : 1750 - ((memory - 1750) * 2);
-        double bandwidth = 1 + (gain / 14000);
-        double score = 370_240 * Math.Pow(Math.Pow(compute, 4) * bandwidth, 0.2) * (_hot ? 0.9962 : 1);
-        return Task.FromResult(new ScoreRun { Score = score, ComputeRate = 104_800 * compute, BandwidthRate = 1792 * bandwidth, HeldClockMHz = 2835 + _applied.CoreOffsetMHz, PeakCelsius = 70 });
+        int clock = Clock(_applied);
+        double compute = clock / (double)Peak;
+        double memory = Math.Min(_applied.MemoryOffsetMHz, 2000) / 750.0;
+        double score = 372_501 * Math.Pow(compute, 0.6) * (1 + (0.087 * Math.Min(1, memory)) + (0.012 * Math.Max(0, memory - 1))) * (_hot ? 0.9962 : 1);
+        return Task.FromResult(new ScoreRun
+        {
+            Score = score, ComputeRate = 104_800 * compute, BandwidthRate = 1792 * (1 + (_applied.MemoryOffsetMHz / 14000.0)),
+            HeldClockMHz = clock, PeakClockMHz = Math.Min(Peak + _applied.CoreOffsetMHz, _applied.MaxClockMHz > 0 ? _applied.MaxClockMHz : int.MaxValue),
+            PeakCelsius = 70, Watts = Watts(clock, _applied) * 0.92,
+        });
     }
 
     public event EventHandler<FaultEvent>? Fault;
