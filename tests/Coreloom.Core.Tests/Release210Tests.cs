@@ -433,4 +433,10 @@ public class Release210Tests
     [InlineData(4, 4, 4)]
     [InlineData(0, 3, 3)]
     public void AnEvenGrid_FillsEveryRow(int items, int fit, int columns) => Assert.Equal(columns, CardColumns.Even(items, fit));
+
+    [Theory]
+    [InlineData(1339, 460, 460)]   // the banner in a wide window: the dial keeps to its room, the values get the rest
+    [InlineData(710, 460, 341)]    // a small window: two halves, as before
+    [InlineData(1339, double.PositiveInfinity, 655.5)]
+    public void ALeadColumn_TakesOnlyWhatItNeeds(double width, double lead, double expected) => Assert.Equal(expected, CardColumns.LeadColumn(width, 28, lead));
 }

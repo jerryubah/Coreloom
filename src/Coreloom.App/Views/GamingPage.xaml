@@ -562,7 +562,7 @@
           <c:SquircleBorder CornerRadius="17" Background="{StaticResource GrainTexture}" Opacity="{DynamicResource Grain.Opacity}" IsHitTestVisible="False" />
           <Border Height="1" VerticalAlignment="Top" Margin="56,0" Background="{DynamicResource Brush.HeroLine}" IsHitTestVisible="False" />
 
-          <c:AdaptiveGrid MinColumnWidth="330" MaxColumns="2" Spacing="28" Margin="18,18,28,18">
+          <c:AdaptiveGrid MinColumnWidth="330" MaxColumns="2" LeadWidth="460" Spacing="28" Margin="18,18,28,18">
             <!-- The dial: how many boosts are on, in its own tile; the dial fills the tile and centres itself, so the
                  tile's left and right walls are the same distance away. -->
             <c:SquircleBorder CornerRadius="15" Background="{DynamicResource Brush.DialTile}" BorderBrush="{DynamicResource Brush.DialTileRim}" BorderThickness="1"
@@ -747,7 +747,7 @@
               <c:SquircleBorder CornerRadius="17" Background="{StaticResource GrainTexture}" Opacity="{DynamicResource Grain.Opacity}" IsHitTestVisible="False" />
               <Border Height="1" VerticalAlignment="Top" Margin="56,0" Background="{DynamicResource Brush.HeroLine}" IsHitTestVisible="False" />
 
-              <c:AdaptiveGrid MinColumnWidth="330" MaxColumns="2" Spacing="28" Margin="18,18,28,18">
+              <c:AdaptiveGrid MinColumnWidth="330" MaxColumns="2" LeadWidth="460" Spacing="28" Margin="18,18,28,18">
                 <c:SquircleBorder CornerRadius="15" Background="{DynamicResource Brush.DialTile}" BorderBrush="{DynamicResource Brush.DialTileRim}" BorderThickness="1"
                                   ClipContent="True" MinHeight="300">
                   <Grid>
@@ -811,43 +811,48 @@
 
                   <!-- The target every preset aims for, the length of the test that proves them, and the card's own tools -->
                   <StackPanel Margin="0,14,0,0" Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}">
-                    <WrapPanel>
-                      <StackPanel Margin="0,0,10,8">
-                        <TextBlock Text="Score target" Style="{StaticResource Text.Label}" Margin="1,0,0,5" />
-                        <TextBox x:Name="TargetBox" Style="{StaticResource TextBox.Default}" Width="126" Height="36" FontSize="14" FontWeight="SemiBold" VerticalContentAlignment="Center" Text="{Binding TargetText, UpdateSourceTrigger=PropertyChanged}"
-                                 ToolTip="{Binding TargetHint}" AutomationProperties.Name="Target score" />
-                      </StackPanel>
-                      <StackPanel Margin="0,0,10,8">
-                        <TextBlock Text="Stability test" Style="{StaticResource Text.Label}" Margin="1,0,0,5" />
-                        <ComboBox Style="{StaticResource ComboBox.Default}" MinWidth="126" Height="36" ItemsSource="{Binding TestLengths}" SelectedItem="{Binding TestMinutes}" ItemStringFormat="{}{0} minutes"
-                                  ToolTip="How long the test that proves a preset runs" AutomationProperties.Name="Stability test length" />
-                      </StackPanel>
-                      <Button Style="{StaticResource Button.Primary}" Height="36" Padding="14,0" Margin="0,0,10,8" VerticalAlignment="Bottom" Command="{Binding ProveCommand}"
-                              Visibility="{Binding CanProve, Converter={StaticResource BoolToVisibility}}"
-                              ToolTip="The long stability test for what's on your card now: every answer checked, the driver watched, then three runs with the card hot" AutomationProperties.Name="Run stability test">
-                        <StackPanel Orientation="Horizontal">
-                          <Path Style="{StaticResource IconPath}" Width="14" Height="14" Data="{StaticResource Icon.Shield}" Stroke="{DynamicResource Brush.OnAccent}" />
-                          <TextBlock Text="Run stability test" Margin="8,0,0,0" />
+                    <c:SplitRow Spacing="10">
+                      <WrapPanel>
+                        <StackPanel Margin="0,0,10,0">
+                          <TextBlock Text="Score target" Style="{StaticResource Text.Label}" Margin="1,0,0,5" />
+                          <!-- The box puts its padding inside its own already, so 6 here lines the number up with the list beside it. -->
+                          <TextBox x:Name="TargetBox" Style="{StaticResource TextBox.Default}" Width="126" Height="36" Padding="6,0" FontSize="14" FontWeight="SemiBold" Text="{Binding TargetText, UpdateSourceTrigger=PropertyChanged}"
+                                   ToolTip="{Binding TargetHint}" AutomationProperties.Name="Target score" />
                         </StackPanel>
-                      </Button>
-                      <Button Style="{StaticResource Button.Secondary}" Height="36" Padding="14,0" Margin="0,0,10,8" VerticalAlignment="Bottom" Command="{Binding StepUpCommand}"
-                              Visibility="{Binding CanStepUp, Converter={StaticResource BoolToVisibility}}" ToolTip="Proven, but a little under your target: raises it one step and proves it again" Content="Try one step more" />
-                      <Button Style="{StaticResource Button.Secondary}" Height="36" Padding="14,0" Margin="0,0,10,8" VerticalAlignment="Bottom" Command="{Binding OpenEditorCommand}"
-                              ToolTip="The voltage/frequency curve, your own values and the fan curve" AutomationProperties.Name="Curves and fans">
-                        <StackPanel Orientation="Horizontal">
-                          <Path Style="{StaticResource IconPath}" Width="14" Height="14" Data="{StaticResource Icon.Pulse}" />
-                          <TextBlock Text="Curves &amp; fans" Margin="8,0,0,0" />
+                        <StackPanel>
+                          <TextBlock Text="Stability test" Style="{StaticResource Text.Label}" Margin="1,0,0,5" />
+                          <ComboBox Style="{StaticResource ComboBox.Default}" MinWidth="126" Height="36" ItemsSource="{Binding TestLengths}" SelectedItem="{Binding TestMinutes}" ItemStringFormat="{}{0} minutes"
+                                    ToolTip="How long the test that proves a preset runs" AutomationProperties.Name="Stability test length" />
                         </StackPanel>
-                      </Button>
-                      <Button Style="{StaticResource Button.Secondary}" Height="36" Padding="14,0" Margin="0,0,0,8" VerticalAlignment="Bottom" Command="{Binding ResetCommand}"
-                              ToolTip="Your card's own clocks, voltage, power limit and fans" AutomationProperties.Name="Reset to stock">
-                        <StackPanel Orientation="Horizontal">
-                          <Path Style="{StaticResource IconPath}" Width="14" Height="14" Data="{StaticResource Icon.Refresh}" />
-                          <TextBlock Text="Reset to stock" Margin="8,0,0,0" />
-                        </StackPanel>
-                      </Button>
-                    </WrapPanel>
-                    <TextBlock Text="{Binding TargetHint}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" TextTrimming="None" Margin="1,0,0,0" />
+                      </WrapPanel>
+                      <WrapPanel>
+                        <Button Style="{StaticResource Button.Primary}" Height="36" Padding="14,0" Margin="0,0,10,0" VerticalAlignment="Bottom" Command="{Binding ProveCommand}"
+                                Visibility="{Binding CanProve, Converter={StaticResource BoolToVisibility}}"
+                                ToolTip="The long stability test for what's on your card now: every answer checked, the driver watched, then three runs with the card hot" AutomationProperties.Name="Run stability test">
+                          <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource IconPath}" Width="14" Height="14" Data="{StaticResource Icon.Shield}" Stroke="{DynamicResource Brush.OnAccent}" />
+                            <TextBlock Text="Run stability test" Margin="8,0,0,0" />
+                          </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource Button.Secondary}" Height="36" Padding="14,0" Margin="0,0,10,0" VerticalAlignment="Bottom" Command="{Binding StepUpCommand}"
+                                Visibility="{Binding CanStepUp, Converter={StaticResource BoolToVisibility}}" ToolTip="Proven, but a little under your target: raises it one step and proves it again" Content="Try one step more" />
+                        <Button Style="{StaticResource Button.Secondary}" Height="36" Padding="14,0" Margin="0,0,10,0" VerticalAlignment="Bottom" Command="{Binding OpenEditorCommand}"
+                                ToolTip="The voltage/frequency curve, your own values and the fan curve" AutomationProperties.Name="Curves and fans">
+                          <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource IconPath}" Width="14" Height="14" Data="{StaticResource Icon.Pulse}" />
+                            <TextBlock Text="Curves &amp; fans" Margin="8,0,0,0" />
+                          </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource Button.Secondary}" Height="36" Padding="14,0" VerticalAlignment="Bottom" Command="{Binding ResetCommand}"
+                                ToolTip="Your card's own clocks, voltage, power limit and fans" AutomationProperties.Name="Reset to stock">
+                          <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource IconPath}" Width="14" Height="14" Data="{StaticResource Icon.Refresh}" />
+                            <TextBlock Text="Reset to stock" Margin="8,0,0,0" />
+                          </StackPanel>
+                        </Button>
+                      </WrapPanel>
+                    </c:SplitRow>
+                    <TextBlock Text="{Binding TargetHint}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" TextTrimming="None" Margin="1,8,0,0" />
                   </StackPanel>
 
                   <!-- A search or test under way: how far it is, its latest steps, and Stop -->
@@ -983,7 +988,7 @@
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
                   <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource Brush.AccentSoft}" VerticalAlignment="Center">
-                    <Path Style="{StaticResource IconPath}" Width="17" Height="17" Data="{StaticResource Icon.Power}" Stroke="{DynamicResource Brush.Accent}" />
+                    <Path Style="{StaticResource IconPath}" Width="17" Height="17" Data="{StaticResource Icon.Refresh}" Stroke="{DynamicResource Brush.Accent}" />
                   </Border>
                   <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
                     <TextBlock Text="Back after a restart" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource Brush.Text}" />
@@ -1009,7 +1014,7 @@
                       <TextBlock Text="{Binding LatestEvent.When}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="8,0,0,0"
                                  Visibility="{Binding HasHistory, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
-                    <TextBlock Text="{Binding LatestEvent.Text}" Style="{StaticResource Text.Caption}" Margin="0,2,0,0" Visibility="{Binding HasHistory, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock Text="{Binding LatestEvent.Brief}" Style="{StaticResource Text.Caption}" Margin="0,2,0,0" Visibility="{Binding HasHistory, Converter={StaticResource BoolToVisibility}}" />
                     <TextBlock Text="Nothing has needed stabilizing." Style="{StaticResource Text.Caption}" Margin="0,2,0,0"
                                Visibility="{Binding HasHistory, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}" />
                   </StackPanel>

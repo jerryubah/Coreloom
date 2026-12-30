@@ -67,6 +67,16 @@ public static class CardColumns
         return columns;
     }
 
+    /// <summary>
+    /// The width of the first of two columns when it only needs <paramref name="lead"/>: that much, but never more than
+    /// half of the row, so the second gets the rest (a dial beside the text and values that explain it).
+    /// </summary>
+    public static double LeadColumn(double width, double spacing, double lead)
+    {
+        double half = Math.Max(0, (width - Math.Max(0, spacing)) / 2);
+        return IsCapped(lead) ? Math.Min(half, lead) : half;
+    }
+
     /// <summary>The width of each of <paramref name="columns"/> columns filling a row, but no more than the maximum.</summary>
     public static double ColumnWidth(double width, double spacing, int columns, double maxWidth)
     {

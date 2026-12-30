@@ -92,7 +92,9 @@ public class Release210ViewModelTests
         Assert.Equal(tests, card.Tests.Count);
         Assert.Equal(found.Tune, card.Applied);
         Assert.True(tuning.IsProven);
-        Assert.Equal("Quiet undervolt is on your card.", tuning.Message);
+        Assert.Null(tuning.Message); // the banner and the tile show it
+        Assert.Equal("Quiet undervolt", tuning.AppliedName);
+        Assert.Equal("Balanced overclock proven", tuning.LatestEvent!.Brief);
 
         // A restart brings it back.
         tuning.OnExit();
@@ -121,6 +123,34 @@ public class Release210ViewModelTests
         Assert.Equal(TuningGoalState.InUse, balanced.State);
         Assert.True(settings.Current.Tuning.FoundFor(TuningGoal.Balanced, Card5090)!.Score >= 400_000);
         Assert.Single(settings.Current.Tuning.Found);
+        settings.Dispose();
+    }
+
+    [Fact]
+    public async Task ThePresetThatWasInUse_IsShownAsProven_WhileAnotherIsTested()
+    {
+        var (tuning, card, settings) = Create();
+        tuning.TargetText = "400,000";
+        var balanced = Goal(tuning, TuningGoal.Balanced);
+        await balanced.ActionCommand.ExecuteAsync(null);
+        Assert.True(balanced.IsInUse);
+
+        // What the page shows is what the preset was when it last said it had changed.
+        var shown = balanced.State;
+        balanced.PropertyChanged += (_, _) => shown = balanced.State;
+        var hold = new TaskCompletionSource();
+        card.HoldLongTests = hold;
+        var running = Goal(tuning, TuningGoal.Quiet).ActionCommand.ExecuteAsync(null);
+        for (int i = 0; i < 200 && !tuning.RunStep.StartsWith("Stability test", StringComparison.Ordinal); i++)
+        {
+            await Task.Delay(10);
+        }
+
+        Assert.Equal(TuningGoalState.Ready, shown);
+        hold.SetResult();
+        await running;
+        Assert.Equal(TuningGoalState.Ready, shown);
+        Assert.True(Goal(tuning, TuningGoal.Quiet).IsInUse);
         settings.Dispose();
     }
 

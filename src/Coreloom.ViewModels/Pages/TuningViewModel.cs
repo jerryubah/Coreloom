@@ -71,6 +71,25 @@ public sealed class TuningEventViewModel
 
     public string Text { get; }
 
+    /// <summary>
+    /// The line in a few words, for the page's strip: "Quiet undervolt proven" of "Quiet undervolt proven: 30 minutes of
+    /// load…", and the first sentence of the others.
+    /// </summary>
+    public string Brief
+    {
+        get
+        {
+            int proven = Kind == TuningEventKind.Proven ? Text.IndexOf(" proven: ", StringComparison.Ordinal) : -1;
+            if (proven > 0)
+            {
+                return Text[..(proven + " proven".Length)];
+            }
+
+            int sentence = Text.IndexOf(". ", StringComparison.Ordinal);
+            return sentence > 0 ? Text[..(sentence + 1)] : Text;
+        }
+    }
+
     public TuningEventKind Kind { get; }
 
     /// <summary>A short tag for the line ("Stepped back", "Not the overclock", "Proven"), or null.</summary>
@@ -1402,11 +1421,8 @@ public sealed partial class TuningViewModel : ObservableObject
         ClearRun();
         try
         {
+            Message = null; // the banner and the preset say it's in use; only a problem needs a line of its own
             await ApplyCoreAsync(tune, goal.Name);
-            if (Options.Applied == tune)
-            {
-                Say($"{goal.Name} is on your card.");
-            }
         }
         finally
         {
@@ -2167,6 +2183,7 @@ public sealed partial class TuningViewModel : ObservableObject
             OnPropertyChanged(nameof(AppliedDetail));
             OnPropertyChanged(nameof(ShowProof));
             HeroChanged();
+            GoalsChanged(); // while a test's settings are on the card, no preset is in use
         }
     }
 

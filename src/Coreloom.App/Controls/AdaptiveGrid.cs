@@ -57,6 +57,10 @@ public sealed class AdaptiveGrid : Panel
         nameof(FillLastRow), typeof(bool), typeof(AdaptiveGrid),
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsMeasure));
 
+    public static readonly DependencyProperty LeadWidthProperty = DependencyProperty.Register(
+        nameof(LeadWidth), typeof(double), typeof(AdaptiveGrid),
+        new FrameworkPropertyMetadata(double.PositiveInfinity, FrameworkPropertyMetadataOptions.AffectsMeasure));
+
     private double[] _rowHeights = [];
     private int _columns = 1;
     private double _columnWidth;
@@ -143,6 +147,18 @@ public sealed class AdaptiveGrid : Panel
     }
 
     /// <summary>
+    /// In two columns, the first is no wider than this and the second gets the rest (no limit by default: two equal
+    /// columns). For a banner whose dial needs only so much room.
+    /// </summary>
+    public double LeadWidth
+    {
+        get => (double)GetValue(LeadWidthProperty);
+        set => SetValue(LeadWidthProperty, value);
+    }
+
+    private bool HasLead(int columns) => columns == 2 && double.IsFinite(LeadWidth);
+
+    /// <summary>
     /// Given more height than its items need (a card stretched beside a taller one), use fewer columns, down to one, as
     /// long as they still fit: the items spread out to fill the height instead of leaving it empty.
     /// </summary>
@@ -215,11 +231,17 @@ public sealed class AdaptiveGrid : Panel
         _columnWidth = columnWidth;
         int lastRow = LastRowStart(visible.Count, columns, FillLastRow);
         double lastWidth = LastRowWidth(visible.Count, columns, _columnWidth, spacing);
+        bool hasLead = HasLead(columns);
+        double both = (2 * columnWidth) + spacing;
+        double lead = CardColumns.LeadColumn(both, spacing, LeadWidth);
         int visibleIndex = 0;
         foreach (UIElement child in InternalChildren)
         {
-            bool wide = child.Visibility != Visibility.Collapsed && visibleIndex++ >= lastRow;
-            child.Measure(new Size(wide ? lastWidth : _columnWidth, double.PositiveInfinity));
+            int index = child.Visibility == Visibility.Collapsed ? 0 : visibleIndex++;
+            double childWidth = child.Visibility != Visibility.Collapsed && index >= lastRow ? lastWidth
+                : !hasLead ? _columnWidth
+                : index % 2 == 0 ? lead : both - spacing - lead;
+            child.Measure(new Size(childWidth, double.PositiveInfinity));
         }
 
         int rows = visible.Count == 0 ? 0 : (int)Math.Ceiling(visible.Count / (double)columns);
@@ -256,6 +278,9 @@ public sealed class AdaptiveGrid : Panel
         int count = InternalChildren.Cast<UIElement>().Count(c => c.Visibility != Visibility.Collapsed);
         int lastRow = LastRowStart(count, _columns, FillLastRow);
         double lastWidth = LastRowWidth(count, _columns, columnWidth, spacing);
+        bool hasLead = HasLead(_columns);
+        double both = (2 * columnWidth) + spacing;
+        double lead = CardColumns.LeadColumn(both, spacing, LeadWidth);
         foreach (UIElement child in InternalChildren)
         {
             if (child.Visibility == Visibility.Collapsed)
@@ -275,6 +300,10 @@ public sealed class AdaptiveGrid : Panel
             if (index >= lastRow)
             {
                 child.Arrange(new Rect(column * (lastWidth + spacing), y, lastWidth, height));
+            }
+            else if (hasLead)
+            {
+                child.Arrange(column == 0 ? new Rect(0, y, lead, height) : new Rect(lead + spacing, y, both - spacing - lead, height));
             }
             else
             {
