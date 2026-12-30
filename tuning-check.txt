@@ -1,0 +1,225 @@
+
+BOOSTS
+Hardware GPU scheduling: On | The graphics card schedules its own work, for lower latency. | A change needs a restart.
+Game Mode: On | Gives your game priority and holds back updates while you play. | Works in every game.
+Windowed game optimizations: On | Borderless and windowed games show their frames with less delay. | Variable refresh works too.
+No background recording: On | Stops Game Bar from recording your last minutes of play. | Your own clips still work.
+G-SYNC & adaptive refresh: On | Matches your display to every frame: no tearing, less stutter. | 237 FPS limit at 240 Hz.
+NVIDIA shader cache: On | Keeps the shaders your games compile, for fewer repeat stutters. | Set the size to fit your library.
+Keep shader caches: On | Stops Windows' maintenance from deleting compiled shaders. | 63.4 GB kept in 7 caches.
+CPU cache optimization: On | Keeps background apps off the cores whose cache your game uses. | Waiting for your next game.
+Intelligent VRAM management: On | Watches each game's graphics memory and recommends textures. | Up to 15.4 GB in Cyberpunk 2077
+Intelligent CPU core scheduling: On | Keeps games on the cores that suit them, like 3D V-Cache cores. | AMD's scheduling comes first.
+
+NOTHING FOUND
+Your card runs at stock
+Pick a preset below. Each one finds settings on your card that reach your score target, then proves them with a long test.
+
+11.0 % above your card's latest score of 360,257.
+dial 360,257 (latest score) 0.40 target 0.80 stock NaN
+Quiet undervolt: Not found yet | Aims for 400,000 your score target | Power limit 540 W at most | Up to +210, Up to +2,000, 70–90 %, Your card's peak | Find settings
+Efficient undervolt: Not found yet | Aims for 400,000 your score target | Power limit 570 W at most | Up to +150, Up to +1,000, 85–95 %, Your card's peak | Find settings
+Balanced overclock: Not found yet | Aims for 400,000 your score target | Power limit 600 W your card's own | Up to +300, Up to +2,000, 100 %, None | Find settings
+Performance overclock: Not found yet | Aims for 400,000 or more | Power limit 600 W your card's own | Up to +300, Up to +2,000, 100 %, None | Find settings
+
+AFTER 2.0.1
+8.3 % faster than stock
+Passed a 30-minute stability test on Dec 29, then scored 403,476–405,759 with the card hot. 5 h 38 min of games since, no card faults.
+
+7.4 % above your card's stock score of 372,501.
+dial 403,476 (proven score) 0.82 target 0.78 stock 0.47
+Quiet undervolt: Not found yet | Aims for 400,000 your score target | Power limit 540 W at most | Up to +210, Up to +2,000, 70–90 %, Your card's peak | Find settings
+Efficient undervolt: Not found yet | Aims for 400,000 your score target | Power limit 570 W at most | Up to +150, Up to +1,000, 85–95 %, Your card's peak | Find settings
+Balanced overclock: In use | Score 403,476 +8.3 % on stock | Power limit 600 W your card's own | Stock, +750 MHz, 100 %, None | In use
+Performance overclock: Not found yet | Aims for 400,000 or more | Power limit 600 W your card's own | Up to +300, Up to +2,000, 100 %, None | Find settings
+
+FINDING
+Finding your quiet undervolt for 400,000
+Stability test of +210 core, +2,000 memory, 85 % power: 30 minutes
+
+7.4 % above your card's stock score of 372,501.
+dial 23 % (done) 0.23 target NaN stock NaN
+Quiet undervolt: Finding | Aims for 400,000 your score target | Power limit 540 W at most | Up to +210, Up to +2,000, 70–90 %, Your card's peak | Finding settings
+Efficient undervolt: Not found yet | Aims for 400,000 your score target | Power limit 570 W at most | Up to +150, Up to +1,000, 85–95 %, Your card's peak | Find settings
+Balanced overclock: Proven | Score 403,476 +8.3 % on stock | Power limit 600 W your card's own | Stock, +750 MHz, 100 %, None | Apply
+Performance overclock: Not found yet | Aims for 400,000 or more | Power limit 600 W your card's own | Up to +300, Up to +2,000, 100 %, None | Find settings
++210 core, +2,000 memory, 85 % power, measured again: 408,440 at 468 W
++210 core, +2,000 memory, 85 % power: 408,440 at 468 W
++210 core, +2,000 memory, 80 % power: 402,293 at 440 W
++210 core, +2,000 memory, 75 % power: 396,083 at 414 W
++210 core, +2,000 memory, 70 % power: 388,906 at 385 W
++180 core, +2,000 memory, 70 % power: 387,098 at 385 W
++150 core, +2,000 memory, 70 % power: 385,284 at 385 W
++150 core, +1,750 memory, 70 % power: 383,892 at 385 W
++120 core, +1,750 memory, 70 % power: 382,533 at 386 W
++120 core, +1,500 memory, 70 % power: 381,145 at 386 W
++90 core, +1,500 memory, 70 % power: 379,335 at 386 W
++90 core, +1,250 memory, 70 % power: 377,954 at 386 W
++60 core, +1,250 memory, 70 % power: 376,144 at 385 W
++60 core, +1,000 memory, 70 % power: 374,770 at 385 W
++30 core, +1,000 memory, 70 % power: 372,961 at 385 W
++30 core, +750 memory, 70 % power: 371,594 at 385 W
++750 memory, 70 % power: 370,238 at 386 W
+Your card's own settings: 372,501 at 544 W
+Warmed up at your card's own settings
+
+ALL FOUND
+9.2 % faster than stock, on 83 W less
+Passed a 30-minute stability test on Dec 30, then scored 406,888 with the card hot. 3 h 16 min of games since, no card faults.
+
+7.4 % above your card's stock score of 372,501.
+dial 406,888 (proven score) 0.64 target 0.58 stock 0.35
+Quiet undervolt: In use | Score 406,888 +9.2 % on stock | Power, full load 508 W −83 W on stock | +210 MHz, +2,000 MHz, 85 %, 2,985 MHz | In use
+Efficient undervolt: Proven | Score 403,574 +8.3 % on stock | Power, full load 539 W −52 W on stock | +150 MHz, +1,000 MHz, 90 %, 2,895 MHz | Apply
+Balanced overclock: Proven | Score 409,706 +10.0 % on stock | Power, full load 600 W +9 W on stock | +90 MHz, +750 MHz, 100 %, None | Apply
+Performance overclock: Proven | Score 428,694 +15.1 % on stock | Power, full load 600 W +9 W on stock | +300 MHz, +2,000 MHz, 100 %, None | Apply
+
+TARGET RAISED
+9.2 % faster than stock, on 83 W less
+Passed a 30-minute stability test on Dec 30, then scored 406,888 with the card hot. 3 h 16 min of games since, no card faults.
+
+10.1 % above your card's stock score of 372,501.
+dial 406,888 (proven score) 0.64 target 0.67 stock 0.35
+Quiet undervolt: In use, under target | Score 406,888 +9.2 % on stock | Power, full load 508 W −83 W on stock | +210 MHz, +2,000 MHz, 85 %, 2,985 MHz | In use
+Efficient undervolt: Under your target | Score 403,574 +8.3 % on stock | Power, full load 539 W −52 W on stock | +150 MHz, +1,000 MHz, 90 %, 2,895 MHz | Find again
+Balanced overclock: Under your target | Score 409,706 +10.0 % on stock | Power, full load 600 W +9 W on stock | +90 MHz, +750 MHz, 100 %, None | Find again
+Performance overclock: Proven | Score 428,694 +15.1 % on stock | Power, full load 600 W +9 W on stock | +300 MHz, +2,000 MHz, 100 %, None | Apply
+
+OWN PRESET
+Forum undervolt isn't proven yet
+Checked for 20 seconds only. Run the 30-minute stability test before long sessions: only proven settings come back after a restart.
+Forum undervolt is on your card and passed its 20-second check.
+7.4 % above your card's stock score of 372,501.
+dial — (not measured) 0.00 target 0.58 stock 0.35
+Quiet undervolt: Proven | Score 406,888 +9.2 % on stock | Power, full load 508 W −83 W on stock | +210 MHz, +2,000 MHz, 85 %, 2,985 MHz | Apply
+Efficient undervolt: Proven | Score 403,574 +8.3 % on stock | Power, full load 539 W −52 W on stock | +150 MHz, +1,000 MHz, 90 %, 2,895 MHz | Apply
+Balanced overclock: Proven | Score 409,706 +10.0 % on stock | Power, full load 600 W +9 W on stock | +90 MHz, +750 MHz, 100 %, None | Apply
+Performance overclock: Proven | Score 428,694 +15.1 % on stock | Power, full load 600 W +9 W on stock | +300 MHz, +2,000 MHz, 100 %, None | Apply
+
+BOOSTS-usual
+Hardware GPU scheduling: On | The graphics card schedules its own work, for lower latency. | A change needs a restart.
+Game Mode: On | Gives your game priority and holds back updates while you play. | Works in every game.
+Windowed game optimizations: On | Borderless and windowed games show their frames with less delay. | Variable refresh works too.
+No background recording: On | Stops Game Bar from recording your last minutes of play. | Your own clips still work.
+G-SYNC & adaptive refresh: On | Matches your display to every frame: no tearing, less stutter. | 237 FPS limit at 240 Hz.
+NVIDIA shader cache: On | Keeps the shaders your games compile, for fewer repeat stutters. | Set the size to fit your library.
+Keep shader caches: On | Stops Windows' maintenance from deleting compiled shaders. | 63.4 GB kept in 7 caches.
+CPU cache optimization: On | Keeps background apps off the cores whose cache your game uses. | Waiting for your next game.
+Intelligent VRAM management: On | Watches each game's graphics memory and recommends textures. | Up to 15.4 GB in Cyberpunk 2077
+Intelligent CPU core scheduling: On | Keeps games on the cores that suit them, like 3D V-Cache cores. | AMD's scheduling comes first.
+
+AFTER 2.0.1-usual
+8.3 % faster than stock
+Passed a 30-minute stability test on Dec 29, then scored 403,476–405,759 with the card hot. 5 h 38 min of games since, no card faults.
+
+7.4 % above your card's stock score of 372,501.
+dial 403,476 (proven score) 0.82 target 0.78 stock 0.47
+Quiet undervolt: Not found yet | Aims for 400,000 your score target | Power limit 540 W at most | Up to +210, Up to +2,000, 70–90 %, Your card's peak | Find settings
+Efficient undervolt: Not found yet | Aims for 400,000 your score target | Power limit 570 W at most | Up to +150, Up to +1,000, 85–95 %, Your card's peak | Find settings
+Balanced overclock: In use | Score 403,476 +8.3 % on stock | Power limit 600 W your card's own | Stock, +750 MHz, 100 %, None | In use
+Performance overclock: Not found yet | Aims for 400,000 or more | Power limit 600 W your card's own | Up to +300, Up to +2,000, 100 %, None | Find settings
+
+FINDING-usual
+Finding your quiet undervolt for 400,000
+Stability test of +210 core, +2,000 memory, 85 % power: 30 minutes
+
+7.4 % above your card's stock score of 372,501.
+dial 23 % (done) 0.23 target NaN stock NaN
+Quiet undervolt: Finding | Aims for 400,000 your score target | Power limit 540 W at most | Up to +210, Up to +2,000, 70–90 %, Your card's peak | Finding settings
+Efficient undervolt: Not found yet | Aims for 400,000 your score target | Power limit 570 W at most | Up to +150, Up to +1,000, 85–95 %, Your card's peak | Find settings
+Balanced overclock: Proven | Score 403,476 +8.3 % on stock | Power limit 600 W your card's own | Stock, +750 MHz, 100 %, None | Apply
+Performance overclock: Not found yet | Aims for 400,000 or more | Power limit 600 W your card's own | Up to +300, Up to +2,000, 100 %, None | Find settings
++210 core, +2,000 memory, 85 % power, measured again: 408,440 at 468 W
++210 core, +2,000 memory, 85 % power: 408,440 at 468 W
++210 core, +2,000 memory, 80 % power: 402,293 at 440 W
++210 core, +2,000 memory, 75 % power: 396,083 at 414 W
++210 core, +2,000 memory, 70 % power: 388,906 at 385 W
++180 core, +2,000 memory, 70 % power: 387,098 at 385 W
++150 core, +2,000 memory, 70 % power: 385,284 at 385 W
++150 core, +1,750 memory, 70 % power: 383,892 at 385 W
++120 core, +1,750 memory, 70 % power: 382,533 at 386 W
++120 core, +1,500 memory, 70 % power: 381,145 at 386 W
++90 core, +1,500 memory, 70 % power: 379,335 at 386 W
++90 core, +1,250 memory, 70 % power: 377,954 at 386 W
++60 core, +1,250 memory, 70 % power: 376,144 at 385 W
++60 core, +1,000 memory, 70 % power: 374,770 at 385 W
++30 core, +1,000 memory, 70 % power: 372,961 at 385 W
++30 core, +750 memory, 70 % power: 371,594 at 385 W
++750 memory, 70 % power: 370,238 at 386 W
+Your card's own settings: 372,501 at 544 W
+Warmed up at your card's own settings
+
+ALL FOUND-usual
+9.2 % faster than stock, on 83 W less
+Passed a 30-minute stability test on Dec 30, then scored 406,888 with the card hot. 3 h 16 min of games since, no card faults.
+
+7.4 % above your card's stock score of 372,501.
+dial 406,888 (proven score) 0.64 target 0.58 stock 0.35
+Quiet undervolt: In use | Score 406,888 +9.2 % on stock | Power, full load 508 W −83 W on stock | +210 MHz, +2,000 MHz, 85 %, 2,985 MHz | In use
+Efficient undervolt: Proven | Score 403,574 +8.3 % on stock | Power, full load 539 W −52 W on stock | +150 MHz, +1,000 MHz, 90 %, 2,895 MHz | Apply
+Balanced overclock: Proven | Score 409,706 +10.0 % on stock | Power, full load 600 W +9 W on stock | +90 MHz, +750 MHz, 100 %, None | Apply
+Performance overclock: Proven | Score 428,694 +15.1 % on stock | Power, full load 600 W +9 W on stock | +300 MHz, +2,000 MHz, 100 %, None | Apply
+
+BOOSTS-small
+Hardware GPU scheduling: On | The graphics card schedules its own work, for lower latency. | A change needs a restart.
+Game Mode: On | Gives your game priority and holds back updates while you play. | Works in every game.
+Windowed game optimizations: On | Borderless and windowed games show their frames with less delay. | Variable refresh works too.
+No background recording: On | Stops Game Bar from recording your last minutes of play. | Your own clips still work.
+G-SYNC & adaptive refresh: On | Matches your display to every frame: no tearing, less stutter. | 237 FPS limit at 240 Hz.
+NVIDIA shader cache: On | Keeps the shaders your games compile, for fewer repeat stutters. | Set the size to fit your library.
+Keep shader caches: On | Stops Windows' maintenance from deleting compiled shaders. | 63.4 GB kept in 7 caches.
+CPU cache optimization: On | Keeps background apps off the cores whose cache your game uses. | Waiting for your next game.
+Intelligent VRAM management: On | Watches each game's graphics memory and recommends textures. | Up to 15.4 GB in Cyberpunk 2077
+Intelligent CPU core scheduling: On | Keeps games on the cores that suit them, like 3D V-Cache cores. | AMD's scheduling comes first.
+
+AFTER 2.0.1-small
+8.3 % faster than stock
+Passed a 30-minute stability test on Dec 29, then scored 403,476–405,759 with the card hot. 5 h 38 min of games since, no card faults.
+
+7.4 % above your card's stock score of 372,501.
+dial 403,476 (proven score) 0.82 target 0.78 stock 0.47
+Quiet undervolt: Not found yet | Aims for 400,000 your score target | Power limit 540 W at most | Up to +210, Up to +2,000, 70–90 %, Your card's peak | Find settings
+Efficient undervolt: Not found yet | Aims for 400,000 your score target | Power limit 570 W at most | Up to +150, Up to +1,000, 85–95 %, Your card's peak | Find settings
+Balanced overclock: In use | Score 403,476 +8.3 % on stock | Power limit 600 W your card's own | Stock, +750 MHz, 100 %, None | In use
+Performance overclock: Not found yet | Aims for 400,000 or more | Power limit 600 W your card's own | Up to +300, Up to +2,000, 100 %, None | Find settings
+
+FINDING-small
+Finding your quiet undervolt for 400,000
+Stability test of +210 core, +2,000 memory, 85 % power: 30 minutes
+
+7.4 % above your card's stock score of 372,501.
+dial 23 % (done) 0.23 target NaN stock NaN
+Quiet undervolt: Finding | Aims for 400,000 your score target | Power limit 540 W at most | Up to +210, Up to +2,000, 70–90 %, Your card's peak | Finding settings
+Efficient undervolt: Not found yet | Aims for 400,000 your score target | Power limit 570 W at most | Up to +150, Up to +1,000, 85–95 %, Your card's peak | Find settings
+Balanced overclock: Proven | Score 403,476 +8.3 % on stock | Power limit 600 W your card's own | Stock, +750 MHz, 100 %, None | Apply
+Performance overclock: Not found yet | Aims for 400,000 or more | Power limit 600 W your card's own | Up to +300, Up to +2,000, 100 %, None | Find settings
++210 core, +2,000 memory, 85 % power, measured again: 408,440 at 468 W
++210 core, +2,000 memory, 85 % power: 408,440 at 468 W
++210 core, +2,000 memory, 80 % power: 402,293 at 440 W
++210 core, +2,000 memory, 75 % power: 396,083 at 414 W
++210 core, +2,000 memory, 70 % power: 388,906 at 385 W
++180 core, +2,000 memory, 70 % power: 387,098 at 385 W
++150 core, +2,000 memory, 70 % power: 385,284 at 385 W
++150 core, +1,750 memory, 70 % power: 383,892 at 385 W
++120 core, +1,750 memory, 70 % power: 382,533 at 386 W
++120 core, +1,500 memory, 70 % power: 381,145 at 386 W
++90 core, +1,500 memory, 70 % power: 379,335 at 386 W
++90 core, +1,250 memory, 70 % power: 377,954 at 386 W
++60 core, +1,250 memory, 70 % power: 376,144 at 385 W
++60 core, +1,000 memory, 70 % power: 374,770 at 385 W
++30 core, +1,000 memory, 70 % power: 372,961 at 385 W
++30 core, +750 memory, 70 % power: 371,594 at 385 W
++750 memory, 70 % power: 370,238 at 386 W
+Your card's own settings: 372,501 at 544 W
+Warmed up at your card's own settings
+
+ALL FOUND-small
+9.2 % faster than stock, on 83 W less
+Passed a 30-minute stability test on Dec 30, then scored 406,888 with the card hot. 3 h 16 min of games since, no card faults.
+
+7.4 % above your card's stock score of 372,501.
+dial 406,888 (proven score) 0.64 target 0.58 stock 0.35
+Quiet undervolt: In use | Score 406,888 +9.2 % on stock | Power, full load 508 W −83 W on stock | +210 MHz, +2,000 MHz, 85 %, 2,985 MHz | In use
+Efficient undervolt: Proven | Score 403,574 +8.3 % on stock | Power, full load 539 W −52 W on stock | +150 MHz, +1,000 MHz, 90 %, 2,895 MHz | Apply
+Balanced overclock: Proven | Score 409,706 +10.0 % on stock | Power, full load 600 W +9 W on stock | +90 MHz, +750 MHz, 100 %, None | Apply
+Performance overclock: Proven | Score 428,694 +15.1 % on stock | Power, full load 600 W +9 W on stock | +300 MHz, +2,000 MHz, 100 %, None | Apply
