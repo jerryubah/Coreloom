@@ -5,13 +5,13 @@ coreloom-tuning.webp; 1.9.6–1.9.8 had a picture of Curves & fans under that na
   coreloom-hero.webp         Coreloom on Windows and, in front of it, on a Mac, on Coreloom's gradient.
   coreloom-backgrounds.webp  The Mac's Overview cut into three bands, each over another background (Coreloom's
                              gradient, Aurora, Dunes): the same window, three looks.
-  coreloom-tuning.webp       The Gaming page's Overclocking & Undervolting section on Windows with a proven score target:
-                             its heading and both rows of cards.
+  coreloom-tuning.webp       The Gaming page's Overclocking & Undervolting section on Windows with all four presets
+                             found: its heading, the banner, the presets and the stabilizer's strip.
   coreloom-overlay.webp      The in-game overlay's Expanded and Compact views over a drawn landscape, with a sample game.
 
 From the same 2x window pictures as the website (build/site/make-site-shots.py): the MacShots folder with
 overview.png, backdrop-aurora.png and backdrop-dunes.png, and the PageShots folder with windows-overview.png and
-windows-tuning.png and windows-overlay-views.png. A picture whose sources aren't in the folders is left as it is.
+windows-tuning-found.png and windows-overlay-views.png. A picture whose sources aren't in the folders is left as it is.
 
     python3 build/readme/make-readme-pictures.py <MacShots folder> <PageShots folder>
 """
@@ -92,8 +92,8 @@ def bands(pictures, names):
     return site_shots.window_buttons(out)
 
 
-# Pixels of windows-tuning.png (2880 x 1920): from the section's heading to the bottom of the Presets and Stabilizer cards.
-TUNING_SECTION = (538, 196, 2834, 1728)
+# Pixels of windows-tuning-found.png (3418 x 2332): from the section's heading to the bottom of the stabilizer's strip.
+TUNING_SECTION = (539, 206, 3372, 1998)
 
 
 def tuning(window):
@@ -114,8 +114,8 @@ def main():
     if all((mac / n).exists() for n in ("overview.png", "backdrop-aurora.png", "backdrop-dunes.png")):
         pictures = [Image.open(mac / n) for n in ("overview.png", "backdrop-aurora.png", "backdrop-dunes.png")]
         save(bands(pictures, ["Coreloom", "Aurora", "Dunes"]), "coreloom-backgrounds", 1800)
-    if (windows / "windows-tuning.png").exists():
-        save(tuning(Image.open(windows / "windows-tuning.png")), "coreloom-tuning", 1800)
+    if (windows / "windows-tuning-found.png").exists():
+        save(tuning(Image.open(windows / "windows-tuning-found.png")), "coreloom-tuning", 1800)
     if (windows / "windows-overlay-views.png").exists():
         save(Image.open(windows / "windows-overlay-views.png"), "coreloom-overlay", 1800)
 

@@ -1051,20 +1051,21 @@ management learned; `DownloadArtwork` and the frame limiter's fields are only ke
   UI thread at their shown size (`AsyncImage`).
 - **Boosts.** `GamingTweakViewModel` switches, optimistic until the next read confirms them. HAGS: support and current
   state from the graphics kernel (`D3DKMTQueryAdapterInfo`, `KMTQAITYPE_WDDM_2_7_CAPS`), the choice in
-  `GraphicsDrivers\HwSchMode` (2 on, 1 off; a restart is pending while the two differ). Ultimate Performance:
-  `powercfg /list` parsed by GUID (language-independent), `-duplicatescheme e9a42b02-…` once, `/setactive`; the plan
-  that was active is remembered and restored when it's switched off. Game Mode: `GameBar\AutoGameModeEnabled`.
+  `GraphicsDrivers\HwSchMode` (2 on, 1 off; a restart is pending while the two differ). Game Mode: `GameBar\AutoGameModeEnabled`.
   Windowed optimizations: `SwapEffectUpgradeEnable` in `DirectX\UserGpuPreferences\DirectXUserGlobalSettings`, keeping
-  the other entries (Windows 11). Background recording: `GameDVR\HistoricalCaptureEnabled`. **Maximum graphics card
-  performance** (back in 1.9.6): the global profile's power management mode (0x1057EB71) set to *Prefer maximum
-  performance* (1), off restores the default; 1.9.6's first status read puts the driver's defaults back once if
-  1.9.5's Reflex boost left Coreloom's exact Ultra settings (`Reflex.IsCoreloomsUltra`, `GamingSettings.ReflexRetired`).
-  **Reflex low latency** (1.9.5 only, removed in 1.9.6; in place of the NVIDIA *Prefer maximum performance* power mode then): the global profile's PRERENDERLIMIT
-  (0x007BA09E) 1, Ultra Low Latency Enabled (0x10835000) 1 and its Control Panel state (0x0005F543) 2, as *Low Latency
-  Mode: Ultra* in the NVIDIA Control Panel; off restores the driver's defaults (or writes 0s). Its Details list the
-  library's games whose folders (4 levels, 25,000 DLLs at most) hold Streamline's `sl.reflex.dll`/`sl.pcl.dll`,
-  `NvLowLatencyVk.dll` or `nvngx_dlssg.dll` (`Reflex.FindIn`). The first status read with an NVIDIA driver puts the
-  power mode's default back once if *Prefer maximum performance* was set (`GamingSettings.MaxGpuPerformanceRetired`).
+  the other entries (Windows 11). Background recording: `GameDVR\HistoricalCaptureEnabled`. **The two power boosts left
+  in 2.0.2**: the *Ultimate Performance* power plan (`powercfg /list` by GUID, `-duplicatescheme e9a42b02-…` once,
+  `/setactive`) and *Maximum graphics card performance* (the global profile's power management mode, 0x1057EB71, set to
+  *Prefer maximum performance*). The first status read puts back what was there, once
+  (`GamingService.RetirePowerBoostsAsync`, `GamingSettings.PowerBoostsRetired`): the plan Coreloom remembered, only if it
+  had switched it and Ultimate Performance is still active (`PowerBoosts.PlanToRestore`), and the driver's default mode,
+  only where an earlier Coreloom has run (`LastDriverVersion`), since the driver doesn't say who set it. The two
+  `GamingTweak` values stay in the enum so the ones after them keep their numbers. **Reflex low latency** (1.9.5 only):
+  1.9.6's first status read puts the driver's defaults back once if it left Coreloom's exact Ultra settings
+  (`Reflex.IsCoreloomsUltra`, `GamingSettings.ReflexRetired`). **The cards** (2.0.2) are ten tiles of one size
+  (`AdaptiveGrid` with `EvenRows`: only column counts that fill every row, `CardColumns.Even`, and `UniformRowHeight`):
+  `GamingTweakViewModel.Line` is the one line under the description (a message, or the boost's short line), and the
+  recommendation and caveat are in `Explanation`, the card's tooltip.
   Since 1.4.3 each card has a category pill (Latency, Performance, Frame stability, Smoothness, Visual
   fidelity) and, for the newer ones, a recommendation and what it doesn't do. **G-SYNC**: the global profile's
   `VRRFEATUREINDICATOR` (0x1094F157), `VRRREQUESTSTATE` (0x1094F1F7) and `VRR_MODE` (0x1194F158) set to 1/2/2
@@ -1077,9 +1078,7 @@ management learned; `DownloadArtwork` and the frame limiter's fields are only ke
   (`NvApi.GetGlobalSetting` tells a set value from the driver's own via `isCurrentPredefined`); off restores the
   default; a new size applies at once while on. 1.4.3–1.4.6 also had an **Auto HDR** switch (`AutoHDREnable` in the
   same DirectX settings); 1.4.7 replaced it with intelligent CPU core scheduling (below), and Auto HDR is left to
-  Windows' Settings. Every supported boost counts in the ring and *Boost now* turns each one on, Ultimate Performance
-  included (1.4.7–1.4.8 left it out on a multi-CCD Ryzen X3D, so the ring read 8/8 with nine switches on); on such a
-  processor `GamingTweakViewModel.Advice` explains on hover that it stops the core parking AMD's driver relies on.
+  Windows' Settings. Every supported boost counts in the ring and *Boost now* turns each one on.
 - **The frame limiter (1.4.0–1.8.3, removed in 1.8.4).** It set the NVIDIA driver's `FRL_FPS` (0x10835002) for all
   games or, per game, in the driver profile of the game's programs (`NvApi.SetForApplication`, "Coreloom: name"
   profiles); adaptive frame pacing (1.4.6) adjusted per-game limits itself. 1.8.4 removed the section, its view models
@@ -1227,7 +1226,7 @@ rows that are worth a look are blue (`Tone.Normal`), red only for critical memor
   they quit, and their bundles go to `AppsToReopen`, reopened with `open -g -j` ten seconds after the game is gone, or
   when the governor is turned off.
 
-## Overclocking & Undervolting (1.9.6–1.9.8; rebuilt in 2.0.0)
+## Overclocking & Undervolting (1.9.6–1.9.8; rebuilt in 2.0.0, presets that aim for the target in 2.0.2)
 
 The Gaming page's tuning section (Windows, NVIDIA cards) over NVML (`NvmlControl`: clock offsets, locked clocks for
 an undervolt's cap, the power limit inside the firmware's range, fans) and NVAPI's curve read (`NvApi.Curve`). 1.9.9
@@ -1259,8 +1258,28 @@ step back only for faults of the card.
   still applied. A step back from a proven tuning is proven too (`ProvenTuning.SteppedBack`: at least as stable). The
   score the search measured at the stepped-back tuning (`ScoreSearch.ScoreAt` over the last search's points) says
   whether it's still at the target.
-- **The score target** (`ScoreSearch`, a state machine saved in `TuningSettings.Search` after every step): a 90 s
-  warm-up at stock with the highest power limit the firmware allows, three benchmark runs (`IGpuTuningService.ScoreAsync`:
+- **The presets** (`TuningGoals`, `TuningGoalViewModel`; 2.0.2): four goals for the same target instead of fixed values.
+  `TuningGoals.Plan` gives each its power range and offset ceilings: *Quiet* 70–90 % of the default power limit and the
+  core offset and memory commonly reported for the card's undervolts (`TuningPresets.CardFamily`; +150/+1,500 MHz for a
+  card Coreloom doesn't know), *Efficient* 85–95 % and two thirds of that, *Balanced* 100 % (more only when the offsets
+  are spent and the firmware allows it), *Performance* the highest limit and both ceilings. The undervolts cap the clock
+  at the highest one the card used in the stock runs (`ScoreSearchState.BasePeakClock`): a lower limit with a raised
+  curve under that cap is the same clocks at a lower voltage. They start from memory offsets the card has already
+  proven (`Seed`). The climb is the one below; when it has nothing left to raise, `MorePower` adds 5 % and 45 MHz of cap
+  and opens the core again if power had held it back (`CoreHeld`). A power step that fails its check takes the offsets
+  back a step (`PowerStepFailed`), and a failed long test takes them back a notch and measures the score again before
+  the next one, since less offset may need more power. *Performance* skips the target check, climbs until both clocks
+  are done, and starts its long test one step under a clock that failed. The undervolts aim 1.25 % over the target in
+  the climb and 0.75 % in the confirming runs (a hot chip leaks more, which leaves less of a lower limit for clocks).
+- **What a preset found** (`TuningSettings.Found`, `FoundTuning`: tune, target, hot score, watts, the stock score and
+  watts of the same search): applied at once from its tile, because it passed the long test here. `AdoptProven` fills it
+  from the proven tunings of 2.0.0 and 2.0.1 (the score target's is Balanced, a proven overclock above it at the target is
+  Performance). A step back goes into the preset it came from, and *Undo* takes it out again.
+- **Watts**: `GpuTuningService` averages NVML's power reading over a stress test once it's warm (the last two thirds) and
+  over a benchmark run. The warm-up at stock gives the stock figure, the long test the preset's. A result from 2.0.0 or 2.0.1 has none,
+  so its tile shows the power limit instead, which the firmware holds the card under.
+- **The score search** (`ScoreSearch`, a state machine saved in `TuningSettings.Search` after every step): a 90 s
+  warm-up at stock, three benchmark runs (`IGpuTuningService.ScoreAsync`:
   `GpuBenchmark.RunAsync` with the Benchmarking page's own options, so the score is the same scale), then core +30 MHz
   and memory +250 MHz in turns, each a 20 s stress check and one run. A memory step whose bandwidth falls 0.5 % under
   the best is the memory correcting itself (not kept, memory done); a step that adds under 0.3 % (compute for the core,
@@ -1276,8 +1295,7 @@ step back only for faults of the card.
   failed the long test or the climb had topped out, and it starts from that proven result.
 - **Proven tunings** (`TuningSettings.Proven`, `ProofOf`): what passed the long test on this card, with its length
   and the three hot scores. At start (`RestoreAsync`), a tuning still on the card (only Coreloom restarted) stays; a
-  card back at stock (Windows restarted) gets the tuning back only when it's proven and *Bring a proven tuning back
-  after a restart* is on.
+  card back at stock (Windows restarted) gets the tuning back only when it's proven and *Back after a restart* is on.
 - **A test on the card** (`TuningSettings.UnderTest`): every step of a search, the automatic undervolt and a preset's
   20-second check saves what it puts on the card to disk (`SettingsService.Flush`; `SettingsStore.Save` writes the
   file through to the disk before swapping it in) before the card gets it. Closing Coreloom in the middle of one

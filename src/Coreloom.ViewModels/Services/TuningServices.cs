@@ -36,9 +36,10 @@ public sealed record GpuTuningStatus
 
 /// <summary>
 /// How a stress test went. <paramref name="Inconclusive"/>: it stopped for a reason that says nothing about the tuning
-/// (the card got too hot, it couldn't be found); the problem says which.
+/// (the card got too hot, it couldn't be found); the problem says which. <paramref name="Watts"/>: the card's average
+/// power once it was warm (since 2.0.2).
 /// </summary>
-public sealed record TuningTestResult(bool Passed, double WorkPerSecond, int HeldClockMHz, string? Problem, bool Inconclusive = false, double? PeakCelsius = null);
+public sealed record TuningTestResult(bool Passed, double WorkPerSecond, int HeldClockMHz, string? Problem, bool Inconclusive = false, double? PeakCelsius = null, double? Watts = null);
 
 /// <summary>A stability test's progress (0–1) and what the card is doing.</summary>
 public readonly record struct TuningTestProgress(double Fraction, int? ClockMHz, double? Temperature, double? MilliVolts);

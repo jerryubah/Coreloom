@@ -307,7 +307,7 @@ public class Release200Tests
         var (state, _) = RunSearch(ScoreSearch.Start(400_000, Rtx5090, proven, startProven: true), new Card(ProveLimit: 0));
         Assert.Equal(ScoreSearchEnd.Unstable, state.End);
         Assert.Equal(proven, state.Result); // not stock: the proven tuning holds
-        Assert.Contains("Coreloom put back +240 MHz core · +1,500 MHz memory, which is proven on your card", state.Outcome);
+        Assert.Contains("Coreloom put back +240 MHz core and +1,500 MHz memory, which is proven on your card", state.Outcome);
 
         // A stepped-back candidate the proven start already covers isn't tested at all.
         var (quick, _) = RunSearch(ScoreSearch.Start(400_000, Rtx5090, new GpuTune { CoreOffsetMHz = 300, MemoryOffsetMHz = 2000 }, startProven: true), new Card(ProveLimit: 0));

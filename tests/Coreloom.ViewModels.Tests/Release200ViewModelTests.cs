@@ -29,6 +29,11 @@ internal sealed class SimulatedCard : IGpuTuningService
     /// <summary>What the card loses with heat after the long test.</summary>
     public double HotLoss { get; set; } = 0.004;
 
+    /// <summary>How much slower the core gets with a lower power limit (0: not at all, as in the 2.0.0 tests).</summary>
+    public double PowerLoss { get; set; }
+
+    private double Watts => 590 * Math.Min(1, Applied.PowerPercent / 98.0);
+
     /// <summary>Long tests wait for this (to stop one in the middle); null runs them at once.</summary>
     public TaskCompletionSource? HoldLongTests { get; set; }
 
@@ -68,7 +73,7 @@ internal sealed class SimulatedCard : IGpuTuningService
         Temperature = 64,
         FanPercent = 48,
         CoreClock = 2850 + Applied.CoreOffsetMHz,
-        PowerWatts = 571,
+        PowerWatts = Watts,
         MilliVolts = 1040,
     };
 
@@ -121,7 +126,7 @@ internal sealed class SimulatedCard : IGpuTuningService
 
         _hot = longTest;
         bool passed = !_faultDuringTest && Applied.CoreOffsetMHz <= CoreLimit && (!longTest || Applied.CoreOffsetMHz <= ProveLimit);
-        return new TuningTestResult(passed, 100, 2850 + Applied.CoreOffsetMHz, passed ? null : longTest || _faultDuringTest ? "the graphics driver reset" : "a calculation came out wrong");
+        return new TuningTestResult(passed, 100, 2850 + Applied.CoreOffsetMHz, passed ? null : longTest || _faultDuringTest ? "the graphics driver reset" : "a calculation came out wrong", Watts: Watts);
     }
 
     public Task<ScoreRun> ScoreAsync(GpuTune tune, CancellationToken cancellationToken)
@@ -136,11 +141,11 @@ internal sealed class SimulatedCard : IGpuTuningService
 
         double core = Applied.CoreOffsetMHz;
         double memory = Applied.MemoryOffsetMHz;
-        double compute = 1 + (core / 2800 * 0.9);
+        double compute = (1 + (core / 2800 * 0.9)) * (1 - ((100 - Applied.PowerPercent) / 100.0 * PowerLoss));
         double gain = memory <= 1750 ? memory : 1750 - ((memory - 1750) * 2);
         double bandwidth = 1 + (gain / 14000);
         double score = Base * Math.Pow(Math.Pow(compute, 4) * bandwidth, 0.2) * (_hot ? 1 - HotLoss : 1);
-        return Task.FromResult(new ScoreRun { Score = score, ComputeRate = 105_000 * compute, BandwidthRate = 1790 * bandwidth, HeldClockMHz = 2850 + (int)core });
+        return Task.FromResult(new ScoreRun { Score = score, ComputeRate = 105_000 * compute, BandwidthRate = 1790 * bandwidth, HeldClockMHz = 2850 + (int)core, Watts = Watts * 0.9 });
     }
 
     public event EventHandler<FaultEvent>? Fault;
@@ -183,6 +188,27 @@ public class Release200ViewModelTests
         return (tuning, card, settings, clock);
     }
 
+    /// <summary>One of the user's own presets with values that aren't proven (up to 2.0.1 the page had these as ready-made ones).</summary>
+    private static TuningPresetViewModel Own(TuningViewModel tuning, SettingsService settings, string id)
+    {
+        var (name, tune) = id switch
+        {
+            "undervolt" => ("Efficient undervolt", new GpuTune { CoreOffsetMHz = 225, MaxClockMHz = 2700 }),
+            "overclock" => ("Balanced overclock", new GpuTune { CoreOffsetMHz = 195, MemoryOffsetMHz = 1000 }),
+            _ => ("Performance overclock", new GpuTune { CoreOffsetMHz = 300, MemoryOffsetMHz = 2000 }),
+        };
+        if (!tuning.CustomPresets.Any(p => p.Id == id))
+        {
+            settings.Current.Tuning.CustomPresets.Add(new CustomTuningPreset { Id = id, Name = name, Tune = tune });
+            tuning.Reload();
+        }
+
+        return tuning.CustomPresets.First(p => p.Id == id);
+    }
+
+    /// <summary>The preset that Find settings of 2.0.0 and 2.0.1 became.</summary>
+    private static TuningGoalViewModel Balanced(TuningViewModel tuning) => tuning.Goals.First(g => g.Goal == TuningGoal.Balanced);
+
     private static FaultEvent Crash(DateTimeOffset at, string? module) => new()
     {
         Source = FaultSource.ProgramCrash, At = at, Program = "SOTTR.exe", Module = module, ExceptionCode = 0xC0000005, IsGame = true, Origin = "Application Error 1000",
@@ -201,14 +227,14 @@ public class Release200ViewModelTests
         tuning.TargetText = "400,000";
         Assert.Equal(400_000, tuning.TargetScore);
         Assert.Contains("8.1 % above your card's latest score of 370,000", tuning.TargetHint);
-        Assert.True(tuning.FindCommand.CanExecute(null));
+        Assert.True(Balanced(tuning).FindCommand.CanExecute(null));
 
-        await tuning.FindCommand.ExecuteAsync(null);
+        await Balanced(tuning).FindCommand.ExecuteAsync(null);
 
         var expected = new GpuTune { CoreOffsetMHz = 270, MemoryOffsetMHz = 1750 };
         Assert.Equal(expected, settings.Current.Tuning.Applied);
         Assert.Equal(expected, card.Applied);
-        Assert.Equal("Score target", tuning.AppliedName);
+        Assert.Equal("Balanced overclock", tuning.AppliedName);
         Assert.True(tuning.IsProven);
         Assert.Equal("Proven", tuning.ProofBadge);
         Assert.Contains("Passed a 60-minute stability test", tuning.ProofText);
@@ -237,14 +263,15 @@ public class Release200ViewModelTests
     public async Task APreset_IsCheckedFor20Seconds_ButIsntBroughtBackAfterARestartUntilItsProven()
     {
         var (tuning, card, settings, _) = Create();
-        var balanced = tuning.Presets.First(p => p.Id == "overclock");
+        var balanced = Own(tuning, settings, "overclock");
         await balanced.ApplyCommand.ExecuteAsync(null);
         Assert.Equal(balanced.Tune, card.Applied);
         Assert.Equal(20, card.Tests.Single().Seconds);
         Assert.False(tuning.IsProven);
         Assert.Equal("Not proven yet", tuning.ProofBadge);
         Assert.True(tuning.CanProve);
-        Assert.Contains("Run the stability test", tuning.Message);
+        Assert.Equal("Balanced overclock is on your card and passed its 20-second check.", tuning.Message);
+        Assert.Contains("Run the 60-minute stability test", tuning.ProofText);
 
         tuning.OnExit();
         var (again, card2, _, _) = Create(settings: settings);
@@ -254,10 +281,10 @@ public class Release200ViewModelTests
         Assert.Contains("wasn't brought back", again.Message);
 
         // Proven, it comes back.
-        await again.Presets.First(p => p.Id == "overclock").ApplyCommand.ExecuteAsync(null);
+        await Own(again, settings, "overclock").ApplyCommand.ExecuteAsync(null);
         await again.ProveCommand.ExecuteAsync(null);
         Assert.True(again.IsProven);
-        Assert.True(again.Presets.First(p => p.Id == "overclock").IsProven);
+        Assert.True(Own(again, settings, "overclock").IsProven);
         again.OnExit();
         var (third, card3, _, _) = Create(settings: settings);
         await third.InitializeAsync();
@@ -269,7 +296,7 @@ public class Release200ViewModelTests
     public async Task TheStabilizer_LeavesJerrysDecember12Crashes_ButStepsBackOneNotchForADriverReset()
     {
         var (tuning, card, settings, clock) = Create();
-        await tuning.Presets.First(p => p.Id == "performance").ApplyCommand.ExecuteAsync(null);
+        await Own(tuning, settings, "performance").ApplyCommand.ExecuteAsync(null);
         var performance = new GpuTune { CoreOffsetMHz = 300, MemoryOffsetMHz = 2000 };
         Assert.Equal(performance, card.Applied);
         var t = clock.Now.AddMinutes(30);
@@ -282,7 +309,7 @@ public class Release200ViewModelTests
 
         Assert.Equal(performance, card.Applied);
         Assert.Equal(3, settings.Current.Tuning.History.Count(e => e.Kind == TuningEventKind.NotTheCard));
-        Assert.Equal("SOTTR.exe crashed in dxgi.dll, with +300 MHz core · +2,000 MHz memory applied: not the overclock (outside NVIDIA's graphics driver, with no driver reset). Nothing changed.", tuning.LatestEvent!.Text);
+        Assert.Equal("SOTTR.exe crashed in dxgi.dll, with +300 MHz core and +2,000 MHz memory applied: not the overclock (outside NVIDIA's graphics driver, with no driver reset). Nothing changed.", tuning.LatestEvent!.Text);
         Assert.Equal("Not the overclock", tuning.LatestEvent.Tag);
 
         // A driver reset: one notch, once for all of its events, and the game crash that went with it adds nothing.
@@ -307,7 +334,7 @@ public class Release200ViewModelTests
     public async Task AStepBack_CanBeUndone()
     {
         var (tuning, card, settings, clock) = Create();
-        await tuning.Presets.First(p => p.Id == "performance").ApplyCommand.ExecuteAsync(null);
+        await Own(tuning, settings, "performance").ApplyCommand.ExecuteAsync(null);
         card.Raise(Reset(clock.Now.AddMinutes(5)));
         Assert.Equal(285, card.Applied.CoreOffsetMHz);
         var step = tuning.History.First(e => e.Kind == TuningEventKind.StepBack);
@@ -396,12 +423,13 @@ public class Release200ViewModelTests
         Assert.Equal("NVIDIA GeForce RTX 5090", settings.Current.Tuning.CrashPoint.Card);
         Assert.Contains("during the long test", tuning.RunOutcome);
         Assert.Contains("won't go that high", tuning.RunOutcome);
+        Assert.StartsWith(tuning.RunOutcome!, tuning.Message);
         Assert.DoesNotContain(settings.Current.Tuning.History, e => e.Kind == TuningEventKind.StepBack); // nothing was stepped back
 
         // The next search on this card tries nothing at or above where the PC stopped, and proves the most under it.
         card.Restart = null;
         tuning.TargetText = "400,000";
-        await tuning.FindCommand.ExecuteAsync(null);
+        await Balanced(tuning).FindCommand.ExecuteAsync(null);
         Assert.DoesNotContain(card.Tests, t => t.Tune.CoreOffsetMHz >= 270 && t.Tune.MemoryOffsetMHz >= 1750);
         Assert.Equal(new GpuTune { CoreOffsetMHz = 240, MemoryOffsetMHz = 1750 }, card.Applied);
         var last = settings.Current.Tuning.LastSearch!;
@@ -436,17 +464,17 @@ public class Release200ViewModelTests
     {
         var hold = new TaskCompletionSource();
         var (tuning, card, settings, _) = Create(c => c.HoldLongTests = hold);
-        await tuning.Presets.First(p => p.Id == "undervolt").ApplyCommand.ExecuteAsync(null);
+        await Own(tuning, settings, "undervolt").ApplyCommand.ExecuteAsync(null);
         var before = card.Applied;
         tuning.TargetText = "400000";
-        var running = tuning.FindCommand.ExecuteAsync(null);
+        var running = Balanced(tuning).FindCommand.ExecuteAsync(null);
         for (int i = 0; i < 200 && !tuning.RunStep.StartsWith("Stability test", StringComparison.Ordinal); i++)
         {
             await Task.Delay(10);
         }
 
         Assert.True(tuning.IsRunning);
-        Assert.StartsWith("Stability test of +270 MHz core", tuning.RunStep);
+        Assert.StartsWith("Stability test of +270 core", tuning.RunStep);
         Assert.NotNull(settings.Current.Tuning.Search);
         tuning.StopCommand.Execute(null);
         await running;
@@ -463,10 +491,11 @@ public class Release200ViewModelTests
     {
         var (tuning, card, settings, _) = Create(c => c.ThrowOnRun = 6); // in the climb, with a step on the card
         tuning.TargetText = "400,000";
-        await tuning.FindCommand.ExecuteAsync(null);
+        await Balanced(tuning).FindCommand.ExecuteAsync(null);
         Assert.True(card.Applied.IsStock);
         Assert.Null(settings.Current.Tuning.Search);
         Assert.StartsWith("The search stopped: Direct3D: the device stopped answering", tuning.RunOutcome);
+        Assert.Equal(tuning.RunOutcome, tuning.Message);
         Assert.False(tuning.IsRunning);
         settings.Dispose();
     }
@@ -495,8 +524,8 @@ public class Release200ViewModelTests
     public async Task GameTime_IsCountedWithTheTuning_AndTheGameMarkedWhileItRuns()
     {
         var (tuning, _, settings, clock) = Create();
-        await tuning.Presets.First(p => p.Id == "overclock").ApplyCommand.ExecuteAsync(null);
-        Assert.Equal("No games played with these settings yet.", tuning.GameTimeText);
+        await Own(tuning, settings, "overclock").ApplyCommand.ExecuteAsync(null);
+        Assert.Equal("No games played with them yet.", tuning.GameTimeText);
 
         for (int s = 0; s <= 600; s += 2)
         {
@@ -510,7 +539,7 @@ public class Release200ViewModelTests
         tuning.GameInFront(null);
         Assert.Null(settings.Current.Tuning.InGameSince);
         Assert.InRange(settings.Current.Tuning.GameMinutes, 9.9, 10.1);
-        Assert.StartsWith("10 min of games with these settings, no faults of the card", tuning.GameTimeText);
+        Assert.StartsWith("10 min of games since, no card faults", tuning.GameTimeText);
         settings.Dispose();
     }
 
@@ -591,12 +620,12 @@ public class Release200ViewModelTests
             var created = Create(c => c.HoldLongTests = hold);
             var tuning = created.Tuning;
             (card, settings) = (created.Card, created.Settings);
-            _ = tuning.Presets.First(p => p.Id == "undervolt").ApplyCommand.ExecuteAsync(null); // the simulated card answers at once
+            _ = Own(tuning, settings, "undervolt").ApplyCommand.ExecuteAsync(null); // the simulated card answers at once
             before = card.Applied;
             Assert.False(before.IsStock);
             tuning.TargetText = "400000";
-            running = tuning.FindCommand.ExecuteAsync(null);
-            Assert.StartsWith("Stability test of +270 MHz core", tuning.RunStep);
+            running = Balanced(tuning).FindCommand.ExecuteAsync(null);
+            Assert.StartsWith("Stability test of +270 core", tuning.RunStep);
             Assert.Equal("370,000", tuning.StockScoreText); // measured at the start of this search
             Assert.Equal(270, card.Applied.CoreOffsetMHz); // the step under test is on the card
             Assert.Equal(270, settings.Current.Tuning.UnderTest!.Tune.CoreOffsetMHz);
@@ -637,7 +666,7 @@ public class Release200ViewModelTests
                 t.AddProof(new ProvenTuning { Tune = proven, Card = "NVIDIA GeForce RTX 5090", At = Start.AddDays(-1), Minutes = 60 });
             });
         card.HoldChecks = hold;
-        var check = tuning.Presets.First(p => p.Id == "performance").ApplyCommand.ExecuteAsync(null);
+        var check = Own(tuning, settings, "performance").ApplyCommand.ExecuteAsync(null);
         Assert.Equal(new GpuTune { CoreOffsetMHz = 300, MemoryOffsetMHz = 2000 }, card.Applied); // under its check
         Assert.Equal("Testing", tuning.AppliedName);
 
@@ -688,8 +717,8 @@ public class Release200ViewModelTests
         Assert.Equal(0, settings.Current.Tuning.StepsBack);
         Assert.Null(settings.Current.Tuning.UnderTest);
         Assert.Equal(pcStopped
-                ? "Windows stopped with a graphics error (VIDEO_TDR_FAILURE) during the automatic undervolt (+150 MHz core · capped at 2,600 MHz). Nothing from it was kept."
-                : "Coreloom stopped during the automatic undervolt (+150 MHz core · capped at 2,600 MHz), before it finished. Nothing from it was kept.",
+                ? "Windows stopped with a graphics error (VIDEO_TDR_FAILURE) during the automatic undervolt (+150 MHz core and a 2,600 MHz cap). Nothing from it was kept."
+                : "Coreloom stopped during the automatic undervolt (+150 MHz core and a 2,600 MHz cap), before it finished. Nothing from it was kept.",
             settings.Current.Tuning.History[0].Text);
         settings.Dispose();
     }
@@ -701,7 +730,7 @@ public class Release200ViewModelTests
             c => c.Restart = new FaultEvent { Source = FaultSource.UnexpectedRestart, At = Start.AddMinutes(-1), StopCode = 0 },
             t => t.UnderTest = new TuningUnderTest { Tune = new GpuTune { CoreOffsetMHz = 300, MemoryOffsetMHz = 2000 }, At = Start.AddMinutes(-2), What = "the 20-second check of Performance overclock" });
         await tuning.InitializeAsync();
-        Assert.Equal("The PC restarted unexpectedly during the 20-second check of Performance overclock (+300 MHz core · +2,000 MHz memory). Nothing from it was kept.", settings.Current.Tuning.History[0].Text);
+        Assert.Equal("The PC restarted unexpectedly during the 20-second check of Performance overclock (+300 MHz core and +2,000 MHz memory). Nothing from it was kept.", settings.Current.Tuning.History[0].Text);
         settings.Dispose();
     }
 
@@ -709,7 +738,7 @@ public class Release200ViewModelTests
     public async Task TwoCrashesOfOneFault_StepBackOnce()
     {
         var (tuning, card, settings, clock) = Create();
-        await tuning.Presets.First(p => p.Id == "performance").ApplyCommand.ExecuteAsync(null);
+        await Own(tuning, settings, "performance").ApplyCommand.ExecuteAsync(null);
         var hold = new TaskCompletionSource();
         card.HoldApply = hold; // the first step back is still being applied when the second crash arrives
         var t = Start.AddMinutes(30);
@@ -731,7 +760,7 @@ public class Release200ViewModelTests
     {
         var (tuning, card, settings, _) = Create(c => c.HotLongTests = true);
         tuning.TargetText = "400,000";
-        await tuning.FindCommand.ExecuteAsync(null);
+        await Balanced(tuning).FindCommand.ExecuteAsync(null);
         Assert.True(card.Applied.IsStock);
         Assert.Equal(ScoreSearchEnd.Stopped, settings.Current.Tuning.LastSearch!.End);
         Assert.Contains("95 °C", tuning.RunOutcome);
@@ -767,7 +796,7 @@ public class Release200ViewModelTests
     {
         var (tuning, card, settings, _) = Create(c => { c.CoreLimit = 270; c.HotLoss = 0.02; });
         tuning.TargetText = "400,000";
-        await tuning.FindCommand.ExecuteAsync(null);
+        await Balanced(tuning).FindCommand.ExecuteAsync(null);
         var proven = new GpuTune { CoreOffsetMHz = 270, MemoryOffsetMHz = 1750 };
         Assert.Equal(proven, card.Applied);
         Assert.Equal(ScoreSearchEnd.ProvenBelowTarget, settings.Current.Tuning.LastSearch!.End);
@@ -784,7 +813,6 @@ public class Release200ViewModelTests
         await tuning.ResetCommand.ExecuteAsync(null);
         Assert.Null(tuning.RunOutcome);
         Assert.Empty(tuning.RunLog);
-        Assert.True(tuning.ShowFindNote);
         settings.Dispose();
     }
 
@@ -793,15 +821,16 @@ public class Release200ViewModelTests
     {
         var (tuning, _, settings, _) = Create(latest: 370_000);
         Assert.Contains("latest GPU benchmark score is 370,000", tuning.TargetHint);
-        Assert.False(tuning.FindCommand.CanExecute(null));
+        Assert.False(Balanced(tuning).FindCommand.CanExecute(null));
         tuning.TargetText = "400 000 points";
         Assert.Equal(400_000, settings.Current.Tuning.TargetScore);
         tuning.TargetText = "360,000";
         Assert.Contains("already above this", tuning.TargetHint);
+        tuning.TestMinutes = 120;
+        Assert.Contains("120-minute stability test", Balanced(tuning).ActionHint);
         tuning.TargetText = "";
         Assert.Equal(0, tuning.TargetScore);
-        tuning.TestMinutes = 120;
-        Assert.Contains("120-minute stability test", tuning.FindNote);
+        Assert.Equal("Set a score target first.", Balanced(tuning).ActionHint);
         tuning.TestMinutes = 45; // not one of the lengths
         Assert.Equal(120, settings.Current.Tuning.TestMinutes);
         settings.Dispose();

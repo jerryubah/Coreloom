@@ -705,10 +705,14 @@ internal sealed class WindowsGamingService : IGamingService
     public Task<GamingStatus> StatusAsync(GamingSettings settings, CancellationToken cancellationToken) => Task.Run(async () =>
     {
         var plans = await PowerPlansAsync(cancellationToken);
+        if (await RetirePowerBoostsAsync(plans, settings, cancellationToken))
+        {
+            plans = await PowerPlansAsync(cancellationToken);
+        }
+
         var tweaks = new Dictionary<GamingTweak, TweakStatus>
         {
             [GamingTweak.GpuScheduling] = GpuSchedulingStatus(),
-            [GamingTweak.UltimatePower] = UltimatePowerStatus(plans, settings),
             [GamingTweak.GameMode] = new(true, ReadDword(Registry.CurrentUser, GameBarKey, "AutoGameModeEnabled") != 0),
             [GamingTweak.WindowedOptimizations] = Environment.OSVersion.Version.Build >= 22000
                 ? new(true, DirectXUserSettings.IsOn(Registry.CurrentUser.OpenSubKey(DirectXUserSettings.Key)?.GetValue(DirectXUserSettings.Value) as string, DirectXUserSettings.SwapEffectUpgrade))
@@ -725,18 +729,15 @@ internal sealed class WindowsGamingService : IGamingService
         {
             driver = NvApi.DriverVersion();
             RetireReflex(settings);
-            uint? pstate = NvApi.GetGlobal(NvApi.PowerManagementMode, 5);
             var cache = NvApi.GetGlobalSetting(NvApi.ShaderCacheMaxSize);
             shaderLimit = cache is { IsSet: true } set ? set.Value : null;
             frameCap = (int)(NvApi.GetGlobal(NvApi.FrameRateLimiter, 0) ?? 0);
-            tweaks[GamingTweak.MaxGpuPerformance] = pstate is null ? TweakStatus.Unsupported("The NVIDIA driver didn't answer.") : new(true, pstate == NvApi.PreferMaximumPerformance);
             tweaks[GamingTweak.ShaderCache] = cache is null ? TweakStatus.Unsupported("The NVIDIA driver didn't answer.") : new(true, ShaderCacheSize.IsOn(shaderLimit));
             tweaks[GamingTweak.GSync] = GSyncStatus();
         }
         else
         {
             settings.ReflexRetired = true; // nothing to put back without an NVIDIA driver
-            tweaks[GamingTweak.MaxGpuPerformance] = TweakStatus.Unsupported("Needs an NVIDIA graphics card. AMD Software sets this per game.");
             tweaks[GamingTweak.ShaderCache] = TweakStatus.Unsupported("Needs an NVIDIA graphics card. AMD Software sets the shader cache in its graphics settings.");
             tweaks[GamingTweak.GSync] = TweakStatus.Unsupported("Needs an NVIDIA graphics card. On AMD graphics, FreeSync is turned on in AMD Software.");
         }
@@ -816,17 +817,6 @@ internal sealed class WindowsGamingService : IGamingService
         return GpuScheduling.Status(caps.Value.Supported, caps.Value.Enabled, value, caps.Value.EnabledByDefault);
     }
 
-    private static TweakStatus UltimatePowerStatus(IReadOnlyList<PowerPlan> plans, GamingSettings settings)
-    {
-        if (plans.Count == 0)
-        {
-            return TweakStatus.Unsupported("Windows' power plans couldn't be read.");
-        }
-
-        var ultimate = PowerPlans.FindUltimate(plans, Guid.TryParse(settings.UltimatePowerPlan, out var id) ? id : null);
-        return new TweakStatus(true, ultimate is { IsActive: true });
-    }
-
     /// <summary>Shader cache sizes, measured at most every two minutes (Steam's pre-cache can hold many thousands of files).</summary>
     private List<ShaderCacheInfo> ShaderCacheSizes()
     {
@@ -887,11 +877,9 @@ internal sealed class WindowsGamingService : IGamingService
             var result = tweak switch
             {
                 GamingTweak.GpuScheduling => SetGpuScheduling(on),
-                GamingTweak.UltimatePower => await SetUltimatePowerAsync(on, settings, cancellationToken),
                 GamingTweak.GameMode => SetGameMode(on),
                 GamingTweak.WindowedOptimizations => SetWindowedOptimizations(on),
                 GamingTweak.NoBackgroundRecording => SetBackgroundRecording(!on),
-                GamingTweak.MaxGpuPerformance => SetNvidia(on ? NvApi.PreferMaximumPerformance : null, NvApi.PowerManagementMode, "Power management mode"),
                 GamingTweak.ShaderCache => SetNvidia(on ? ShaderCacheSize.Normalize(settings.ShaderCacheSize) : null, NvApi.ShaderCacheMaxSize, "Shader cache size"),
                 GamingTweak.GSync => SetGSync(on),
                 GamingTweak.KeepShaderCaches => SetKeepShaderCaches(on),
@@ -914,51 +902,57 @@ internal sealed class WindowsGamingService : IGamingService
         return new TweakResult(true, "Restart Windows to finish.", NeedsRestart: true);
     }
 
-    private static async Task<TweakResult> SetUltimatePowerAsync(bool on, GamingSettings settings, CancellationToken cancellationToken)
+    /// <summary>
+    /// 2.0.2 took the Ultimate Performance power plan and "Maximum graphics card performance" off the Gaming page. Whoever
+    /// had them on gets back what was there before, once: the power plan Coreloom remembered (never when it hadn't switched
+    /// it), and the driver's default power mode where an earlier Coreloom has run here. Returns whether the plan changed.
+    /// </summary>
+    private static async Task<bool> RetirePowerBoostsAsync(IReadOnlyList<PowerPlan> plans, GamingSettings settings, CancellationToken cancellationToken)
     {
-        var plans = await PowerPlansAsync(cancellationToken);
-        var remembered = Guid.TryParse(settings.UltimatePowerPlan, out var id) ? id : (Guid?)null;
-        var ultimate = PowerPlans.FindUltimate(plans, remembered);
-        var active = plans.FirstOrDefault(p => p.IsActive);
-        if (on)
+        if (settings.PowerBoostsRetired || plans.Count == 0)
         {
-            Guid target;
-            if (ultimate is null)
+            return false; // done already, or Windows didn't answer: try again next time
+        }
+
+        bool changed = false;
+        if (PowerBoosts.PlanToRestore(plans, settings.PreviousPowerPlan, settings.UltimatePowerPlan) is { } back)
+        {
+            var (status, _, _) = await WindowsOptimizeService.RunAsync(PowerCfg, $"/setactive {back.Id}", TimeSpan.FromSeconds(20), cancellationToken);
+            if (status != 0)
             {
-                var (exit, output, _) = await WindowsOptimizeService.RunAsync(PowerCfg, $"-duplicatescheme {PowerPlans.UltimateTemplate}", TimeSpan.FromSeconds(20), cancellationToken);
-                if (exit != 0 || PowerPlans.ParseCreated(output) is not { } created)
+                Log.Warn(LogCategory, $"The Ultimate Performance boost is gone, and switching back to {back.Name} failed; the plan can be changed in Windows' power options.");
+                return false;
+            }
+
+            changed = true;
+            Log.Info(LogCategory, $"The Ultimate Performance boost is gone: your {back.Name} power plan is active again.");
+        }
+
+        // The driver keeps no note of who set its power mode. A Coreloom that ran here before (it noted the driver) had a
+        // switch for it; on a new installation it can only be the user's own choice, so it stays.
+        if (NvApi.IsAvailable && settings.LastDriverVersion is not null)
+        {
+            uint? mode = NvApi.GetGlobal(NvApi.PowerManagementMode, 5);
+            if (mode is null)
+            {
+                return changed; // the driver didn't answer: try again next time
+            }
+
+            if (mode == NvApi.PreferMaximumPerformance)
+            {
+                var restored = SetNvidia(null, NvApi.PowerManagementMode, "Power management mode");
+                Log.Info(LogCategory, restored.Success
+                    ? "The \"Maximum graphics card performance\" boost is gone: the driver's default power mode is back."
+                    : $"The \"Maximum graphics card performance\" boost is gone, and putting the driver's default back failed ({restored.Message}).");
+                if (!restored.Success)
                 {
-                    return new TweakResult(false, "Windows didn't create the Ultimate Performance plan. PCs with Modern Standby (many laptops) only offer Balanced.");
+                    return changed;
                 }
-
-                target = created;
-                settings.UltimatePowerPlan = created.ToString();
             }
-            else
-            {
-                target = ultimate.Id;
-            }
-
-            if (active is not null && active.Id != target)
-            {
-                settings.PreviousPowerPlan = active.Id.ToString();
-            }
-
-            var (code, _, _) = await WindowsOptimizeService.RunAsync(PowerCfg, $"/setactive {target}", TimeSpan.FromSeconds(20), cancellationToken);
-            return code == 0 ? new TweakResult(true, "Ultimate Performance is active.") : new TweakResult(false, "Windows didn't switch the power plan.");
         }
 
-        var previous = Guid.TryParse(settings.PreviousPowerPlan, out var p) && plans.Any(x => x.Id == p) ? p
-            : plans.Any(x => x.Id == PowerPlans.Balanced) ? PowerPlans.Balanced
-            : plans.FirstOrDefault(x => x.Id != ultimate?.Id)?.Id;
-        if (previous is not { } back)
-        {
-            return new TweakResult(false, "There's no other power plan to switch to.");
-        }
-
-        var (status, _, _) = await WindowsOptimizeService.RunAsync(PowerCfg, $"/setactive {back}", TimeSpan.FromSeconds(20), cancellationToken);
-        string name = plans.FirstOrDefault(x => x.Id == back)?.Name ?? "your previous plan";
-        return status == 0 ? new TweakResult(true, $"Back on {name}.") : new TweakResult(false, "Windows didn't switch the power plan.");
+        settings.PowerBoostsRetired = true;
+        return changed;
     }
 
     private static string PowerCfg => Path.Combine(Environment.SystemDirectory, "powercfg.exe");
@@ -1030,8 +1024,7 @@ internal sealed class WindowsGamingService : IGamingService
     }
 
     /// <summary>
-    /// 1.9.5's Reflex boost set the driver's Ultra low latency mode; 1.9.6 removed it ("Maximum graphics card performance"
-    /// is back in its place). So a setting Coreloom switched isn't left on with no switch for it, the driver's defaults are
+    /// 1.9.5's Reflex boost set the driver's Ultra low latency mode; 1.9.6 removed it. So a setting Coreloom switched isn't left on with no switch for it, the driver's defaults are
     /// put back once when its three low latency settings are exactly the boost's. A Low Latency Mode set some other way in
     /// the NVIDIA Control Panel (On, or Ultra with other pre-rendered frames) is left alone.
     /// </summary>

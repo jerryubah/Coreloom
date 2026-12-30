@@ -261,6 +261,8 @@ internal sealed class GpuTuningService : IGpuTuningService, IDisposable
         var clocks = new List<int>();
         var guard = new StressGuard();
         var watch = Stopwatch.StartNew();
+        double wattSum = 0;
+        int wattCount = 0;
         long workAtWarm = -1;
         double warmAt = 0;
         double peak = double.NaN;
@@ -302,6 +304,12 @@ internal sealed class GpuTuningService : IGpuTuningService, IDisposable
                     {
                         clocks.Add(c);
                     }
+
+                    if (Nvml?.PowerWatts() is double w && w > 0)
+                    {
+                        wattSum += w;
+                        wattCount++;
+                    }
                 }
 
                 progress?.Report(new TuningTestProgress(Math.Min(1, t / seconds), clock, celsius, _milliVolts()));
@@ -337,9 +345,10 @@ internal sealed class GpuTuningService : IGpuTuningService, IDisposable
         double work = workAtWarm >= 0 && elapsed > 0 ? (load.Work - workAtWarm) / elapsed : 0;
         clocks.Sort();
         int held = clocks.Count > 0 ? clocks[clocks.Count / 2] : 0;
+        double? watts = wattCount > 0 ? wattSum / wattCount : null;
         failure ??= load.Failure;
-        Log.Info(LogCategory, $"Stability test of {_applied.Describe()} for {seconds} s: {(failure is null ? "passed" : inconclusive ? $"stopped ({failure})" : $"failed ({failure})")}, {work:0.0} work/s, held {held} MHz, peak {(double.IsNaN(peak) ? "?" : $"{peak:0} °C")}.");
-        return new TuningTestResult(failure is null, work, held, failure, inconclusive, double.IsNaN(peak) ? null : peak);
+        Log.Info(LogCategory, $"Stability test of {_applied.Describe()} for {seconds} s: {(failure is null ? "passed" : inconclusive ? $"stopped ({failure})" : $"failed ({failure})")}, {work:0.0} work/s, held {held} MHz at {(watts is double average ? $"{average:0} W" : "? W")}, peak {(double.IsNaN(peak) ? "?" : $"{peak:0} °C")}.");
+        return new TuningTestResult(failure is null, work, held, failure, inconclusive, double.IsNaN(peak) ? null : peak, watts);
     }
 
     // ---- Benchmark runs (the score target, 2.0.0) -----------------------------------------------------------------------
@@ -360,6 +369,7 @@ internal sealed class GpuTuningService : IGpuTuningService, IDisposable
 
         int resetsBefore = Volatile.Read(ref _driverResets);
         var clocks = new List<int>();
+        var watts = new List<double>();
         double peak = double.NaN;
         var options = new GpuBenchmarkOptions();
         using var sampler = new System.Threading.Timer(_ =>
@@ -369,6 +379,11 @@ internal sealed class GpuTuningService : IGpuTuningService, IDisposable
                 if (Nvml?.CoreClock() is int mhz)
                 {
                     clocks.Add(mhz);
+                }
+
+                if (Nvml?.PowerWatts() is double w && w > 0)
+                {
+                    watts.Add(w);
                 }
 
                 if (Nvml?.Temperature() is double c)
@@ -401,23 +416,29 @@ internal sealed class GpuTuningService : IGpuTuningService, IDisposable
             }
 
             int held;
+            int highest;
+            double? power;
             double? hottest;
             lock (clocks)
             {
                 clocks.Sort();
                 held = clocks.Count > 0 ? clocks[clocks.Count / 2] : 0;
+                highest = clocks.Count > 0 ? clocks[^1] : 0;
+                power = watts.Count > 0 ? watts.Average() : null;
                 hottest = double.IsNaN(peak) ? null : peak;
             }
 
             double Rate(string id) => scores.Tests.FirstOrDefault(t => t.Id == id)?.Rate ?? 0;
-            Log.Info(LogCategory, $"Benchmark run with {_applied.Describe()}: {scores.Score:N0} (compute {Rate("compute"):0} GFLOPS, bandwidth {Rate("bandwidth"):0} GB/s), held {held} MHz.");
+            Log.Info(LogCategory, $"Benchmark run with {_applied.Describe()}: {scores.Score:N0} (compute {Rate("compute"):0} GFLOPS, bandwidth {Rate("bandwidth"):0} GB/s), held {held} MHz (highest {highest}) at {(power is double p ? $"{p:0} W" : "? W")}.");
             return new ScoreRun
             {
                 Score = scores.Score,
                 ComputeRate = Rate("compute"),
                 BandwidthRate = Rate("bandwidth"),
                 HeldClockMHz = held,
+                PeakClockMHz = highest,
                 PeakCelsius = hottest,
+                Watts = power,
             };
         }
         catch (OperationCanceledException)

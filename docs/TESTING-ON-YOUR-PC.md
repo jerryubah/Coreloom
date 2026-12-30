@@ -177,19 +177,31 @@ Work through each area and tick what works.
 - [ ] (2.0.0) **Getting the test version.** *Settings › Updates › Include pre-release versions* on, then *Check for
       updates*: it offers 2.0.0-beta.1. Close MSI Afterburner first (or at least don't apply its overclock): two tools
       setting the same offsets fight over them.
+- [ ] (2.0.2) **What you had proven is there.** Gaming › Overclocking & Undervolting: *Balanced overclock* is *In use* with
+      the score your target was proven at, and *Performance overclock* reads *Proven* if you ran the stability test on it.
+- [ ] (2.0.2) **An undervolt at your target.** With *400,000* set and the 30-minute test, choose *Find settings* on *Quiet
+      undervolt* and leave the PC alone, about 50 minutes. The banner shows each step with its score and watts. At the
+      end the tile has a score at or above 400,000 and the watts under full load, or says how close it got and why.
+      Compare the watts with GPU-Z's *Board Power Draw* while a heavy game runs: it stays at or under the preset's power
+      limit. Please send *Settings › Logs* (Tuning) either way: it's what shows how your chip behaves.
+- [ ] (2.0.2) **Switching presets.** With two or more found, *Apply* changes over in a moment, without a test, and GPU-Z
+      shows the new offsets and power limit. The benchmark on the Benchmarking page scores at or above the target with
+      each one.
+- [ ] (2.0.2) **Raising the target.** Type a target above a preset's score: its tile says *Under your target* and offers
+      *Find again*. Type the old one: it's *Proven* again.
 - [ ] (2.0.0) **The driver takes Coreloom's offsets.** Gaming › Overclocking & Undervolting: apply *Balanced overclock*.
       GPU-Z (Advanced, or the sensors' GPU Clock) or Afterburner shows the core and memory offsets, and *Settings › Logs*
       (Tuning) has *NVML controls for …* with the ranges and *Applied …: the driver reports …*. If the driver reports
       0 for an offset Coreloom set, please send that log.
 - [ ] (2.0.0) **The score target.** Run the Benchmarking page's GPU benchmark at stock once (the target box shows how far
-      the target is from that score). Type *400,000*, keep the 60-minute test and choose *Find settings*, then leave the
+      the target is from that score). Type *400,000*, keep the 60-minute test and choose *Find settings* on *Balanced overclock*, then leave the
       PC alone (no games, no video) until it ends, about 20–40 minutes of steps plus the hour. Afterwards the card reads
       *Proven* with the three hot scores, or says why 400,000 wasn't reached (the activity log and *Settings › Logs*,
       Tuning, list every step with its score). Please send the log either way.
 - [ ] (2.0.0) **The score holds on the Benchmarking page.** With the proven settings on, run the GPU benchmark there
       three times: each run is at 400,000 or above (the search aims a little above it so a warm card still makes it).
 - [ ] (2.0.0) **Hours of games.** Play as you normally would for a few evenings, including Shadow of the Tomb Raider with
-      ReShade. The card's *… of games with these settings* line counts up. A crash that wasn't the card shows in the
+      ReShade. The banner's *… of games since* line counts up. A crash that wasn't the card shows in the
       activity log as *Not the overclock* and changes nothing; a driver reset (a black screen for a moment, *Display*
       4101 in Event Viewer) steps back one notch, once, with *Undo*.
 - [ ] (2.0.0) **After a restart.** Restart Windows: the proven tuning comes back by itself (GPU-Z shows the offsets
@@ -736,11 +748,13 @@ Work through each area and tick what works.
 
 **Gaming**
 
-- [ ] (1.8.4, 1.8.5) No frame limiter section. Twelve boosts in four rows of three, each with a switch: … G-SYNC,
-      NVIDIA shader cache (its size beside the switch, the driver's current limit when you point at it), *Keep shader
-      caches*, *CPU cache optimization*, *Intelligent VRAM management*, *Intelligent CPU core scheduling*. The cards in
-      a row end with their text (no empty space under the shorter ones). Nothing on a boost is yellow: notes, *Restart
-      to finish* and *Not available* are in the card's usual colors. The banner's tiles read Games, Display, **VRR** (On when G-SYNC is on) and
+- [ ] (2.0.2) Ten boosts, all the same size: two rows of five in a large window, five rows of two in a smaller one, never
+      a row that isn't full. No *Ultimate Performance power plan* and no *Maximum graphics card performance*. If one was
+      on, your earlier power plan is active again (Control Panel › Power Options) and the NVIDIA Control Panel's *Power
+      management mode* is back at its default; *Settings › Logs* (Gaming) says so once.
+- [ ] (1.8.4, 1.8.5) No frame limiter section. The NVIDIA shader cache's size is at the bottom of its card (the driver's
+      current limit when you point at it). Nothing on a boost is yellow: notes, *Restart to finish* and *Not available*
+      are in the card's usual colors. The banner's tiles read Games, Display, **VRR** (On when G-SYNC is on) and
       Driver. If you had adaptive pacing on, its per-game limits are gone from the NVIDIA Control Panel after Gaming
       first opens; a limit you set yourself is still there (*Max Frame Rate*).
 - [ ] (1.8.4) *Keep shader caches*: switching it on sets `Autorun` to 0 under
@@ -773,12 +787,11 @@ Work through each area and tick what works.
 - [ ] With a library game running and the page open: the banner shows *Now playing* with its FPS (close to the
       overlay's), and the game's card or cover is marked *Playing*.
 - [ ] Boosts: each switch matches Windows (Settings › Display › Graphics for HAGS and windowed games, Control Panel
-      power plans, Settings › Gaming for Game Mode and *Record what happened*) and the NVIDIA Control Panel (*Power
-      management mode*, *Shader Cache Size*, *Set up G-SYNC*). Flip each on and off and check it there.
+      Settings › Gaming for Game Mode and *Record what happened*) and the NVIDIA Control Panel (*Shader Cache Size*, *Set
+      up G-SYNC*). Flip each on and off and check it there.
 - [ ] HAGS shows *Restart to finish* after switching it, and *On*/*Off* correctly after the restart.
-- [ ] Ultimate Performance creates and activates the plan; switching it off goes back to the plan you had before.
 - [ ] *Boost now* turns on every switch that was off and says how many; the ring counts the boosts this PC can use
-      (12/12 on a two-CCD Ryzen with an NVIDIA card, 10/10 with one L3 and no core choice).
+      (10/10 on a two-CCD Ryzen with an NVIDIA card, 8/8 with one L3 and no core choice).
 - [ ] Shader cache: the switch matches *Shader Cache Size* (10 GB or more) in the NVIDIA Control Panel; the sizes look
       plausible next to `%LOCALAPPDATA%\NVIDIA\DXCache` and `D3DSCache`. After a driver update the notice appears once
       and *Got it* hides it.

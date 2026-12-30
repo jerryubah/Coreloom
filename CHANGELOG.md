@@ -5,7 +5,33 @@ All notable changes to Coreloom (formerly Vigil) are documented here. The format
 [Semantic Versioning](https://semver.org/). The release workflow copies the section that matches the tag
 into the GitHub release notes, so keep each version's heading in the form `## [x.y.z]`.
 
-## [Unreleased]
+## [2.0.2] - 2026-12-30
+
+Overclocking & Undervolting on Windows gets presets that all aim for your score target, undervolts included, and a new layout. The Gaming page has ten boosts now.
+
+### Highlights
+
+- **Every preset reaches for your score target (Windows, NVIDIA).** The presets were fixed values up to now, and said nothing about your score. Now each one finds its own settings on your card that reach the target, then proves them with the long stability test:
+  - **Quiet undervolt** looks for the least power that does it. It starts at 70 % of your card's power limit, gets the speed back with a lower voltage and faster memory, and allows a little more power only when that isn't enough, up to 90 %.
+  - **Efficient undervolt** does the same from 85 to 95 % with gentler settings, further from your card's limits.
+  - **Balanced overclock** is the smallest overclock at your card's own power limit. It's what *Find settings* did in 2.0.0.
+  - **Performance overclock** doesn't stop at the target. It finds the most your card holds.
+- **You see what each one costs in power.** Coreloom measures the watts under full load during the long test, so a preset shows them beside its score, with the difference to stock.
+- **Found once, applied at once.** A preset that has found its settings goes on your card with one press, without another test. Raise the target and it offers to find new ones.
+- **A new layout for the section.** One banner with your score on a dial, the target and your stock score marked on it, the target box and how your card runs now. Under it four equal preset tiles, then the stabilizer, the restart setting and the latest activity in one strip.
+- **Ten boosts in even tiles.** *Ultimate Performance power plan* and *Maximum graphics card performance* are gone from the Gaming page. The other ten are the same size, five in a row or two in a smaller window, and each has one line that tells you what it found.
+
+### In detail
+
+- The searches have been tested with a simulated card so far. On your card nothing counts as proven until it has passed the long test there, and *Reset to stock* undoes it all.
+- Settings you've already proven are kept. Your score target's result becomes *Balanced overclock*, and a proven overclock above it that also reaches the target becomes *Performance overclock*.
+- If one of the two removed boosts was on, Coreloom puts back what you had, once: the power plan that was active before *Ultimate Performance*, and the NVIDIA driver's default power mode.
+- An undervolt never lets the clock go higher than your card's own highest at stock, plus 45 MHz for each step of extra power it needed. Coreloom still never sets a voltage, and the power limit stays inside the range your card's firmware allows.
+- Whether an undervolt reaches your target depends on your card and the target. If it can't, the preset proves the most it found and says how close it got.
+- A preset takes the length of the stability test plus about 15 to 20 minutes to find.
+- *Automatic undervolt* and *Stock* are gone from the presets: the undervolt presets do the first one's work with your score in mind, and *Reset to stock* is in the banner. On a card whose power limit can't be changed, the automatic undervolt is in *Curves & fans*.
+- The activity log has the last search step by step, with the score and the watts of each one.
+- The dial's panel in the Game Boost banner is narrower, in line with the new section's.
 
 ## [2.0.1] - 2026-12-23
 

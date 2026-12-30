@@ -26,23 +26,13 @@ public sealed record GpuTune
     /// <summary>An undervolt (a cap on the clock with the curve raised under it) rather than an overclock.</summary>
     public bool IsUndervolt => MaxClockMHz > 0;
 
-    /// <summary>"+180 MHz core · capped at 2,700 MHz · +1,000 MHz memory · 90 % power", or "Stock".</summary>
+    /// <summary>"+180 MHz core, +1,000 MHz memory, 90 % power and a 2,700 MHz cap", or "Stock".</summary>
     public string Describe()
     {
-        if (IsStock)
-        {
-            return "Stock";
-        }
-
         var parts = new List<string>();
         if (CoreOffsetMHz != 0)
         {
             parts.Add($"{Signed(CoreOffsetMHz)} MHz core");
-        }
-
-        if (MaxClockMHz > 0)
-        {
-            parts.Add($"capped at {MaxClockMHz.ToString("N0", CultureInfo.InvariantCulture)} MHz");
         }
 
         if (MemoryOffsetMHz != 0)
@@ -55,7 +45,39 @@ public sealed record GpuTune
             parts.Add($"{PowerPercent} % power");
         }
 
-        return string.Join(" · ", parts);
+        if (MaxClockMHz > 0)
+        {
+            parts.Add($"a {MaxClockMHz.ToString("N0", CultureInfo.InvariantCulture)} MHz cap");
+        }
+
+        return parts.Count switch
+        {
+            0 => "Stock",
+            1 => parts[0],
+            _ => $"{string.Join(", ", parts.Take(parts.Count - 1))} and {parts[^1]}",
+        };
+    }
+
+    /// <summary>The same as short as it reads, for a search's steps: "+180 core, +1,000 memory, 90 % power" (the cap goes with the power).</summary>
+    public string Brief()
+    {
+        var parts = new List<string>();
+        if (CoreOffsetMHz != 0)
+        {
+            parts.Add($"{Signed(CoreOffsetMHz)} core");
+        }
+
+        if (MemoryOffsetMHz != 0)
+        {
+            parts.Add($"{Signed(MemoryOffsetMHz)} memory");
+        }
+
+        if (PowerPercent != 100)
+        {
+            parts.Add($"{PowerPercent} % power");
+        }
+
+        return parts.Count > 0 ? string.Join(", ", parts) : MaxClockMHz > 0 ? Describe() : "Stock";
     }
 
     public static string Signed(int value) => (value > 0 ? "+" : value < 0 ? "−" : "") + Math.Abs(value).ToString("N0", CultureInfo.InvariantCulture);

@@ -87,6 +87,27 @@ public sealed class VramController : ObservableObject
         }
     }
 
+    /// <summary>The same in a line for the boost's card, the numbers first so a long name is what gets cut: "15.4 GB in Cyberpunk 2077".</summary>
+    public string? ShortNote
+    {
+        get
+        {
+            if (!IsOn)
+            {
+                return null;
+            }
+
+            if (_session is { Latest: { } now } session)
+            {
+                return $"{VramAdvice.Gb((int)(now.InUse / (1024 * 1024)))} GB in {session.Name}";
+            }
+
+            return _page.Store.Current.Gaming.VramGames.FirstOrDefault() is { } latest
+                ? $"Up to {VramAdvice.Gb(latest.PeakInUseMb)} GB in {latest.Name}"
+                : "Waiting for your next game.";
+        }
+    }
+
     /// <summary>Turns watching on, or off (what it learned is kept).</summary>
     public Task<TweakResult> SetEnabledAsync(bool on)
     {

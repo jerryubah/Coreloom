@@ -27,7 +27,7 @@ public class TuningTests
         Assert.Equal(0, (Card with { CanCapClock = false }).Clamp(new GpuTune { MaxClockMHz = 2700 }).MaxClockMHz);
         Assert.Equal(100, (Card with { CanSetPower = false }).Clamp(new GpuTune { PowerPercent = 80 }).PowerPercent);
         Assert.Equal("Stock", GpuTune.Stock.Describe());
-        Assert.Equal("+180 MHz core · capped at 2,700 MHz · +1,000 MHz memory · 90 % power",
+        Assert.Equal("+180 MHz core, +1,000 MHz memory, 90 % power and a 2,700 MHz cap",
             new GpuTune { CoreOffsetMHz = 180, MaxClockMHz = 2700, MemoryOffsetMHz = 1000, PowerPercent = 90 }.Describe());
     }
 
@@ -42,21 +42,6 @@ public class TuningTests
     [InlineData("AMD Radeon RX 7900 XTX", null)]
     [InlineData("", null)]
     public void Cards_AreRecognisedForTheirPresets(string name, string? family) => Assert.Equal(family, TuningPresets.Identify(name)?.Name);
-
-    [Fact]
-    public void ACardsPresets_AreStockTwoUndervoltsAndTwoOverclocks()
-    {
-        var presets = TuningPresets.For("NVIDIA GeForce RTX 5090");
-        Assert.Equal(["stock", "undervolt", "quiet", "overclock", "performance"], presets.Select(p => p.Id));
-        Assert.True(presets[0].Tune.IsStock);
-        Assert.All(presets.Where(p => p.Kind == TuningPresetKind.Undervolt), p => Assert.True(p.Tune.IsUndervolt && p.Tune.CoreOffsetMHz > 0));
-        Assert.All(presets.Where(p => p.Kind == TuningPresetKind.Overclock), p => Assert.Equal(0, p.Tune.MaxClockMHz));
-        Assert.Empty(TuningPresets.For("Intel Arc A770"));
-        foreach (string card in new[] { "RTX 5090", "RTX 5080", "RTX 5070 Ti", "RTX 4090", "RTX 3080", "RTX 2080", "GTX 1660" })
-        {
-            Assert.All(TuningPresets.For(card), p => Assert.Equal(0, p.Tune.CoreOffsetMHz % GpuTuneLimits.CoreStep)); // what the card gets
-        }
-    }
 
     [Fact]
     public void TheCurve_IsRaisedByTheOffset_AndFlattenedByTheCap()

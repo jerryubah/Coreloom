@@ -124,6 +124,9 @@
                 </StackPanel>
               </Button>
               <Button Style="{StaticResource Button.Secondary}" Padding="14,7" Margin="0,0,8,6" Command="{Binding RevertDraftCommand}" Content="Undo changes" />
+              <!-- where the driver keeps the power limit to itself, the undervolt presets can't work: the clock-cap one can -->
+              <Button Style="{StaticResource Button.Secondary}" Padding="14,7" Margin="0,0,8,6" Command="{Binding StartUndervoltCommand}" Content="Undervolt automatically"
+                      ToolTip="The clock your card holds now, at a lower voltage: cooler and quieter" Visibility="{Binding ShowAutomaticUndervolt, Converter={StaticResource BoolToVisibility}}" />
             </WrapPanel>
             <TextBlock Text="Keep these values as your own preset (for example a result you found online): give it a name." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,8,0,0" />
             <Grid Margin="0,6,0,0">

@@ -365,7 +365,7 @@ public class Release194ViewModelTests
     public void OnWindows_NothingChanges()
     {
         var (page, _, settings, _) = Create(HostPlatform.Windows);
-        Assert.Equal(12, page.Boosts.Count);
+        Assert.Equal(10, page.Boosts.Count);
         Assert.DoesNotContain(page.Boosts, b => MacBoostsController.Owns(b.Tweak));
         Assert.False(page.MacBoosts.IsSupported);
         Assert.False(page.MacBoosts.Status(GamingTweak.MemoryGuard).IsSupported);

@@ -78,7 +78,7 @@ public sealed class CacheOptimizationController : ObservableObject
 
             if (_gameName is null)
             {
-                return "On · waiting for a game from your library.";
+                return "Waiting for a game from your library.";
             }
 
             return _target is { Group: { } group }
@@ -86,6 +86,12 @@ public sealed class CacheOptimizationController : ObservableObject
                 : _target?.Text ?? $"Finding where {_gameName} runs…";
         }
     }
+
+    /// <summary>The same in a few words for the boost's card: "12 apps kept off CCD 0."</summary>
+    public string? ShortNote => Note is null ? null
+        : _gameName is null ? "Waiting for your next game."
+        : _target is { Group: { } group } ? $"{_moved.Count.ToString(System.Globalization.CultureInfo.CurrentCulture)} {(_moved.Count == 1 ? "app" : "apps")} kept off {CacheLocality.Name(group)}."
+        : Note;
 
     /// <summary>Turns it on, or off (giving every app it moved its cores back).</summary>
     public Task<TweakResult> SetEnabledAsync(bool on)

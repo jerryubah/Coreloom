@@ -37,7 +37,7 @@
 
     <!-- A boost: icon, name and what it helps with, what it does, its switch, and what happened. -->
     <DataTemplate x:Key="BoostCard" DataType="{x:Type pages:GamingTweakViewModel}">
-      <c:SquircleBorder Theme="{StaticResource Card}" Padding="16,14,16,14" ToolTip.Tip="{Binding Advice}"
+      <c:SquircleBorder Theme="{StaticResource Card}" Padding="16,14,16,14"
                         Opacity="{Binding IsSupported, Converter={StaticResource BoolToDouble}, ConverterParameter='1|0.62'}">
         <Grid RowDefinitions="Auto,*,Auto">
           <Grid ColumnDefinitions="Auto,*,Auto">

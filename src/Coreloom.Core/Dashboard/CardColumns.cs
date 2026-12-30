@@ -52,6 +52,31 @@ public static class CardColumns
         return columns;
     }
 
+    /// <summary>
+    /// The most columns, no more than <paramref name="columns"/>, that fill every row: ten cards as five and five, or five
+    /// rows of two, never as four, four and two.
+    /// </summary>
+    public static int Even(int items, int columns)
+    {
+        columns = Math.Max(1, columns);
+        while (columns > 1 && items % columns != 0)
+        {
+            columns--;
+        }
+
+        return columns;
+    }
+
+    /// <summary>
+    /// The width of the first of two columns when it only needs <paramref name="lead"/>: that much, but never more than
+    /// half of the row, so the second gets the rest (a dial beside the text and values that explain it).
+    /// </summary>
+    public static double LeadColumn(double width, double spacing, double lead)
+    {
+        double half = Math.Max(0, (width - Math.Max(0, spacing)) / 2);
+        return IsCapped(lead) ? Math.Min(half, lead) : half;
+    }
+
     /// <summary>The width of each of <paramref name="columns"/> columns filling a row, but no more than the maximum.</summary>
     public static double ColumnWidth(double width, double spacing, int columns, double maxWidth)
     {

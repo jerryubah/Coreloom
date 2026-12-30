@@ -118,13 +118,7 @@ public class CoreSchedulingViewModelTests
         Assert.Equal("Off", scheduling.StatusText);
         Assert.False(scheduling.CanTest);
 
-        // Ultimate Performance stops the core parking AMD's driver needs: said on hover (no extra line under the card),
-        // and still one of the twelve boosts the ring counts.
-        var ultimate = page.Boosts.Single(b => b.Tweak == GamingTweak.UltimatePower);
-        Assert.True(ultimate.CountsAsBoost);
-        Assert.Contains("core parking", ultimate.Advice);
-        Assert.Null(ultimate.Message);
-        Assert.Equal(12, page.BoostsAvailable);
+        Assert.Equal(10, page.BoostsAvailable); // since 2.0.2, without the two power boosts
         Assert.Equal(page.Boosts.Count, page.BoostsAvailable);
 
         // The details open from the boost's Details, over the page.
@@ -141,26 +135,26 @@ public class CoreSchedulingViewModelTests
     public async Task TheRing_CountsEverySwitch_AsItIsTurnedOnOrOff()
     {
         var (page, gaming, _, settings) = Create(gaming: g => g.Plan = new PowerPlan(Guid.NewGuid(), "Ultimate Performance", true));
-        var ultimate = page.Boosts.Single(b => b.Tweak == GamingTweak.UltimatePower);
-        Assert.Equal("2/12", page.ReadinessText); // Game Mode and no background recording
+        var gsync = page.Boosts.Single(b => b.Tweak == GamingTweak.GSync);
+        Assert.Equal("2/10", page.ReadinessText); // Game Mode and no background recording
         Assert.Equal(ColorKeys.ToneCool, page.CoreScheduling.Checks.Single(c => c.Name == "Power plan").ColorKey); // green: a valid plan (1.9.1)
 
-        ultimate.IsOn = true;
+        gsync.IsOn = true;
         await Task.Yield();
-        Assert.Equal("3/12", page.ReadinessText);
+        Assert.Equal("3/10", page.ReadinessText);
 
         page.CoreSchedulingBoost.IsOn = true;
         await Task.Yield();
-        Assert.Equal("4/12", page.ReadinessText);
+        Assert.Equal("4/10", page.ReadinessText);
 
-        ultimate.IsOn = false;
+        gsync.IsOn = false;
         await Task.Yield();
-        Assert.Equal("3/12", page.ReadinessText);
-        Assert.Equal("9 boosts can make your games smoother", page.HeroTitle);
+        Assert.Equal("3/10", page.ReadinessText);
+        Assert.Equal("7 boosts can make your games smoother", page.HeroTitle);
 
         await page.ApplyAllCommand.ExecuteAsync(null);
-        Assert.Equal("12/12", page.ReadinessText);
-        Assert.True(gaming.Tweaks[GamingTweak.UltimatePower].IsOn); // Boost now turns on every switch
+        Assert.Equal("10/10", page.ReadinessText);
+        Assert.True(gaming.Tweaks[GamingTweak.GSync].IsOn); // Boost now turns on every switch
         Assert.Equal("Your PC is tuned for games", page.HeroTitle);
         settings.Dispose();
     }
@@ -365,13 +359,12 @@ public class CoreSchedulingViewModelTests
 
         Assert.False(page.CoreSchedulingBoost.IsSupported);
         Assert.Equal("Every core on this processor has the 3D V-Cache, so there's nothing to choose between.", page.CoreSchedulingBoost.Message);
-        Assert.Null(page.Boosts.Single(b => b.Tweak == GamingTweak.UltimatePower).Advice);
-        Assert.Equal(10, page.BoostsAvailable); // core scheduling and cache optimization (one L3) can't be used here, so they aren't counted
+        Assert.Equal(8, page.BoostsAvailable); // core scheduling and cache optimization (one L3) can't be used here, so they aren't counted
         settings.Dispose();
     }
 
     [Fact]
-    public void AHybridIntel_ChecksOnlyGameMode_AndLeavesUltimatePerformanceAlone()
+    public void AHybridIntel_ChecksOnlyGameMode()
     {
         var (page, _, _, settings) = Create(c =>
         {
@@ -383,7 +376,6 @@ public class CoreSchedulingViewModelTests
 
         Assert.Equal("Hybrid", page.CoreScheduling.BadgeText);
         Assert.Equal("Game Mode", Assert.Single(page.CoreScheduling.Checks).Name);
-        Assert.Null(page.Boosts.Single(b => b.Tweak == GamingTweak.UltimatePower).Advice);
         Assert.Equal(["Performance cores", "Efficiency cores"], page.CoreScheduling.Groups.Select(g => g.Name));
         settings.Dispose();
     }

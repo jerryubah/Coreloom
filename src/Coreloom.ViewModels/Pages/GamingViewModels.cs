@@ -134,13 +134,13 @@ public sealed class GameViewModel : ObservableObject
     }
 }
 
-/// <summary>A switch for one Windows or driver setting (HAGS, Ultimate Performance, Game Mode…).</summary>
+/// <summary>A switch for one Windows or driver setting (HAGS, Game Mode, G-SYNC…).</summary>
 public sealed class GamingTweakViewModel : ObservableObject
 {
     private readonly Func<GamingTweakViewModel, bool, Task> _set;
     private TweakStatus _status = TweakStatus.Unsupported("Checking…");
     private readonly bool _countsAsBoost;
-    private string? _advice;
+    private string? _short;
     private IRelayCommand? _detailsCommand;
     private bool _isBusy;
     private string? _message;
@@ -195,6 +195,7 @@ public sealed class GamingTweakViewModel : ObservableObject
             if (SetProperty(ref _recommendation, value))
             {
                 OnPropertyChanged(nameof(HasRecommendation));
+                OnPropertyChanged(nameof(Explanation));
             }
         }
     }
@@ -205,7 +206,13 @@ public sealed class GamingTweakViewModel : ObservableObject
     public string? RecommendationToolTip
     {
         get => _recommendationToolTip;
-        internal set => SetProperty(ref _recommendationToolTip, value);
+        internal set
+        {
+            if (SetProperty(ref _recommendationToolTip, value))
+            {
+                OnPropertyChanged(nameof(Explanation));
+            }
+        }
     }
 
     /// <summary>
@@ -254,20 +261,35 @@ public sealed class GamingTweakViewModel : ObservableObject
     public bool HasCaveat => Caveat is not null;
 
     /// <summary>
-    /// Counted in the banner's "boosts on" and turned on by "Boost now". Every boost on the page is (since 1.4.9 also
-    /// Ultimate Performance on a Ryzen X3D), so the ring's count matches the switches: 9 of 9 when all are on.
+    /// Counted in the banner's "boosts on" and turned on by "Boost now". Every boost on the page is, so the ring's count
+    /// matches the switches: 10 of 10 when all are on.
     /// </summary>
     public bool CountsAsBoost => _countsAsBoost;
 
     /// <summary>
-    /// A trade-off of this boost on this PC (Ultimate Performance on a multi-CCD Ryzen X3D stops the core parking AMD's
-    /// driver uses), or null. Shown when the pointer rests on the card; it doesn't change the count or Boost now.
+    /// The one line under the description on Windows' boost cards (since 2.0.2): short, so the ten cards read alike and
+    /// stay the same height, and no wider than a card in a 1,440-pixel window (170 pixels; only a long game's name is cut). What the boost found ("God of War: fits, 13.8 of 31.8 GB at most."), or what to know about it.
+    /// A message (why it can't be used, a restart to come) takes its place while there is one.
     /// </summary>
-    public string? Advice
+    public string? Line => HasMessage ? Message : _short;
+
+    /// <summary>The words for <see cref="Line"/>; without them it's the recommendation.</summary>
+    internal string? Short
     {
-        get => _advice;
-        internal set => SetProperty(ref _advice, value);
+        get => _short;
+        set
+        {
+            if (SetProperty(ref _short, value))
+            {
+                OnPropertyChanged(nameof(Line));
+                OnPropertyChanged(nameof(Explanation));
+            }
+        }
     }
+
+    /// <summary>Everything about the boost, for when the pointer rests on its card: what it does, the recommendation, what it doesn't do.</summary>
+    public string Explanation => string.Join(Environment.NewLine + Environment.NewLine,
+        new[] { Description, _message, _recommendation, _recommendationToolTip, Caveat }.Where(t => !string.IsNullOrEmpty(t)).Distinct());
 
     /// <summary>Opens more about this boost (core scheduling's details), or null when there's nothing more.</summary>
     public IRelayCommand? DetailsCommand
@@ -342,6 +364,8 @@ public sealed class GamingTweakViewModel : ObservableObject
             if (SetProperty(ref _message, value))
             {
                 OnPropertyChanged(nameof(HasMessage));
+                OnPropertyChanged(nameof(Line));
+                OnPropertyChanged(nameof(Explanation));
             }
         }
     }
@@ -509,8 +533,8 @@ public sealed class BoostDetailsViewModel : ObservableObject
 }
 
 /// <summary>
-/// The Gaming page: boosts for Windows, the processor and the graphics card (on Windows twelve since 1.8.4, the shader
-/// caches among them; CPU cache optimization took DirectStorage's place in 1.8.5), the banner's readiness dial and the
+/// The Gaming page: boosts for Windows, the processor and the graphics card (on Windows ten since 2.0.2: the two power
+/// boosts made way), the banner's readiness dial and the
 /// installed games (as cards or a grid of covers). Every change happens only when the user flips a switch or presses a
 /// button.
 /// </summary>
@@ -556,15 +580,15 @@ public sealed class GamingViewModel : PageViewModel
         Vram = new VramController(this);
         CacheOptimization = new CacheOptimizationController(this, context.Tools.CoreScheduling);
         MacBoosts = new MacBoostsController(this, context.Tools.MacPerformance, () => Monitor.Engine.LatestFrame);
-        GamingTweakViewModel shaderCache = new(GamingTweak.ShaderCache, "NVIDIA shader cache", "Keeps the shaders games compile, so they aren't compiled again mid-play: fewer repeat stutters and steadier frame times the next times you play.", "Icon.Database", "NVIDIA", SetTweakAsync, "Frame stability",
+        GamingTweakViewModel shaderCache = new(GamingTweak.ShaderCache, "NVIDIA shader cache", "Keeps the shaders your games compile, for fewer repeat stutters.", "Icon.Database", "NVIDIA", SetTweakAsync, "Frame stability",
             "Recommended: 10 GB when the current limit is smaller, or a larger size for a big game library.", "Doesn't remove every shader stutter or raise the average frame rate.");
-        GamingTweakViewModel keepShaderCaches = new(GamingTweak.KeepShaderCaches, "Keep shader caches", "Stops Windows' automatic maintenance from deleting the DirectX shader cache, so games don't compile their shaders again and stutter after a cleanup.", "Icon.Layers", "DirectX", SetTweakAsync, "Frame stability",
+        GamingTweakViewModel keepShaderCaches = new(GamingTweak.KeepShaderCaches, "Keep shader caches", "Stops Windows' maintenance from deleting compiled shaders.", "Icon.Layers", "DirectX", SetTweakAsync, "Frame stability",
             null, "Disk Cleanup and Storage Sense still clear it when you choose to.");
-        GamingTweakViewModel cacheOptimization = new(GamingTweak.CacheOptimization, "CPU cache optimization", "Detects the processor's cache layout and keeps background apps off the cores whose L3 cache your game uses, so the game keeps more of its cache.", "Icon.Cache", "Multi-CCD", SetTweakAsync, "CPU performance",
+        GamingTweakViewModel cacheOptimization = new(GamingTweak.CacheOptimization, "CPU cache optimization", "Keeps background apps off the cores whose cache your game uses.", "Icon.Cache", "Multi-CCD", SetTweakAsync, "CPU performance",
             CacheOptimizationRecommendation, "Can help CPU-bound games, most on processors with large L3 caches. Moves only background apps, never the game.");
-        GamingTweakViewModel vram = new(GamingTweak.VramManagement, "Intelligent VRAM management", "Watches the graphics memory of the game you play for pressure and texture streaming that runs out of room, then recommends texture settings for that game.", "Icon.Memory", "AMD + NVIDIA", SetTweakAsync, "Frame stability",
+        GamingTweakViewModel vram = new(GamingTweak.VramManagement, "Intelligent VRAM management", "Watches each game's graphics memory and recommends textures.", "Icon.Memory", "AMD + NVIDIA", SetTweakAsync, "Frame stability",
             null, "Changes nothing in games; the recommendations are yours to apply.");
-        GamingTweakViewModel coreScheduling = new(GamingTweak.CoreScheduling, "Intelligent CPU core scheduling", "Keeps games on the cores that suit them, such as a Ryzen X3D's 3D V-Cache cores, after checking AMD's own scheduling.", "Icon.Cpu", "Ryzen X3D", SetTweakAsync, "Frame stability",
+        GamingTweakViewModel coreScheduling = new(GamingTweak.CoreScheduling, "Intelligent CPU core scheduling", "Keeps games on the cores that suit them, like 3D V-Cache cores.", "Icon.Cpu", "Ryzen X3D", SetTweakAsync, "Frame stability",
             "Recommended: on. A per-game profile is only offered after a test in that game shows a clear gain.",
             "Chooses cores, never clocks or voltages; nothing is added to games.");
         Boosts = IsMac
@@ -597,20 +621,20 @@ public sealed class GamingViewModel : PageViewModel
             ]
             :
             [
-                new(GamingTweak.GpuScheduling, "Hardware-accelerated GPU scheduling", "The graphics card schedules its own work: lower latency and steadier frames. Takes effect after a restart.", "Icon.Gpu", "HAGS", SetTweakAsync, "Latency"),
-                new(GamingTweak.UltimatePower, "Ultimate Performance power plan", "Keeps the processor at full speed with no power-saving delays. Turning it off goes back to your previous plan.", "Icon.Power", null, SetTweakAsync, "Performance"),
-                new(GamingTweak.GameMode, "Game Mode", "Windows gives the game priority and holds back updates and notifications while you play.", "Icon.Controller", null, SetTweakAsync, "Performance"),
-                new(GamingTweak.WindowedOptimizations, "Optimizations for windowed games", "Borderless and windowed games use the faster flip presentation: lower latency, variable refresh and Auto HDR.", "Icon.Window", "Windows 11", SetTweakAsync, "Latency"),
-                new(GamingTweak.NoBackgroundRecording, "No background recording", "Stops Xbox Game Bar from recording the last minutes of play in the background, which costs frames.", "Icon.Camera", null, SetTweakAsync, "Performance"),
-                new(GamingTweak.MaxGpuPerformance, "Maximum graphics card performance", "The driver's \"Prefer maximum performance\" mode: no downclocking between scenes, fewer frame-time spikes.", "Icon.Rocket", "NVIDIA", SetTweakAsync, "Frame stability"),
-                new(GamingTweak.GSync, "G-SYNC & adaptive refresh", "Matches your display's refresh to the frames the graphics card sends, so there's no tearing and less stutter, in fullscreen and windowed games.", "Icon.Pulse", "NVIDIA", SetTweakAsync, "Smoothness",
-                    GSyncSetup.Recommendation(0, 0), "Improves how frames are shown, not the frame rate itself."),
+                new(GamingTweak.GpuScheduling, "Hardware GPU scheduling", "The graphics card schedules its own work, for lower latency.", "Icon.Gpu", "HAGS", SetTweakAsync, "Latency") { Short = "A change needs a restart." },
+                new(GamingTweak.GameMode, "Game Mode", "Gives your game priority and holds back updates while you play.", "Icon.Controller", "Windows", SetTweakAsync, "Performance") { Short = "Works in every game." },
+                new(GamingTweak.WindowedOptimizations, "Windowed game optimizations", "Borderless and windowed games show their frames with less delay.", "Icon.Window", "Windows 11", SetTweakAsync, "Latency") { Short = "Variable refresh works too." },
+                new(GamingTweak.NoBackgroundRecording, "No background recording", "Stops Game Bar from recording your last minutes of play.", "Icon.Camera", "Game Bar", SetTweakAsync, "Performance") { Short = "Your own clips still work." },
+                new(GamingTweak.GSync, "G-SYNC & adaptive refresh", "Matches your display to every frame: no tearing, less stutter.", "Icon.Pulse", "NVIDIA", SetTweakAsync, "Smoothness",
+                    GSyncSetup.Recommendation(0, 0), "Improves how frames are shown, not the frame rate itself.") { Short = GSyncSetup.Short(0, 0) },
                 shaderCache,
                 keepShaderCaches,
                 cacheOptimization,
                 vram,
                 coreScheduling,
             ];
+        shaderCache.Short = "Set the size to fit your library.";
+        coreScheduling.Short = "AMD's scheduling comes first.";
         ShaderCache = shaderCache;
         KeepShaderCachesBoost = keepShaderCaches;
         CacheOptimizationBoost = cacheOptimization;
@@ -712,10 +736,9 @@ public sealed class GamingViewModel : PageViewModel
     public string UnsupportedText => "Gaming tools read and change Windows and graphics-driver settings, which aren't available here.";
 
     /// <summary>
-    /// On Windows (twelve since 1.8.4): hardware-accelerated GPU scheduling, Ultimate Performance, Game Mode, windowed
-    /// optimizations, background recording, GPU power mode, G-SYNC, the NVIDIA shader cache (with its size), keeping
-    /// shader caches, CPU cache optimization (since 1.8.5, where 1.8.4's DirectStorage check was), intelligent VRAM
-    /// management and intelligent CPU core scheduling. On a Mac, the four macOS leaves to the user.
+    /// On Windows (ten since 2.0.2): hardware-accelerated GPU scheduling, Game Mode, windowed optimizations, background
+    /// recording, G-SYNC, the NVIDIA shader cache (with its size), keeping shader caches, CPU cache optimization,
+    /// intelligent VRAM management and intelligent CPU core scheduling. On a Mac, the ones macOS leaves to the user.
     /// </summary>
     public IReadOnlyList<GamingTweakViewModel> Boosts { get; }
 
@@ -773,7 +796,11 @@ public sealed class GamingViewModel : PageViewModel
     private const string CacheOptimizationRecommendation = "Recommended: on for processors with more than one L3 cache, such as Ryzen with two CCDs.";
 
     /// <summary>What cache optimization is doing, on its recommendation line once it's on (never a warning).</summary>
-    private void ShowCacheNote() => CacheOptimizationBoost.Recommendation = CacheOptimization.Note ?? CacheOptimizationRecommendation;
+    private void ShowCacheNote()
+    {
+        CacheOptimizationBoost.Recommendation = CacheOptimization.Note ?? CacheOptimizationRecommendation;
+        CacheOptimizationBoost.Short = CacheOptimization.ShortNote ?? "For two or more L3 caches.";
+    }
 
     /// <summary>Intelligent VRAM management (its Details list each game's recommendation).</summary>
     public GamingTweakViewModel VramBoost { get; }
@@ -787,7 +814,12 @@ public sealed class GamingViewModel : PageViewModel
     private const string VramRecommendation = "Recommended: on. It only reads Windows' graphics-memory counters while one of your games is in front.";
 
     /// <summary>What VRAM management is watching, or the latest game's result, on its recommendation line once it's on.</summary>
-    private void ShowVramNote() => VramBoost.Recommendation = Vram.IsOn && Vram.BoostNote is { } note ? note : VramRecommendation;
+    private void ShowVramNote()
+    {
+        string? note = Vram.IsOn ? Vram.BoostNote : null;
+        VramBoost.Recommendation = note ?? VramRecommendation;
+        VramBoost.Short = Vram.IsOn && Vram.ShortNote is { } line ? line : "Only reads Windows' counters.";
+    }
 
     /// <summary>The sizes the shader cache boost can set: 10 GB, 100 GB, unlimited.</summary>
     public IReadOnlyList<Option<uint>> ShaderCacheSizes { get; }
@@ -954,6 +986,18 @@ public sealed class GamingViewModel : PageViewModel
     public bool HasShaderCaches => ShaderCaches.Count > 0;
 
     /// <summary>"6.2 GB in 4 caches".</summary>
+    /// <summary>"51.7 GB kept in 7 caches", for the boost's line.</summary>
+    private string ShaderCacheShort
+    {
+        get
+        {
+            var present = _status.ShaderCaches.Where(c => c.Files > 0).ToList();
+            return present.Count == 0
+                ? "Fills as your games first run."
+                : $"{Formatter.Bytes(present.Sum(c => c.Bytes))} kept in {present.Count.ToString(CultureInfo.CurrentCulture)} {(present.Count == 1 ? "cache" : "caches")}.";
+        }
+    }
+
     public string ShaderCacheSummary
     {
         get
@@ -1533,10 +1577,12 @@ public sealed class GamingViewModel : PageViewModel
                 {
                     bool hudRetired = Settings.Current.Gaming.MetalHudRetired;
                     bool reflexRetired = Settings.Current.Gaming.ReflexRetired;
+                    bool powerRetired = Settings.Current.Gaming.PowerBoostsRetired;
                     ApplyStatus(await _service.StatusAsync(Settings.Current.Gaming, CancellationToken.None));
-                    if (Settings.Current.Gaming.MetalHudRetired != hudRetired || Settings.Current.Gaming.ReflexRetired != reflexRetired)
+                    if (Settings.Current.Gaming.MetalHudRetired != hudRetired || Settings.Current.Gaming.ReflexRetired != reflexRetired
+                        || Settings.Current.Gaming.PowerBoostsRetired != powerRetired)
                     {
-                        Settings.Update("Gaming"); // a one-time clean-up (the Mac's HUD, 1.9.5's driver low latency mode) is remembered
+                        Settings.Update("Gaming"); // a one-time clean-up (the Mac's HUD, 1.9.5's low latency mode, 2.0.1's power boosts) is remembered
                     }
 
                     if (IsMac)
@@ -1568,13 +1614,6 @@ public sealed class GamingViewModel : PageViewModel
         }
 
         CoreScheduling.Refresh();
-        if (Boosts.FirstOrDefault(b => b.Tweak == GamingTweak.UltimatePower) is { } ultimate)
-        {
-            ultimate.Advice = CoreScheduling.ParkingMatters
-                ? "On this Ryzen X3D, the Balanced plan lets AMD's driver park the frequency cores so games stay on the cache cores; Ultimate Performance stops core parking."
-                : null;
-        }
-
         if (Settings.Current.Gaming.LastDriverVersion is null && status.DriverVersion is not null)
         {
             Settings.Update("Gaming", s => s.Gaming.LastDriverVersion = status.DriverVersion); // first look: nothing to compare with
@@ -1594,6 +1633,7 @@ public sealed class GamingViewModel : PageViewModel
         if (GSyncBoost is { } gsync)
         {
             gsync.Recommendation = GSyncSetup.Recommendation(status.FrameCap, status.RefreshRate);
+            gsync.Short = GSyncSetup.Short(status.FrameCap, status.RefreshRate);
         }
 
         ApplyShaderCaches();
@@ -1709,6 +1749,7 @@ public sealed class GamingViewModel : PageViewModel
 
         // The Shader cache card's sizes, condensed into the "Keep shader caches" boost: a line, and each cache on its tooltip.
         KeepShaderCachesBoost.Recommendation = ShaderCacheSummary;
+        KeepShaderCachesBoost.Short = ShaderCacheShort;
         KeepShaderCachesBoost.RecommendationToolTip = rows.Count == 0
             ? ShaderCacheNote
             : string.Join(Environment.NewLine, rows.Select(r => $"{r.Name}: {r.SizeText}")) + Environment.NewLine + Environment.NewLine + ShaderCacheNote;
