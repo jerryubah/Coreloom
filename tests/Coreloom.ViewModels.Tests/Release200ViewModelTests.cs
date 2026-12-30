@@ -539,7 +539,7 @@ public class Release200ViewModelTests
         tuning.GameInFront(null);
         Assert.Null(settings.Current.Tuning.InGameSince);
         Assert.InRange(settings.Current.Tuning.GameMinutes, 9.9, 10.1);
-        Assert.StartsWith("10 min of games since, no faults of the card", tuning.GameTimeText);
+        Assert.StartsWith("10 min of games since, no card faults", tuning.GameTimeText);
         settings.Dispose();
     }
 

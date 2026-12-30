@@ -279,7 +279,7 @@ public sealed partial class TuningViewModel : ObservableObject
 
             if (Proof is not { } p)
             {
-                return $"Checked for {CheckSeconds} seconds only. Run the {Options.TestMinutes}-minute stability test before long gaming sessions: only proven settings come back after a restart.";
+                return $"Checked for {CheckSeconds} seconds only. Run the {Options.TestMinutes}-minute stability test before long sessions: only proven settings come back after a restart.";
             }
 
             string when = p.At.ToLocalTime().ToString("MMM d", CultureInfo.InvariantCulture);
@@ -293,7 +293,7 @@ public sealed partial class TuningViewModel : ObservableObject
         }
     }
 
-    /// <summary>"2 h 40 min of games with these settings, no faults of the card".</summary>
+    /// <summary>"2 h 40 min of games with these settings, no card faults".</summary>
     public string GameTimeText
     {
         get
@@ -313,7 +313,7 @@ public sealed partial class TuningViewModel : ObservableObject
             string played = total >= 60 ? $"{total / 60} h {total % 60} min" : $"{total} min";
             string faults = Options.StepsBack switch
             {
-                0 => "no faults of the card",
+                0 => "no card faults",
                 1 => "stepped back once",
                 int n => $"stepped back {n} times",
             };

@@ -210,7 +210,7 @@ public class Release210ViewModelTests
         Assert.Equal(("Power limit", "600 W", "your card's own"), (balanced.PowerLabel, balanced.PowerText, balanced.PowerCaption)); // not measured: the limit is what's certain
         Assert.Equal(("Stock", "+750 MHz", "100 %", "None"), (balanced.CoreText, balanced.MemoryText, balanced.LimitText, balanced.CapText));
         Assert.Equal("8.3 % faster than stock", tuning.HeroTitle);
-        Assert.Equal("Passed a 30-minute stability test on Dec 29, then scored 403,476–405,759 with the card hot. 5 h 38 min of games since, no faults of the card.", tuning.HeroDetail);
+        Assert.Equal("Passed a 30-minute stability test on Dec 29, then scored 403,476–405,759 with the card hot. 5 h 38 min of games since, no card faults.", tuning.HeroDetail);
         Assert.Equal(("403,476", "proven score"), (tuning.DialText, tuning.DialCaption));
         Assert.True(tuning.DialStock < tuning.DialTarget && tuning.DialTarget < tuning.DialValue, $"{tuning.DialStock} {tuning.DialTarget} {tuning.DialValue}");
         Assert.Equal(("330k", "440k"), (tuning.DialStart, tuning.DialEnd)); // up to a little over the best preset

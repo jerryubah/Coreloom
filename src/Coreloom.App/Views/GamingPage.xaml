@@ -815,8 +815,8 @@
                       <WrapPanel>
                         <StackPanel Margin="0,0,10,0">
                           <TextBlock Text="Score target" Style="{StaticResource Text.Label}" Margin="1,0,0,5" />
-                          <!-- The box puts its padding inside its own already, so 6 here lines the number up with the list beside it. -->
-                          <TextBox x:Name="TargetBox" Style="{StaticResource TextBox.Default}" Width="126" Height="36" Padding="6,0" FontSize="14" FontWeight="SemiBold" Text="{Binding TargetText, UpdateSourceTrigger=PropertyChanged}"
+                          <!-- The box puts its padding inside its own already, so this lines the number up with the list beside it. -->
+                          <TextBox x:Name="TargetBox" Style="{StaticResource TextBox.Default}" Width="126" Height="36" Padding="4.5,0" FontSize="14" FontWeight="SemiBold" Text="{Binding TargetText, UpdateSourceTrigger=PropertyChanged}"
                                    ToolTip="{Binding TargetHint}" AutomationProperties.Name="Target score" />
                         </StackPanel>
                         <StackPanel>
