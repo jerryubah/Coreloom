@@ -87,7 +87,7 @@ public sealed class VramController : ObservableObject
         }
     }
 
-    /// <summary>The same in a line for the boost's card, the numbers first so a long name is what gets cut: "15.4 of 31.8 GB in Cyberpunk 2077".</summary>
+    /// <summary>The same in a line for the boost's card, the numbers first so a long name is what gets cut: "15.4 GB in Cyberpunk 2077".</summary>
     public string? ShortNote
     {
         get
@@ -99,12 +99,12 @@ public sealed class VramController : ObservableObject
 
             if (_session is { Latest: { } now } session)
             {
-                return $"{VramAdvice.Gb((int)(now.InUse / (1024 * 1024)))} of {VramAdvice.Gb((int)(now.Total / (1024 * 1024)))} GB in {session.Name}";
+                return $"{VramAdvice.Gb((int)(now.InUse / (1024 * 1024)))} GB in {session.Name}";
             }
 
             return _page.Store.Current.Gaming.VramGames.FirstOrDefault() is { } latest
-                ? $"{VramAdvice.PeakText(latest).Replace(" at most", "", StringComparison.Ordinal)} in {latest.Name}"
-                : "Waiting for a game from your library.";
+                ? $"Up to {VramAdvice.Gb(latest.PeakInUseMb)} GB in {latest.Name}"
+                : "Waiting for your next game.";
         }
     }
 

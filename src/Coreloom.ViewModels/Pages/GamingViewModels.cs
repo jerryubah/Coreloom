@@ -268,7 +268,7 @@ public sealed class GamingTweakViewModel : ObservableObject
 
     /// <summary>
     /// The one line under the description on Windows' boost cards (since 2.0.2): short, so the ten cards read alike and
-    /// stay the same height. What the boost found ("God of War: fits, 13.8 of 31.8 GB at most."), or what to know about it.
+    /// stay the same height, and no wider than a card in a 1,440-pixel window (170 pixels; only a long game's name is cut). What the boost found ("God of War: fits, 13.8 of 31.8 GB at most."), or what to know about it.
     /// A message (why it can't be used, a restart to come) takes its place while there is one.
     /// </summary>
     public string? Line => HasMessage ? Message : _short;
@@ -623,8 +623,8 @@ public sealed class GamingViewModel : PageViewModel
             [
                 new(GamingTweak.GpuScheduling, "Hardware GPU scheduling", "The graphics card schedules its own work, for lower latency.", "Icon.Gpu", "HAGS", SetTweakAsync, "Latency") { Short = "A change needs a restart." },
                 new(GamingTweak.GameMode, "Game Mode", "Gives your game priority and holds back updates while you play.", "Icon.Controller", "Windows", SetTweakAsync, "Performance") { Short = "Works in every game." },
-                new(GamingTweak.WindowedOptimizations, "Windowed game optimizations", "Borderless and windowed games show their frames with less delay.", "Icon.Window", "Windows 11", SetTweakAsync, "Latency") { Short = "Variable refresh works in them too." },
-                new(GamingTweak.NoBackgroundRecording, "No background recording", "Stops Game Bar from recording your last minutes of play.", "Icon.Camera", "Game Bar", SetTweakAsync, "Performance") { Short = "Clips you start yourself still work." },
+                new(GamingTweak.WindowedOptimizations, "Windowed game optimizations", "Borderless and windowed games show their frames with less delay.", "Icon.Window", "Windows 11", SetTweakAsync, "Latency") { Short = "Variable refresh works too." },
+                new(GamingTweak.NoBackgroundRecording, "No background recording", "Stops Game Bar from recording your last minutes of play.", "Icon.Camera", "Game Bar", SetTweakAsync, "Performance") { Short = "Your own clips still work." },
                 new(GamingTweak.GSync, "G-SYNC & adaptive refresh", "Matches your display to every frame: no tearing, less stutter.", "Icon.Pulse", "NVIDIA", SetTweakAsync, "Smoothness",
                     GSyncSetup.Recommendation(0, 0), "Improves how frames are shown, not the frame rate itself.") { Short = GSyncSetup.Short(0, 0) },
                 shaderCache,
@@ -634,7 +634,7 @@ public sealed class GamingViewModel : PageViewModel
                 coreScheduling,
             ];
         shaderCache.Short = "Set the size to fit your library.";
-        coreScheduling.Short = "Checks AMD's own scheduling first.";
+        coreScheduling.Short = "AMD's scheduling comes first.";
         ShaderCache = shaderCache;
         KeepShaderCachesBoost = keepShaderCaches;
         CacheOptimizationBoost = cacheOptimization;
@@ -799,7 +799,7 @@ public sealed class GamingViewModel : PageViewModel
     private void ShowCacheNote()
     {
         CacheOptimizationBoost.Recommendation = CacheOptimization.Note ?? CacheOptimizationRecommendation;
-        CacheOptimizationBoost.Short = CacheOptimization.Note ?? "For processors with more than one L3 cache.";
+        CacheOptimizationBoost.Short = CacheOptimization.ShortNote ?? "For two or more L3 caches.";
     }
 
     /// <summary>Intelligent VRAM management (its Details list each game's recommendation).</summary>
@@ -818,7 +818,7 @@ public sealed class GamingViewModel : PageViewModel
     {
         string? note = Vram.IsOn ? Vram.BoostNote : null;
         VramBoost.Recommendation = note ?? VramRecommendation;
-        VramBoost.Short = Vram.IsOn && Vram.ShortNote is { } line ? line : "Only reads Windows' own counters.";
+        VramBoost.Short = Vram.IsOn && Vram.ShortNote is { } line ? line : "Only reads Windows' counters.";
     }
 
     /// <summary>The sizes the shader cache boost can set: 10 GB, 100 GB, unlimited.</summary>
@@ -993,7 +993,7 @@ public sealed class GamingViewModel : PageViewModel
         {
             var present = _status.ShaderCaches.Where(c => c.Files > 0).ToList();
             return present.Count == 0
-                ? "Games fill it the first time they run."
+                ? "Fills as your games first run."
                 : $"{Formatter.Bytes(present.Sum(c => c.Bytes))} kept in {present.Count.ToString(CultureInfo.CurrentCulture)} {(present.Count == 1 ? "cache" : "caches")}.";
         }
     }

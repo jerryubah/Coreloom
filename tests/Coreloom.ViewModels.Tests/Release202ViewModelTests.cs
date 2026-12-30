@@ -296,7 +296,7 @@ public class Release202ViewModelTests
             Assert.True(b.HasTag, b.Title);
             Assert.StartsWith(b.Description, b.Explanation);
         });
-        Assert.All(page.Boosts.Where(b => b.IsSupported), b => Assert.InRange(b.Line!.Length, 10, 42));
+        Assert.All(page.Boosts.Where(b => b.IsSupported), b => Assert.InRange(b.Line!.Length, 10, 33)); // more is cut off in a 1,440-pixel window
         Assert.True(settings.Current.Gaming.PowerBoostsRetired); // the one-time restore is remembered
         settings.Dispose();
     }

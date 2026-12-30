@@ -494,9 +494,9 @@ public static class GSyncSetup
 
     /// <summary>The same in a line, for the boost's card.</summary>
     public static string Short(int frameCap, int refreshHz) =>
-        refreshHz <= 0 ? "Best with a limit just under your refresh rate."
-        : frameCap > 0 ? $"With your {frameCap} FPS limit at {refreshHz} Hz."
-        : $"Best with a {FrameCap.AutoTarget(refreshHz)} FPS limit at {refreshHz} Hz.";
+        refreshHz <= 0 ? "Best with a frame limit."
+        : frameCap > 0 ? $"{frameCap} FPS limit at {refreshHz} Hz."
+        : $"Best with a {FrameCap.AutoTarget(refreshHz)} FPS limit.";
 }
 
 /// <summary>
