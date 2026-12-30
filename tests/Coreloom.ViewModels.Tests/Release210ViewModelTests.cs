@@ -151,6 +151,7 @@ public class Release210ViewModelTests
         Assert.True(card.Applied.IsStock);
         Assert.Equal(TuningGoalState.NotFound, efficient.State);
         Assert.Empty(settings.Current.Tuning.Found);
+        Assert.Equal("Stopped. Coreloom put back stock.", tuning.Message); // said in the banner, where the search was
         settings.Dispose();
     }
 

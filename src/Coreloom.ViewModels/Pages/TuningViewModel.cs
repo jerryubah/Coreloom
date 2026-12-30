@@ -1044,6 +1044,7 @@ public sealed partial class TuningViewModel : ObservableObject
         });
         Log(restart?.At ?? now, ended.Outcome ?? "The search ended when Coreloom stopped.");
         RunOutcome = ended.Outcome;
+        Warn(ended.Outcome ?? "The search ended when Coreloom stopped.");
         await PutBackAfterInterruptionAsync(search.Start, Options.AppliedName, test?.Tune ?? search.Testing);
     }
 
@@ -1081,7 +1082,15 @@ public sealed partial class TuningViewModel : ObservableObject
         string why = proven ? "bringing it back after a restart is off" : "it hasn't passed the stability test";
         string before = name ?? start.Describe();
         await ApplyCoreAsync(GpuTune.Stock, null, keepCounts: true);
-        Say($"Your card is at stock: {before} wasn't brought back after the restart because {why}.");
+        string stock = $"Your card is at stock: {before} wasn't brought back after the restart because {why}.";
+        if (HasMessage)
+        {
+            Warn($"{Message} {stock}"); // after how the search ended
+        }
+        else
+        {
+            Say(stock);
+        }
     }
 
     /// <summary>"The PC restarted unexpectedly" without the verdict's own "during a test" (the line says which test).</summary>
@@ -1608,11 +1617,13 @@ public sealed partial class TuningViewModel : ObservableObject
             if (e is OperationCanceledException)
             {
                 RunOutcome = $"Stopped. Coreloom put back {back}.";
+                Say(RunOutcome);
             }
             else
             {
                 Coreloom.Core.Diagnostics.Log.Warn(Section, "The search failed.", e);
                 RunOutcome = $"The search stopped: {e.Message}. Coreloom put back {back}.";
+                Warn(RunOutcome);
             }
         }
         finally
@@ -1868,6 +1879,7 @@ public sealed partial class TuningViewModel : ObservableObject
                 ? state.Outcome ?? ""
                 : $"{state.Outcome} Run the stability test before long gaming sessions.";
             RunOutcome = outcome;
+            Say(outcome);
             Log(_now(), $"Automatic undervolt: {state.Outcome}");
         }
         catch (Exception e)
@@ -1875,6 +1887,7 @@ public sealed partial class TuningViewModel : ObservableObject
             await ApplyCoreAsync(start, startName, keepCounts: true);
             string back = start.IsStock ? "stock" : startName ?? start.Describe();
             RunOutcome = e is OperationCanceledException ? $"Stopped. Coreloom put back {back}." : $"The undervolt stopped: {e.Message}. Coreloom put back {back}.";
+            Say(RunOutcome);
             if (e is not OperationCanceledException)
             {
                 Coreloom.Core.Diagnostics.Log.Warn(Section, "The automatic undervolt failed.", e);

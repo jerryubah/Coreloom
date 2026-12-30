@@ -423,6 +423,7 @@ public class Release200ViewModelTests
         Assert.Equal("NVIDIA GeForce RTX 5090", settings.Current.Tuning.CrashPoint.Card);
         Assert.Contains("during the long test", tuning.RunOutcome);
         Assert.Contains("won't go that high", tuning.RunOutcome);
+        Assert.StartsWith(tuning.RunOutcome!, tuning.Message);
         Assert.DoesNotContain(settings.Current.Tuning.History, e => e.Kind == TuningEventKind.StepBack); // nothing was stepped back
 
         // The next search on this card tries nothing at or above where the PC stopped, and proves the most under it.
@@ -494,6 +495,7 @@ public class Release200ViewModelTests
         Assert.True(card.Applied.IsStock);
         Assert.Null(settings.Current.Tuning.Search);
         Assert.StartsWith("The search stopped: Direct3D: the device stopped answering", tuning.RunOutcome);
+        Assert.Equal(tuning.RunOutcome, tuning.Message);
         Assert.False(tuning.IsRunning);
         settings.Dispose();
     }
