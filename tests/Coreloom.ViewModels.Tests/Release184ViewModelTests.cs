@@ -32,14 +32,13 @@ public class Release184ViewModelTests
     }
 
     [Fact]
-    public void TheGamingPage_HasTwelveBoosts_TheShaderCachesAmongThem_AndNoFrameLimiter()
+    public void TheGamingPage_HasItsBoosts_TheShaderCachesAmongThem_AndNoFrameLimiter()
     {
         var (page, _, settings) = Create();
         Assert.Equal(
         [
-            "Hardware-accelerated GPU scheduling", "Ultimate Performance power plan", "Game Mode", "Optimizations for windowed games",
-            "No background recording", "Maximum graphics card performance", "G-SYNC & adaptive refresh", "NVIDIA shader cache",
-            "Keep shader caches", "CPU cache optimization", "Intelligent VRAM management", "Intelligent CPU core scheduling",
+            "Hardware GPU scheduling", "Game Mode", "Windowed game optimizations", "No background recording", "G-SYNC & adaptive refresh",
+            "NVIDIA shader cache", "Keep shader caches", "CPU cache optimization", "Intelligent VRAM management", "Intelligent CPU core scheduling",
         ], page.Boosts.Select(b => b.Title));
         Assert.All(page.Boosts, b => Assert.True(b.HasCategory));
         Assert.Equal("CPU performance", page.CacheOptimizationBoost.Category); // 1.8.5, in 1.8.4's DirectStorage check's place

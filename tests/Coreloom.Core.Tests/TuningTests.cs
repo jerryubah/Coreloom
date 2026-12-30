@@ -44,21 +44,6 @@ public class TuningTests
     public void Cards_AreRecognisedForTheirPresets(string name, string? family) => Assert.Equal(family, TuningPresets.Identify(name)?.Name);
 
     [Fact]
-    public void ACardsPresets_AreStockTwoUndervoltsAndTwoOverclocks()
-    {
-        var presets = TuningPresets.For("NVIDIA GeForce RTX 5090");
-        Assert.Equal(["stock", "undervolt", "quiet", "overclock", "performance"], presets.Select(p => p.Id));
-        Assert.True(presets[0].Tune.IsStock);
-        Assert.All(presets.Where(p => p.Kind == TuningPresetKind.Undervolt), p => Assert.True(p.Tune.IsUndervolt && p.Tune.CoreOffsetMHz > 0));
-        Assert.All(presets.Where(p => p.Kind == TuningPresetKind.Overclock), p => Assert.Equal(0, p.Tune.MaxClockMHz));
-        Assert.Empty(TuningPresets.For("Intel Arc A770"));
-        foreach (string card in new[] { "RTX 5090", "RTX 5080", "RTX 5070 Ti", "RTX 4090", "RTX 3080", "RTX 2080", "GTX 1660" })
-        {
-            Assert.All(TuningPresets.For(card), p => Assert.Equal(0, p.Tune.CoreOffsetMHz % GpuTuneLimits.CoreStep)); // what the card gets
-        }
-    }
-
-    [Fact]
     public void TheCurve_IsRaisedByTheOffset_AndFlattenedByTheCap()
     {
         var tune = new GpuTune { CoreOffsetMHz = 225, MaxClockMHz = 2700 };

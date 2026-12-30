@@ -201,9 +201,6 @@ public sealed class CoreSchedulingController : ObservableObject
     /// <summary>A badge for the card ("Ryzen X3D", "Hybrid", "Multi-CCD").</summary>
     public string BadgeText => Layout.IsVCache ? "Ryzen X3D" : Layout.IsHybrid ? "Hybrid" : Layout.HasChoice ? "Multi-CCD" : "One CCD";
 
-    /// <summary>On a multi-CCD Ryzen X3D with AMD's driver, Ultimate Performance stops the core parking that driver relies on.</summary>
-    public bool ParkingMatters => Layout.IsVCache && _amd.Driver != ServiceState.Missing;
-
     public ObservableCollection<CoreGroupViewModel> Groups { get; } = [];
 
     public ObservableCollection<CoreCheckRow> Checks { get; } = [];
@@ -420,7 +417,6 @@ public sealed class CoreSchedulingController : ObservableObject
         }
 
         OnPropertyChanged(nameof(HasChecks));
-        OnPropertyChanged(nameof(ParkingMatters));
         Changed();
     }
 

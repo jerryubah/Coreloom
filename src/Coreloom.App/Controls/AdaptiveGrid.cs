@@ -45,6 +45,10 @@ public sealed class AdaptiveGrid : Panel
         nameof(BalanceRows), typeof(bool), typeof(AdaptiveGrid),
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsMeasure));
 
+    public static readonly DependencyProperty EvenRowsProperty = DependencyProperty.Register(
+        nameof(EvenRows), typeof(bool), typeof(AdaptiveGrid),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsMeasure));
+
     public static readonly DependencyProperty FillHeightProperty = DependencyProperty.Register(
         nameof(FillHeight), typeof(bool), typeof(AdaptiveGrid),
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsMeasure));
@@ -129,6 +133,16 @@ public sealed class AdaptiveGrid : Panel
     }
 
     /// <summary>
+    /// Only column counts that fill every row (ten cards in five, two or one columns), so every card is as wide as the
+    /// others and the grid ends on one straight line.
+    /// </summary>
+    public bool EvenRows
+    {
+        get => (bool)GetValue(EvenRowsProperty);
+        set => SetValue(EvenRowsProperty, value);
+    }
+
+    /// <summary>
     /// Given more height than its items need (a card stretched beside a taller one), use fewer columns, down to one, as
     /// long as they still fit: the items spread out to fill the height instead of leaving it empty.
     /// </summary>
@@ -165,6 +179,12 @@ public sealed class AdaptiveGrid : Panel
                 columns = balanced;
                 columnWidth = CardColumns.ColumnWidth(width, spacing, columns, MaxColumnWidth);
             }
+        }
+
+        if (EvenRows && CardColumns.Even(visible.Count, columns) is int even && even != columns)
+        {
+            columns = even;
+            columnWidth = CardColumns.ColumnWidth(width, spacing, columns, MaxColumnWidth);
         }
 
         double height = MeasureAt(visible, columns, columnWidth, spacing);

@@ -83,6 +83,9 @@ public sealed class TuningSettings
     /// <summary>Tunings that passed the long stability test on this card (newest first).</summary>
     public List<ProvenTuning> Proven { get; set; } = [];
 
+    /// <summary>What each preset's search found on this card (since 2.1.0): one a goal and card, newest first.</summary>
+    public List<FoundTuning> Found { get; set; } = [];
+
     /// <summary>Where the PC stopped during a search: the next search on that card doesn't go that high.</summary>
     public TuningCrashPoint? CrashPoint { get; set; }
 
@@ -121,11 +124,32 @@ public sealed class TuningSettings
         ArgumentNullException.ThrowIfNull(proof);
         Proven.RemoveAll(p => p.Tune == proof.Tune && string.Equals(p.Card, proof.Card, StringComparison.OrdinalIgnoreCase));
         Proven.Insert(0, proof);
-        if (Proven.Count > 12)
+        for (int i = Proven.Count - 1; i > 0 && Proven.Count > MaxProven; i--)
         {
-            Proven.RemoveRange(12, Proven.Count - 12);
+            // The oldest go first, but never the proof of what a preset or the card uses now.
+            if (Proven[i].Tune != Applied && !Found.Any(f => f.Tune == Proven[i].Tune))
+            {
+                Proven.RemoveAt(i);
+            }
         }
     }
+
+    private const int MaxProven = 12;
+
+    /// <summary>What the preset for <paramref name="goal"/> found on this card, or null.</summary>
+    public FoundTuning? FoundFor(TuningGoal goal, string? card) =>
+        Found.FirstOrDefault(f => f.Goal == goal && SameCard(f.Card, card));
+
+    /// <summary>Keeps what a preset's search found, in place of what it found before.</summary>
+    public void KeepFound(FoundTuning found)
+    {
+        ArgumentNullException.ThrowIfNull(found);
+        Found.RemoveAll(f => f.Goal == found.Goal && SameCard(f.Card, found.Card));
+        Found.Insert(0, found);
+    }
+
+    private static bool SameCard(string? a, string? b) =>
+        string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b) || string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     internal void Normalize()
     {
@@ -133,7 +157,8 @@ public sealed class TuningSettings
         FanCurve = FanCurves.Normalize(FanCurve);
         CustomPresets = [.. (CustomPresets ?? []).Where(p => p is not null && !string.IsNullOrWhiteSpace(p.Name)).Take(30)];
         History = [.. (History ?? []).Where(e => e is not null).Take(60)];
-        Proven = [.. (Proven ?? []).Where(p => p is not null && p.Tune is not null).Take(12)];
+        Proven = [.. (Proven ?? []).Where(p => p is not null && p.Tune is not null).Take(MaxProven + 8)];
+        Found = [.. (Found ?? []).Where(f => f is not null && f.Tune is not null && TuningGoals.Info(f.Goal) is not null).DistinctBy(f => (f.Goal, f.Card)).Take(16)];
         GameCrashes = Math.Max(0, GameCrashes);
         StepsBack = Math.Max(0, StepsBack);
         TargetScore = Math.Clamp(TargetScore, 0, 10_000_000);
@@ -154,6 +179,45 @@ public sealed class TuningSettings
         {
             MigrateFromOlder();
             Revision = CurrentRevision;
+        }
+
+        AdoptProven();
+    }
+
+    /// <summary>
+    /// 2.0.x's proven tunings become the presets' results (since 2.1.0), so nobody has to search again for what their
+    /// card has already proven: the search for a score target is Balanced's, and a proven overclock above it that also
+    /// reaches the target is Performance's. A preset that has a result keeps it.
+    /// </summary>
+    private void AdoptProven()
+    {
+        foreach (string? card in Proven.Select(p => p.Card).Distinct(StringComparer.OrdinalIgnoreCase).ToList())
+        {
+            var measured = Proven.Where(p => string.Equals(p.Card, card, StringComparison.OrdinalIgnoreCase)
+                && p.Goal is null && !p.SteppedBack && !p.Tune.IsStock && p.Scores.Count > 0).ToList();
+            var searched = measured.FirstOrDefault(p => p.Target > 0 && !p.Tune.IsUndervolt && p.Tune.PowerPercent >= 100);
+            if (searched is not null && FoundFor(TuningGoal.Balanced, card) is null)
+            {
+                KeepFound(FoundTuning.From(TuningGoal.Balanced, searched, searched.Target));
+                if (Applied == searched.Tune && AppliedName == "Score target")
+                {
+                    AppliedName = TuningGoals.Balanced.Name; // what 2.0.x called it
+                }
+            }
+
+            if (TargetScore <= 0)
+            {
+                continue;
+            }
+
+            var most = measured
+                .Where(p => p != searched && !p.Tune.IsUndervolt && p.Tune.PowerPercent >= 100 && p.Scores.Min() >= TargetScore
+                    && (searched is null || (p.Tune.CoreOffsetMHz >= searched.Tune.CoreOffsetMHz && p.Tune.MemoryOffsetMHz >= searched.Tune.MemoryOffsetMHz)))
+                .MaxBy(p => p.Scores.Min());
+            if (most is not null && FoundFor(TuningGoal.Performance, card) is null)
+            {
+                KeepFound(FoundTuning.From(TuningGoal.Performance, most, TargetScore));
+            }
         }
     }
 
@@ -229,4 +293,64 @@ public sealed record ProvenTuning
 
     /// <summary>Stepped back from a proven tuning by the stabilizer (not tested itself).</summary>
     public bool SteppedBack { get; init; }
+
+    /// <summary>The preset it was found for (null: a stability test of other settings, or proven by 2.0.x).</summary>
+    public TuningGoal? Goal { get; init; }
+
+    /// <summary>The card's average power during the long test, and at stock in the same search (0 = not read).</summary>
+    public double Watts { get; init; }
+
+    public double StockWatts { get; init; }
+
+    /// <summary>The card's score at its own settings in the same search (0 = not measured).</summary>
+    public double StockScore { get; init; }
+}
+
+/// <summary>What a preset's search found on a card (since 2.1.0): applied from the preset without searching again.</summary>
+public sealed record FoundTuning
+{
+    public TuningGoal Goal { get; init; }
+
+    public string? Card { get; init; }
+
+    public GpuTune Tune { get; init; } = GpuTune.Stock;
+
+    /// <summary>The target it was found for.</summary>
+    public int Target { get; init; }
+
+    public DateTimeOffset At { get; init; }
+
+    public int Minutes { get; init; }
+
+    /// <summary>The lowest of the three runs with the card hot (0 = not measured with these settings).</summary>
+    public double Score { get; init; }
+
+    public double StockScore { get; init; }
+
+    public double Watts { get; init; }
+
+    public double StockWatts { get; init; }
+
+    /// <summary>The stabilizer stepped it back since: the score and power are from before that.</summary>
+    public bool SteppedBack { get; init; }
+
+    public bool Reaches(int target) => target <= 0 || Score >= target;
+
+    public static FoundTuning From(TuningGoal goal, ProvenTuning proof, int target)
+    {
+        ArgumentNullException.ThrowIfNull(proof);
+        return new FoundTuning
+        {
+            Goal = goal,
+            Card = proof.Card,
+            Tune = proof.Tune,
+            Target = target,
+            At = proof.At,
+            Minutes = proof.Minutes,
+            Score = proof.Scores.Count > 0 ? proof.Scores.Min() : 0,
+            StockScore = proof.StockScore,
+            Watts = proof.Watts,
+            StockWatts = proof.StockWatts,
+        };
+    }
 }

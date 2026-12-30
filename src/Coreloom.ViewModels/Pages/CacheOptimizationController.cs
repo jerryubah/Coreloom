@@ -78,7 +78,7 @@ public sealed class CacheOptimizationController : ObservableObject
 
             if (_gameName is null)
             {
-                return "On · waiting for a game from your library.";
+                return "Waiting for a game from your library.";
             }
 
             return _target is { Group: { } group }

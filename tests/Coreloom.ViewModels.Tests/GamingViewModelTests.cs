@@ -37,11 +37,9 @@ internal sealed class FakeGaming : IGamingService
     public Dictionary<GamingTweak, TweakStatus> Tweaks { get; } = new()
     {
         [GamingTweak.GpuScheduling] = new(true, false),
-        [GamingTweak.UltimatePower] = new(true, false),
         [GamingTweak.GameMode] = new(true, true),
         [GamingTweak.WindowedOptimizations] = new(true, false),
         [GamingTweak.NoBackgroundRecording] = new(true, true),
-        [GamingTweak.MaxGpuPerformance] = new(true, false),
         [GamingTweak.GSync] = new(true, false),
         [GamingTweak.ShaderCache] = new(true, false),
         [GamingTweak.KeepShaderCaches] = new(true, false),
@@ -87,6 +85,7 @@ internal sealed class FakeGaming : IGamingService
         }
 
         settings.ReflexRetired = true;
+        settings.PowerBoostsRetired = true; // 2.1.0's one-time clean-up of the two power boosts
         return Task.FromResult(StatusNow());
     }
 
@@ -118,11 +117,6 @@ internal sealed class FakeGaming : IGamingService
         {
             Tweaks[tweak] = new TweakStatus(true, on, NeedsRestart: true);
             return Task.FromResult(new TweakResult(true, "Restart to finish.", NeedsRestart: true));
-        }
-
-        if (tweak == GamingTweak.UltimatePower && on)
-        {
-            settings.PreviousPowerPlan = PowerPlans.Balanced.ToString();
         }
 
         if (tweak == GamingTweak.ShaderCache)
@@ -352,11 +346,11 @@ public class GamingViewModelTests
     public async Task Boosts_ShowState_AndBoostNowTurnsOnTheRest()
     {
         var (page, fake, settings) = Create();
-        Assert.Equal(12, page.Boosts.Count);
-        Assert.Equal(10, page.BoostsAvailable); // core scheduling and cache optimization have no cores to choose between on this test PC
+        Assert.Equal(10, page.Boosts.Count);
+        Assert.Equal(8, page.BoostsAvailable); // core scheduling and cache optimization have no cores to choose between on this test PC
         Assert.Equal(2, page.BoostsOn); // Game Mode and no background recording
-        Assert.Equal("2/10", page.ReadinessText);
-        Assert.Contains("8 boosts can make", page.HeroTitle);
+        Assert.Equal("2/8", page.ReadinessText);
+        Assert.Contains("6 boosts can make", page.HeroTitle);
         Assert.True(page.Boosts.Single(b => b.Tweak == GamingTweak.GameMode).IsOn);
 
         await page.ApplyAllCommand.ExecuteAsync(null);
@@ -366,12 +360,11 @@ public class GamingViewModelTests
         Assert.True(page.VramBoost.IsOn);
         Assert.True(settings.Current.Gaming.VramManagement);
         Assert.False(page.CacheOptimizationBoost.IsOn); // not available here either
-        Assert.Equal(10, page.BoostsOn);
+        Assert.Equal(8, page.BoostsOn);
         Assert.True(page.AllBoostsOn);
         Assert.True(page.RestartPending);
         Assert.Equal("Restart Windows to finish.", page.Boosts.Single(b => b.Tweak == GamingTweak.GpuScheduling).Message);
-        Assert.Contains("Turned on 8 boosts. Restart Windows to finish.", page.HeroMessage);
-        Assert.Equal(PowerPlans.Balanced.ToString(), settings.Current.Gaming.PreviousPowerPlan); // saved to restore later
+        Assert.Contains("Turned on 6 boosts. Restart Windows to finish.", page.HeroMessage);
         Assert.False(page.ApplyAllCommand.CanExecute(null));
         settings.Dispose();
     }
@@ -469,11 +462,11 @@ public class GamingViewModelTests
     [Fact]
     public async Task ARefusedChange_FlipsTheSwitchBack_AndSaysWhy()
     {
-        var (page, fake, settings) = Create(f => f.Refuse = GamingTweak.UltimatePower);
-        var power = page.Boosts.Single(b => b.Tweak == GamingTweak.UltimatePower);
+        var (page, fake, settings) = Create(f => f.Refuse = GamingTweak.GSync);
+        var power = page.Boosts.Single(b => b.Tweak == GamingTweak.GSync);
         power.IsOn = true;
         await Task.Yield();
-        Assert.False(fake.Tweaks[GamingTweak.UltimatePower].IsOn);
+        Assert.False(fake.Tweaks[GamingTweak.GSync].IsOn);
         Assert.False(power.IsOn);
         Assert.False(power.IsBusy);
         Assert.Equal("Windows didn't allow the change.", power.Message);
@@ -626,8 +619,8 @@ public class GamingViewModelTests
     public async Task WhatASwitchDid_LeavesAfterFiveSeconds_AndItsStatusStays()
     {
         using var timer = new ManualDismissals();
-        var (page, fake, settings) = Create(f => f.Refuse = GamingTweak.UltimatePower);
-        var power = page.Boosts.Single(b => b.Tweak == GamingTweak.UltimatePower);
+        var (page, fake, settings) = Create(f => f.Refuse = GamingTweak.GSync);
+        var power = page.Boosts.Single(b => b.Tweak == GamingTweak.GSync);
         string? note = power.Message;
         power.IsOn = true;
         await Task.Yield();

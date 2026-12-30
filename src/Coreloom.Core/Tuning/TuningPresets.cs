@@ -1,23 +1,5 @@
 namespace Coreloom.Core.Tuning;
 
-public enum TuningPresetKind
-{
-    /// <summary>The card's own settings.</summary>
-    Stock,
-
-    /// <summary>The same clocks (or nearly) at a lower voltage: cooler, quieter, less power.</summary>
-    Undervolt,
-
-    /// <summary>Higher clocks.</summary>
-    Overclock,
-
-    /// <summary>The user's own (from results they found or tested).</summary>
-    Custom,
-}
-
-/// <summary>A ready-made tuning for a card, or one the user saved.</summary>
-public sealed record TuningPreset(string Id, string Name, TuningPresetKind Kind, string Summary, GpuTune Tune);
-
 /// <summary>A preset the user saved: their own name and values, and where the values came from.</summary>
 public sealed record CustomTuningPreset
 {
@@ -32,11 +14,9 @@ public sealed record CustomTuningPreset
 }
 
 /// <summary>
-/// Ready-made tunings per NVIDIA card (since 1.9.6): starting points from results commonly reported for each model
-/// (an undervolt to the card's usual gaming clock at about 0.90–0.95 V on 40 and 50 series cards, 0.85–0.90 V on 30
-/// series; overclocks a little under what most samples hold). They are deliberately on the careful side of those
-/// results: every card is different, so Coreloom checks a preset with a short stability test when it is applied, and
-/// the stabilizer steps it back if a game or the driver ever crashes with it.
+/// What's commonly reported for each NVIDIA card (since 1.9.6): the undervolt (clock cap and core offset) and the
+/// overclocks most samples hold, a little on the careful side. Up to 2.0.1 these were the page's presets; since 2.1.0
+/// the presets are found on the user's own card (<see cref="TuningGoals"/>), and these say how far each one goes.
 /// </summary>
 public static class TuningPresets
 {
@@ -114,31 +94,5 @@ public static class TuningPresets
         }
 
         return null;
-    }
-
-    /// <summary>The presets for a card: stock, two undervolts and two overclocks (empty for a card Coreloom doesn't know).</summary>
-    public static IReadOnlyList<TuningPreset> For(string? gpuName)
-    {
-        if (Identify(gpuName) is not { } f)
-        {
-            return [];
-        }
-
-        return
-        [
-            new("stock", "Stock", TuningPresetKind.Stock, "The card's own clocks, voltage and power limit.", GpuTune.Stock),
-            new("undervolt", "Efficient undervolt", TuningPresetKind.Undervolt,
-                $"Holds {f.UndervoltCap:N0} MHz at {f.Voltage} instead of the full boost voltage: about the same frame rate, noticeably less heat and power.",
-                new GpuTune { CoreOffsetMHz = f.UndervoltOffset, MaxClockMHz = f.UndervoltCap }),
-            new("quiet", "Quiet undervolt", TuningPresetKind.Undervolt,
-                $"Caps the core at {f.QuietCap:N0} MHz with the same lower voltage and 85 % power: a few percent slower, much cooler and quieter.",
-                new GpuTune { CoreOffsetMHz = f.UndervoltOffset, MaxClockMHz = f.QuietCap, PowerPercent = 85 }),
-            new("overclock", "Balanced overclock", TuningPresetKind.Overclock,
-                $"+{f.OcCore} MHz core and +{f.OcMemory:N0} MHz memory, which most {f.Name} cards hold.",
-                new GpuTune { CoreOffsetMHz = f.OcCore, MemoryOffsetMHz = f.OcMemory }),
-            new("performance", "Performance overclock", TuningPresetKind.Overclock,
-                $"+{f.MaxCore} MHz core, +{f.MaxMemory:N0} MHz memory and the highest power limit the card's firmware allows: the most speed, more heat.",
-                new GpuTune { CoreOffsetMHz = f.MaxCore, MemoryOffsetMHz = f.MaxMemory, PowerPercent = 999 }),
-        ];
     }
 }

@@ -67,7 +67,7 @@ public class Release185ViewModelTests
         boost.IsOn = true;
         await Task.Yield();
         Assert.True(settings.Current.Gaming.CacheOptimization);
-        Assert.Equal("On · waiting for a game from your library.", boost.Recommendation);
+        Assert.Equal("Waiting for a game from your library.", boost.Recommendation);
         Assert.Equal(ColorKeys.ToneCool, boost.ColorKey);
 
         // A program that isn't a library game moves nothing.
@@ -112,7 +112,7 @@ public class Release185ViewModelTests
         Assert.Equal(All, cores.Processes[104].Process);
         Assert.Equal(0xFFUL, cores.Processes[102].Process);
         Assert.Null(cache.GameName);
-        Assert.Equal("On · waiting for a game from your library.", boost.Recommendation);
+        Assert.Equal("Waiting for a game from your library.", boost.Recommendation);
         settings.Dispose();
     }
 

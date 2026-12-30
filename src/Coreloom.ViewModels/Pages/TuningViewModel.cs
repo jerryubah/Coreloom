@@ -8,57 +8,32 @@ using Coreloom.ViewModels.Services;
 
 namespace Coreloom.ViewModels.Pages;
 
-/// <summary>A preset on the page: one of the card's ready-made ones, or the user's own.</summary>
+/// <summary>One of the user's own presets: values they set in Curves &amp; fans, applied after a short check.</summary>
 public sealed class TuningPresetViewModel : ObservableObject
 {
     private bool _isApplied;
     private bool _isProven;
 
-    public TuningPresetViewModel(string id, string name, TuningPresetKind kind, string summary, GpuTune tune, TuningViewModel owner)
+    public TuningPresetViewModel(string id, string name, string summary, GpuTune tune, TuningViewModel owner)
     {
         Id = id;
         Name = name;
-        Kind = kind;
-        Summary = KeepUnits(summary);
+        Summary = summary;
         Tune = tune;
         ApplyCommand = new AsyncRelayCommand(() => owner.ApplyPresetAsync(this), () => !owner.IsBusy);
-        DeleteCommand = new RelayCommand(() => owner.DeletePreset(this), () => IsCustom);
+        DeleteCommand = new RelayCommand(() => owner.DeletePreset(this));
     }
 
     public string Id { get; }
 
     public string Name { get; }
 
-    public TuningPresetKind Kind { get; }
-
     public string Summary { get; }
 
     public GpuTune Tune { get; }
 
-    /// <summary>The values, each number kept on one line with its unit so a narrow card wraps between them.</summary>
-    public string Values => Tune.IsStock ? "No offsets · the card's own limits" : KeepUnits(Tune.Describe());
-
-    /// <summary>Keeps each number on one line with its unit ("2,700 MHz", "0.90 V", "85 %"), so a narrow card wraps between them.</summary>
-    internal static string KeepUnits(string text) =>
-        System.Text.RegularExpressions.Regex.Replace(text, @"(\d) (MHz|V|W|%|°C)(?![\p{L}])", "$1\u00A0$2");
-
-    public string KindText => Kind switch
-    {
-        TuningPresetKind.Undervolt => "Undervolt",
-        TuningPresetKind.Overclock => "Overclock",
-        TuningPresetKind.Custom => "Yours",
-        _ => "Stock",
-    };
-
-    public string IconKey => Kind switch
-    {
-        TuningPresetKind.Undervolt => "Icon.Power",
-        TuningPresetKind.Overclock => "Icon.Rocket",
-        TuningPresetKind.Custom => "Icon.Edit",
-        _ => "Icon.Gpu",
-    };
-
-    public bool IsCustom => Kind == TuningPresetKind.Custom;
+    /// <summary>The values in words, the same way as in the activity log.</summary>
+    public string Values => Tune.IsStock ? "Your card's own settings" : string.Join(", ", Tune.Describe().Split(" · "));
 
     public bool IsApplied
     {
@@ -117,9 +92,10 @@ public sealed class TuningEventViewModel
 
 /// <summary>
 /// The Gaming page's Overclocking &amp; Undervolting section (1.9.6–1.9.8, rebuilt in 2.0.0; Windows, NVIDIA cards):
-/// a score target that finds the smallest overclock reaching a GPU benchmark score and proves it with a long stability
-/// test, presets for the card and the user's own, the automatic undervolt, the voltage/frequency curve and manual
-/// values, a fan curve, and the stabilizer, which steps a tuning back one notch only when the card itself fails with it
+/// a score target, four presets that each find settings reaching it on the user's own card (two undervolts, the smallest
+/// overclock and the most the card holds; since 2.1.0) and prove them with a long stability test, the user's own
+/// presets, the voltage/frequency curve and manual values, a fan curve, and the stabilizer, which steps a tuning back
+/// one notch only when the card itself fails with it
 /// (see <see cref="CardFaults"/>). Only a tuning that passed the long test comes back after a restart. Nothing sets a
 /// voltage: the card's firmware keeps choosing it, inside its own limits.
 /// </summary>
@@ -180,7 +156,6 @@ public sealed partial class TuningViewModel : ObservableObject
         _latestScore = latestScore;
         _fanPoints = Options.FanCurve;
         ResetCommand = new AsyncRelayCommand(ResetAsync, () => !IsBusy);
-        FindCommand = new AsyncRelayCommand(FindAsync, () => !IsBusy && IsAvailable && TargetScore > 0);
         ProveCommand = new AsyncRelayCommand(ProveAsync, () => !IsBusy && IsAvailable && IsTuned && !IsProven);
         StepUpCommand = new AsyncRelayCommand(StepUpAsync, () => !IsBusy && IsAvailable && CanStepUp);
         StartUndervoltCommand = new AsyncRelayCommand(UndervoltAsync, () => !IsBusy && IsAvailable);
@@ -195,6 +170,7 @@ public sealed partial class TuningViewModel : ObservableObject
         ResetFanCurveCommand = new RelayCommand(() => SetFanPoints(FanCurves.Default));
         _service.Fault += (_, fault) => Post(() => _ = SafelyAsync(() => OnFaultAsync(fault), "Handling a fault"));
         _targetText = Options.TargetScore > 0 ? Options.TargetScore.ToString("N0", CultureInfo.InvariantCulture) : "";
+        Goals = [.. TuningGoals.All.Select(g => new TuningGoalViewModel(g, this))];
         LoadDraft();
         RebuildPresets();
         RebuildHistory();
@@ -255,9 +231,10 @@ public sealed partial class TuningViewModel : ObservableObject
     /// <summary>The card at its own settings, measured warm at the start of the search under way, or of the last one.</summary>
     public string StockScoreText => StockScore is double stock ? ScoreSearch.Number(stock) : "—";
 
-    private double? StockScore =>
+    internal double? StockScore =>
         Options.Search is { BaseScore: > 0 } running ? running.BaseScore
         : Options.LastSearch is { BaseScore: > 0 } last ? last.BaseScore
+        : Options.Found.FirstOrDefault(f => f.StockScore > 0 && SameCard(f.Card)) is { } found ? found.StockScore
         : null;
 
     private ProvenTuning? Proof => IsTuned ? Options.ProofOf(Options.Applied, _status.Card) : null;
@@ -283,16 +260,16 @@ public sealed partial class TuningViewModel : ObservableObject
 
             if (Proof is not { } p)
             {
-                return $"Checked for {CheckSeconds} seconds only. Run the stability test ({Options.TestMinutes} minutes) before long gaming sessions; only a proven tuning comes back after a restart.";
+                return $"Checked for {CheckSeconds} seconds only. Run the {Options.TestMinutes}-minute stability test before long gaming sessions: only proven settings come back after a restart.";
             }
 
             string when = p.At.ToLocalTime().ToString("MMM d", CultureInfo.InvariantCulture);
             if (p.SteppedBack)
             {
-                return $"Stepped back one notch on {when} from a tuning that passed the stability test.";
+                return $"Stepped back one notch on {when} from settings that passed the stability test.";
             }
 
-            string scores = p.Scores.Count > 0 ? $"; scored {ScoreSearch.Range(p.Scores)} hot" : "";
+            string scores = p.Scores.Count > 0 ? $", then scored {ScoreSearch.Range(p.Scores)} with the card hot" : "";
             return $"Passed a {p.Minutes}-minute stability test on {when}{scores}.";
         }
     }
@@ -310,7 +287,7 @@ public sealed partial class TuningViewModel : ObservableObject
             double minutes = Options.GameMinutes + _pendingGameMinutes;
             if (minutes < 1)
             {
-                return "No games played with these settings yet.";
+                return "No games played with them yet.";
             }
 
             int total = (int)Math.Round(minutes);
@@ -321,44 +298,124 @@ public sealed partial class TuningViewModel : ObservableObject
                 1 => "stepped back once",
                 int n => $"stepped back {n} times",
             };
-            return $"{played} of games with these settings, {faults}.";
+            return $"{played} of games since, {faults}.";
         }
     }
 
-    public string LiveText
+    // ---- The section's banner (since 2.1.0) ----------------------------------------------------------------------
+
+    /// <summary>What the card does now, in a line: "8.3 % faster than stock, on 146 W less".</summary>
+    public string HeroTitle
     {
         get
         {
-            var s = _status;
-            var parts = new List<string>();
-            if (s.CoreClock is int clock)
+            if (IsRunning)
             {
-                parts.Add($"{clock.ToString("N0", CultureInfo.InvariantCulture)} MHz");
+                return RunTitle;
             }
 
-            if (s.MilliVolts is double mv && mv > 0)
+            if (_underTest is not null)
             {
-                parts.Add($"{mv / 1000:0.000} V");
+                return "Checking your settings";
             }
 
-            if (s.Temperature is double t)
+            if (!IsTuned)
             {
-                parts.Add($"{t:0} °C");
+                return "Your card runs at stock";
             }
 
-            if (s.PowerWatts is double w)
+            if (Proof is not { Scores.Count: > 0 } p)
             {
-                parts.Add($"{w:0} W");
+                return IsProven ? $"{AppliedName}, stepped back one notch" : $"{AppliedName} isn't proven yet";
             }
 
-            if (s.FanPercent is int fan)
+            double stock = p.StockScore > 0 ? p.StockScore : StockScore ?? 0;
+            if (stock <= 0)
             {
-                parts.Add($"fans {fan} %");
+                return $"{ScoreSearch.Number(p.Scores.Min())} points, proven";
             }
 
-            return parts.Count == 0 ? "" : string.Join("  ·  ", parts);
+            double gain = ((p.Scores.Min() / stock) - 1) * 100;
+            string speed = Math.Abs(gain) < 0.1 ? "As fast as stock" : $"{Math.Abs(gain).ToString("0.0", CultureInfo.InvariantCulture)} % {(gain > 0 ? "faster" : "slower")} than stock";
+            double less = p.Watts > 0 && p.StockWatts > 0 ? p.StockWatts - p.Watts : 0;
+            return less >= 5 ? $"{speed}, on {less:0} W less" : speed;
         }
     }
+
+    /// <summary>The step under way, what proved the settings and the games since, or what to do first.</summary>
+    public string HeroDetail =>
+        IsRunning ? RunStep
+        : _underTest is { } testing ? $"{CheckSeconds} seconds of load at {(testing.IsStock ? "your card's own settings" : testing.Describe())}."
+        : !IsTuned ? TargetScore > 0
+            ? "Pick a preset below. Each one finds settings on your card that reach your score target, then proves them with a long test."
+            : "Set the score you want, then pick a preset below. Each one finds settings on your card that reach it."
+        : IsProven ? $"{ProofText} {GameTimeText}"
+        : ProofText;
+
+    /// <summary>The dial's scale: from a little under the card's stock score to a little over the target.</summary>
+    private (double Low, double High)? Scale
+    {
+        get
+        {
+            double score = ShownScore ?? 0;
+            var known = new[] { StockScore ?? LatestScore ?? 0, TargetScore, score }.Where(v => v > 0).ToList();
+            if (known.Count == 0)
+            {
+                return null;
+            }
+
+            double step = known.Max() >= 100_000 ? 10_000 : known.Max() >= 10_000 ? 1_000 : 100;
+            double low = Math.Floor(known.Min() * 0.9 / step) * step;
+            double high = Math.Ceiling(known.Max() * 1.03 / step) * step;
+            return high > low ? (low, high) : null;
+        }
+    }
+
+    /// <summary>The score of what's on the card: proven hot, or the card's own at stock.</summary>
+    private double? ShownScore => _underTest is not null ? null
+        : IsTuned ? Proof is { Scores.Count: > 0 } p ? p.Scores.Min() : ApproximateScore
+        : StockScore ?? LatestScore;
+
+    private double? ApproximateScore => Proof is not null && Options.LastSearch is { } last ? ScoreSearch.ScoreAt(last.Points, Options.Applied) : null;
+
+    private double Place(double score) => Scale is { } s && score > 0 ? Math.Clamp((score - s.Low) / (s.High - s.Low), 0, 1) : double.NaN;
+
+    /// <summary>0…1: the score on the dial, or how far a search is while one runs.</summary>
+    public double DialValue => IsRunning ? RunProgress : ShownScore is double score && Place(score) is double at && double.IsFinite(at) ? at : 0;
+
+    /// <summary>Where the target sits on the dial (NaN: not shown).</summary>
+    public double DialTarget => !IsRunning && TargetScore > 0 ? Place(TargetScore) : double.NaN;
+
+    /// <summary>Where the card's stock score sits, once something else is on the dial.</summary>
+    public double DialStock => !IsRunning && IsTuned && StockScore is double stock ? Place(stock) : double.NaN;
+
+    public string? DialStart => IsRunning ? null : Scale is { } s ? Short(s.Low) : null;
+
+    public string? DialEnd => IsRunning ? null : Scale is { } s ? Short(s.High) : null;
+
+    public string DialText => IsRunning ? $"{Math.Floor(RunProgress * 100):0} %" : ShownScore is double score ? ScoreSearch.Number(score) : "—";
+
+    public string DialCaption => IsRunning ? "done"
+        : ShownScore is null ? IsTuned ? "not measured" : "no score yet"
+        : !IsTuned ? "stock score"
+        : Proof is { Scores.Count: > 0 } ? "proven score" : "about, in the search";
+
+    private static string Short(double score) => score >= 10_000 ? $"{score / 1000:0}k" : ScoreSearch.Number(score);
+
+    // ---- The card now ------------------------------------------------------------------------------------------------
+
+    public string ClockText => _status.CoreClock is int mhz ? $"{mhz.ToString("N0", CultureInfo.InvariantCulture)} MHz" : "—";
+
+    public string VoltageText => _status.MilliVolts is double mv && mv > 0 ? $"{(mv / 1000).ToString("0.000", CultureInfo.InvariantCulture)} V" : "—";
+
+    public string TemperatureText => _status.Temperature is double c ? $"{c:0} °C" : "—";
+
+    public string PowerText => _status.PowerWatts is double w ? $"{w:0} W" : "—";
+
+    public string FansCaption => _status.FanPercent is int fan ? fan == 0 ? "fans stopped" : $"fans at {fan} %" : "fans not reported";
+
+    /// <summary>"limit 450 W": what the card may use with the tuning on it now.</summary>
+    public string PowerCaption => Limits.DefaultPowerWatts > 0 ? $"limit {Limits.DefaultPowerWatts * _status.Current.PowerPercent / 100:0} W" : "power draw";
 
     /// <summary>The card's temperature now (°C), for the fan graph.</summary>
     public double? Temperature => _status.Temperature;
@@ -419,14 +476,12 @@ public sealed partial class TuningViewModel : ObservableObject
             OnPropertyChanged(nameof(TargetScore));
             OnPropertyChanged(nameof(TargetScoreText));
             OnPropertyChanged(nameof(TargetHint));
-            FindCommand.NotifyCanExecuteChanged();
+            HeroChanged();
+            GoalsChanged();
         }
     }
 
     public int TargetScore => Options.TargetScore;
-
-    /// <summary>What Find settings does, until there's a result to show instead.</summary>
-    public bool ShowFindNote => !IsRunning && !HasRunOutcome;
 
     /// <summary>The card's latest Benchmarking result, as a starting point for the target.</summary>
     public double? LatestScore => _latestScore?.Invoke(_status.Card);
@@ -444,7 +499,7 @@ public sealed partial class TuningViewModel : ObservableObject
             double score = StockScore ?? LatestScore ?? 0;
             if (score <= 0)
             {
-                return "Your card's GPU benchmark score to reach, as the Benchmarking page measures it.";
+                return "The GPU benchmark score to reach, as the Benchmarking page measures it.";
             }
 
             string what = searched ? "stock score" : "latest score";
@@ -473,32 +528,40 @@ public sealed partial class TuningViewModel : ObservableObject
                 _settings.Update(Section, s => s.Tuning.TestMinutes = value);
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(ProofText));
-                OnPropertyChanged(nameof(FindNote));
+                HeroChanged();
+                GoalsChanged();
             }
         }
     }
 
-    public string FindNote =>
-        $"Raises the core and memory in turns, checking and measuring each step, and stops at the smallest overclock that reaches the target. Then the {Options.TestMinutes}-minute stability test and three runs with the card hot.";
+    /// <summary>About how long a preset's search takes: the climb (an undervolt has more steps) and the long test.</summary>
+    internal int FindMinutes(TuningGoal goal) => Options.TestMinutes + (goal == TuningGoal.Balanced ? 15 : 20);
 
     /// <summary>The last search ended proven but under the target: one more step can be tried.</summary>
     public bool CanStepUp => Options.LastSearch is { } last && ScoreSearch.CanStepUp(last) && last.Result == Options.Applied;
 
     // ---- Presets ---------------------------------------------------------------------------------------------
 
-    public ObservableCollection<TuningPresetViewModel> Presets { get; } = [];
+    /// <summary>The four presets, each aiming for the score target its own way (since 2.1.0).</summary>
+    public IReadOnlyList<TuningGoalViewModel> Goals { get; }
+
+    /// <summary>The preset being searched for now.</summary>
+    internal TuningGoal? RunningGoal { get; private set; }
+
+    internal FoundTuning? FoundFor(TuningGoal goal) => Options.FoundFor(goal, _status.Card);
+
+    internal TuningGoalPlan PlanFor(TuningGoal goal) => TuningGoals.Plan(goal, _status.Card, Limits);
+
+    /// <summary>What the preset found (or was stepped back to) is on the card now, from the preset.</summary>
+    internal bool IsOnTheCard(TuningGoalViewModel goal) =>
+        _underTest is null && FoundFor(goal.Goal) is { } found && found.Tune == Options.Applied && (Options.Applied.IsStock || Options.AppliedName == goal.Name);
 
     public ObservableCollection<TuningPresetViewModel> CustomPresets { get; } = [];
 
     public bool HasCustomPresets => CustomPresets.Count > 0;
 
-    public bool HasPresets => Presets.Count > 0;
-
-    public string PresetsTitle => TuningPresets.Identify(_status.Card) is { } family ? $"Presets for the {family.Name}" : "Presets";
-
-    public string PresetsNote => HasPresets
-        ? $"Starting points from results commonly reported for this card. Coreloom checks one for {CheckSeconds} seconds when you apply it; run the stability test before long sessions."
-        : "Coreloom has no ready-made presets for this card yet: the score target and the automatic undervolt find its own values.";
+    /// <summary>The 1.9.6 undervolt, in Curves &amp; fans: only where the presets can't lower the power limit.</summary>
+    public bool ShowAutomaticUndervolt => IsAvailable && Limits.CanCapClock && TuningGoals.Unavailable(TuningGoal.Quiet, Limits) is not null;
 
     public string NewPresetName
     {
@@ -753,7 +816,7 @@ public sealed partial class TuningViewModel : ObservableObject
 
     public bool HasHistory => History.Count > 0;
 
-    /// <summary>The one entry the Stabilizer card shows; the rest are behind Check activity log.</summary>
+    /// <summary>The one entry the page shows; the rest are in the activity log.</summary>
     public TuningEventViewModel? LatestEvent => History.FirstOrDefault();
 
     public bool IsActivityLogOpen
@@ -777,7 +840,8 @@ public sealed partial class TuningViewModel : ObservableObject
             {
                 StopCommand.NotifyCanExecuteChanged();
                 OnPropertyChanged(nameof(CanProve));
-                OnPropertyChanged(nameof(ShowFindNote));
+                HeroChanged();
+                GoalsChanged();
             }
         }
     }
@@ -785,19 +849,38 @@ public sealed partial class TuningViewModel : ObservableObject
     public string RunTitle
     {
         get => _runTitle;
-        private set => SetProperty(ref _runTitle, value);
+        private set
+        {
+            if (SetProperty(ref _runTitle, value))
+            {
+                OnPropertyChanged(nameof(HeroTitle));
+            }
+        }
     }
 
     public string RunStep
     {
         get => _runStep;
-        private set => SetProperty(ref _runStep, value);
+        private set
+        {
+            if (SetProperty(ref _runStep, value))
+            {
+                OnPropertyChanged(nameof(HeroDetail));
+            }
+        }
     }
 
     public double RunProgress
     {
         get => _runProgress;
-        private set => SetProperty(ref _runProgress, value);
+        private set
+        {
+            if (SetProperty(ref _runProgress, value))
+            {
+                OnPropertyChanged(nameof(DialValue));
+                OnPropertyChanged(nameof(DialText));
+            }
+        }
     }
 
     /// <summary>How the last search, test or scan ended, in a sentence (stays until the next one).</summary>
@@ -809,7 +892,6 @@ public sealed partial class TuningViewModel : ObservableObject
             if (SetProperty(ref _runOutcome, value))
             {
                 OnPropertyChanged(nameof(HasRunOutcome));
-                OnPropertyChanged(nameof(ShowFindNote));
             }
         }
     }
@@ -819,12 +901,20 @@ public sealed partial class TuningViewModel : ObservableObject
     /// <summary>What each step found, newest first.</summary>
     public ObservableCollection<string> RunLog { get; } = [];
 
+    public bool HasRunLog => RunLog.Count > 0;
+
+    /// <summary>The latest three, for the banner while a search runs.</summary>
+    public IReadOnlyList<string> LatestSteps => [.. RunLog.Take(3)];
+
+    private void RunLogChanged()
+    {
+        OnPropertyChanged(nameof(HasRunLog));
+        OnPropertyChanged(nameof(LatestSteps));
+    }
+
     // ---- Commands ----------------------------------------------------------------------------------------------------
 
     public IAsyncRelayCommand ResetCommand { get; }
-
-    /// <summary>Find the smallest overclock that reaches the target score, and prove it.</summary>
-    public IAsyncRelayCommand FindCommand { get; }
 
     /// <summary>The long stability test for the tuning applied now.</summary>
     public IAsyncRelayCommand ProveCommand { get; }
@@ -1159,10 +1249,15 @@ public sealed partial class TuningViewModel : ObservableObject
         string card = _status.Card;
         int curve = _status.Curve.Count;
         _status = _service.Status();
-        OnPropertyChanged(nameof(LiveText));
+        foreach (string name in new[] { nameof(ClockText), nameof(VoltageText), nameof(TemperatureText), nameof(PowerText), nameof(FansCaption), nameof(PowerCaption) })
+        {
+            OnPropertyChanged(name);
+        }
+
         OnPropertyChanged(nameof(Temperature));
         OnPropertyChanged(nameof(FanSummary));
         OnPropertyChanged(nameof(GameTimeText));
+        OnPropertyChanged(nameof(HeroDetail));
         if (wasAvailable != _status.Available || card != _status.Card || curve != _status.Curve.Count)
         {
             OnPropertyChanged(nameof(IsAvailable));
@@ -1177,6 +1272,7 @@ public sealed partial class TuningViewModel : ObservableObject
             OnPropertyChanged(nameof(HasCurve));
             OnPropertyChanged(nameof(StockCurve));
             OnPropertyChanged(nameof(TargetHint));
+            OnPropertyChanged(nameof(ShowAutomaticUndervolt));
             RebuildPresets();
             DraftChanged();
             ProofChanged();
@@ -1235,6 +1331,7 @@ public sealed partial class TuningViewModel : ObservableObject
 
         _lastGameTick = counting ? now : null;
         OnPropertyChanged(nameof(GameTimeText));
+        OnPropertyChanged(nameof(HeroDetail));
     }
 
     private void FlushGameMinutes()
@@ -1261,6 +1358,44 @@ public sealed partial class TuningViewModel : ObservableObject
         }
 
         await ApplyCheckedAsync(tune, preset.Name);
+    }
+
+    /// <summary>What a preset found goes on the card at once: it passed the long test here, so it isn't checked again.</summary>
+    internal async Task ApplyGoalAsync(TuningGoalViewModel goal)
+    {
+        if (FoundFor(goal.Goal) is not { } found)
+        {
+            return;
+        }
+
+        if (found.Tune.IsStock)
+        {
+            await ResetAsync();
+            Say($"Your card reaches {ScoreSearch.Number(found.Target)} at its own settings, so {goal.Name} leaves it at stock.");
+            return;
+        }
+
+        var tune = Limits.Clamp(found.Tune);
+        if (Options.ProofOf(tune, _status.Card) is null)
+        {
+            await ApplyCheckedAsync(tune, goal.Name); // its proof is gone (settings edited by hand): checked like any other
+            return;
+        }
+
+        IsBusy = true;
+        ClearRun();
+        try
+        {
+            await ApplyCoreAsync(tune, goal.Name);
+            if (Options.Applied == tune)
+            {
+                Say($"{goal.Name} is on your card.");
+            }
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     private Task ApplyDraftAsync() => Draft.IsStock ? ResetAsync() : ApplyCheckedAsync(Draft, "Custom");
@@ -1307,7 +1442,7 @@ public sealed partial class TuningViewModel : ObservableObject
             if (!result.Passed)
             {
                 await ApplyCoreAsync(previous, previousName, keepCounts: true);
-                Warn($"{name} didn't hold on your card ({result.Problem ?? "the check failed"}), so Coreloom kept {(previous.IsStock ? "stock" : previousName ?? previous.Describe())}. Try a gentler preset or the score target.");
+                Warn($"{name} didn't hold on your card ({result.Problem ?? "the check failed"}), so Coreloom kept {(previous.IsStock ? "stock" : previousName ?? previous.Describe())}. Try gentler values, or let a preset find them.");
                 Log(_now(), $"{name} ({tune.Describe()}) failed the {CheckSeconds}-second check: {result.Problem ?? "unstable"}.");
                 return;
             }
@@ -1371,13 +1506,31 @@ public sealed partial class TuningViewModel : ObservableObject
 
     // ---- Score target, stability test, undervolt ------------------------------------------------------------------
 
-    private Task FindAsync()
+    /// <summary>Finds a preset's settings on this card: the score target its own way, then the long test.</summary>
+    internal Task FindAsync(TuningGoalViewModel goal)
     {
         int target = TargetScore;
         var avoid = Options.CrashPoint is { } crash && SameCard(crash.Card) ? crash.Tune : null;
         bool startProven = !Options.Applied.IsStock && Options.ProofOf(Options.Applied, _status.Card) is not null;
-        var state = ScoreSearch.Start(target, Limits, Options.Applied, Options.TestMinutes, avoid, startProven);
-        return RunAsync(state, $"Finding settings for {ScoreSearch.Number(target)}", "Score target");
+        var state = ScoreSearch.Start(PlanFor(goal.Goal), target, Limits, Options.Applied, Options.TestMinutes, avoid, startProven, SeedFor(goal.Goal));
+        string title = goal.Goal == TuningGoal.Performance ? "Finding the most your card holds" : $"Finding {goal.Name} for {ScoreSearch.Number(target)}";
+        return RunAsync(state, title, goal.Name);
+    }
+
+    /// <summary>
+    /// Offsets this card has already proven, so a search doesn't climb to them again: the memory for an undervolt (the
+    /// memory runs the same at any power limit), the highest-scoring overclock for Performance. Balanced looks for the
+    /// smallest overclock, so it starts from nothing.
+    /// </summary>
+    private GpuTune? SeedFor(TuningGoal goal)
+    {
+        var proven = Options.Proven.Where(p => SameCard(p.Card) && !p.SteppedBack && !p.Tune.IsStock);
+        return goal switch
+        {
+            TuningGoal.Quiet or TuningGoal.Efficient => proven.MaxBy(p => p.Tune.MemoryOffsetMHz)?.Tune,
+            TuningGoal.Performance => proven.Where(p => !p.Tune.IsUndervolt && p.Tune.PowerPercent >= 100 && p.Scores.Count > 0).MaxBy(p => p.Scores.Min())?.Tune,
+            _ => null,
+        };
     }
 
     private Task ProveAsync() =>
@@ -1385,18 +1538,20 @@ public sealed partial class TuningViewModel : ObservableObject
 
     private Task StepUpAsync() =>
         CanStepUp && Options.LastSearch is { } last
-            ? RunAsync(ScoreSearch.StepUp(last, Limits), $"One step more for {ScoreSearch.Number(last.Target)}", "Score target")
+            ? RunAsync(ScoreSearch.StepUp(last, Limits), $"One step more for {ScoreSearch.Number(last.Target)}", TuningGoals.Info(last.Goal)?.Name ?? TuningGoals.Balanced.Name)
             : Task.CompletedTask;
 
     /// <summary>Runs a search (or a stability test) step by step, saving where it is after every step.</summary>
     private async Task RunAsync(ScoreSearchState state, string title, string resultName)
     {
+        RunningGoal = TuningGoals.Info(state.Goal)?.Goal;
+        RunTitle = title;
+        RunProgress = 0;
         IsBusy = true;
         IsRunning = true;
         RunOutcome = null;
         RunLog.Clear();
-        RunTitle = title;
-        RunProgress = 0;
+        RunLogChanged();
         Message = null;
         _stop = new CancellationTokenSource();
         var token = _stop.Token;
@@ -1420,6 +1575,8 @@ public sealed partial class TuningViewModel : ObservableObject
                 {
                     RunLog.Insert(0, topped);
                 }
+
+                RunLogChanged();
 
                 if (state.Phase == ScoreSearchPhase.Baseline)
                 {
@@ -1454,11 +1611,14 @@ public sealed partial class TuningViewModel : ObservableObject
         finally
         {
             UnderTest(null);
+            RunningGoal = null;
             IsRunning = false;
             IsBusy = false;
             RunStep = "";
             _stop.Dispose();
             _stop = null;
+            HeroChanged();
+            GoalsChanged();
             OnPropertyChanged(nameof(CanStepUp));
             OnPropertyChanged(nameof(StockScoreText));
             OnPropertyChanged(nameof(TargetHint));
@@ -1471,12 +1631,13 @@ public sealed partial class TuningViewModel : ObservableObject
     {
         RunOutcome = null;
         RunLog.Clear();
+        RunLogChanged();
     }
 
     private async Task<ScoreSearchStep> RunStepAsync(ScoreSearchState state, CancellationToken token)
     {
         var tune = state.Testing;
-        UnderTest(tune, state.Target > 0 ? "the search" : "the stability test");
+        UnderTest(tune, state.IsTestOnly ? "the stability test" : "the search");
         string what = tune.IsStock ? "your card's own settings" : tune.Describe();
         switch (state.Phase)
         {
@@ -1484,7 +1645,7 @@ public sealed partial class TuningViewModel : ObservableObject
             {
                 RunStep = $"Warming your card up at {what} ({ScoreSearch.WarmUpSeconds} seconds)";
                 var r = await CallAsync(_service.TestAsync(tune, ScoreSearch.WarmUpSeconds, Progress(state), token));
-                return new ScoreSearchStep { Passed = r.Passed, Problem = r.Problem, Inconclusive = r.Inconclusive, HeldClockMHz = r.HeldClockMHz };
+                return new ScoreSearchStep { Passed = r.Passed, Problem = r.Problem, Inconclusive = r.Inconclusive, HeldClockMHz = r.HeldClockMHz, Watts = r.Watts };
             }
 
             case ScoreSearchPhase.Climb:
@@ -1507,7 +1668,7 @@ public sealed partial class TuningViewModel : ObservableObject
                 var progress = new Progress<TuningTestProgress>(p =>
                 {
                     RunProgress = ScoreSearch.Progress(state, p.Fraction);
-                    var parts = new List<string> { $"{(int)(p.Fraction * minutes)} of {minutes} minutes" };
+                    var parts = new List<string> { $"minute {Math.Min(minutes, (int)(p.Fraction * minutes) + 1)} of {minutes}" };
                     if (p.ClockMHz is int mhz)
                     {
                         parts.Add($"{mhz.ToString("N0", CultureInfo.InvariantCulture)} MHz");
@@ -1518,10 +1679,10 @@ public sealed partial class TuningViewModel : ObservableObject
                         parts.Add($"{c:0} °C");
                     }
 
-                    RunStep = $"Stability test of {what}: {string.Join(" · ", parts)}";
+                    RunStep = $"Stability test of {what}: {string.Join(", ", parts)}";
                 });
                 var r = await CallAsync(_service.TestAsync(tune, minutes * 60, progress, token));
-                return new ScoreSearchStep { Passed = r.Passed, Problem = r.Problem, Inconclusive = r.Inconclusive, HeldClockMHz = r.HeldClockMHz };
+                return new ScoreSearchStep { Passed = r.Passed, Problem = r.Problem, Inconclusive = r.Inconclusive, HeldClockMHz = r.HeldClockMHz, Watts = r.Watts };
             }
 
             default:
@@ -1557,7 +1718,8 @@ public sealed partial class TuningViewModel : ObservableObject
     private static string? Describe(ScoreSearchState before, ScoreSearchStep step, ScoreSearchState after)
     {
         string what = before.Testing.IsStock ? "Your card's own settings" : before.Testing.Describe();
-        string Scores() => string.Join(" · ", step.Runs.Select(r => r.Passed ? ScoreSearch.Number(r.Score) : "failed"));
+        string Scores() => string.Join(", ", step.Runs.Select(r => r.Passed ? ScoreSearch.Number(r.Score) : "failed"))
+            + (step.Runs.Where(r => r.Watts is > 0).Select(r => r.Watts!.Value).DefaultIfEmpty(0).Average() is > 0 and var w ? $" at {w:0} W" : "");
         switch (before.Phase)
         {
             case ScoreSearchPhase.WarmUp:
@@ -1590,21 +1752,41 @@ public sealed partial class TuningViewModel : ObservableObject
         var result = state.Result;
         bool proven = state.End is ScoreSearchEnd.Proven or ScoreSearchEnd.ProvenBelowTarget;
         bool measured = proven && !result.IsStock && state.FinalScores.Count > 0; // not when one step more only kept a proven result
+        bool isGoal = TuningGoals.Info(state.Goal) is not null;
         var now = _now();
+        string card = _status.Card;
         _settings.Update(Section, s =>
         {
             s.Tuning.Search = null;
             s.Tuning.LastSearch = state;
             if (measured)
             {
-                s.Tuning.AddProof(new ProvenTuning
+                var proof = new ProvenTuning
                 {
                     Tune = result,
-                    Card = _status.Card,
+                    Card = card,
                     At = now,
                     Minutes = state.ProveMinutes,
                     Scores = [.. state.FinalScores],
                     Target = state.Target,
+                    Goal = state.Goal,
+                    Watts = state.LoadWatts,
+                    StockWatts = state.BaseWatts,
+                    StockScore = state.BaseScore,
+                };
+                if (isGoal)
+                {
+                    s.Tuning.KeepFound(FoundTuning.From(state.Goal, proof, state.Target));
+                }
+
+                s.Tuning.AddProof(proof);
+            }
+            else if (isGoal && state.End == ScoreSearchEnd.AlreadyThere)
+            {
+                s.Tuning.KeepFound(new FoundTuning
+                {
+                    Goal = state.Goal, Card = card, Target = state.Target, At = now, Score = state.BaseScore,
+                    StockScore = state.BaseScore, Watts = state.BaseWatts, StockWatts = state.BaseWatts,
                 });
             }
         });
@@ -1612,8 +1794,12 @@ public sealed partial class TuningViewModel : ObservableObject
         bool same = result == Options.Applied;
         await ApplyCoreAsync(result, result.IsStock ? null : same ? Options.AppliedName : resultName, keepCounts: same);
         RunOutcome = state.Outcome;
-        Log(now, state.Outcome ?? "Done.", measured ? TuningEventKind.Proven : TuningEventKind.Info);
-        if (proven || state.End is ScoreSearchEnd.AlreadyThere or ScoreSearchEnd.OutOfReach)
+        Log(now, $"{(isGoal ? $"{resultName}: " : "")}{state.Outcome ?? "Done."}", measured ? TuningEventKind.Proven : TuningEventKind.Info);
+        if (state.End == ScoreSearchEnd.Proven)
+        {
+            Say(isGoal ? $"{resultName} is found, proven and on your card: {result.Describe()}." : $"{AppliedName} is proven on your card.");
+        }
+        else if (proven || state.End is ScoreSearchEnd.AlreadyThere or ScoreSearchEnd.OutOfReach)
         {
             Say(state.Outcome ?? "Done.");
         }
@@ -1630,6 +1816,7 @@ public sealed partial class TuningViewModel : ObservableObject
         IsRunning = true;
         RunOutcome = null;
         RunLog.Clear();
+        RunLogChanged();
         RunTitle = "Automatic undervolt";
         RunProgress = 0;
         _stop = new CancellationTokenSource();
@@ -1654,6 +1841,7 @@ public sealed partial class TuningViewModel : ObservableObject
                 var progress = new Progress<TuningTestProgress>(p => RunProgress = Math.Min(0.98, (step + p.Fraction) / Math.Max(12, step + 2)));
                 var result = await CallAsync(_service.TestAsync(state.Testing, seconds, progress, token));
                 RunLog.Insert(0, $"{(result.Passed ? "Passed" : "Failed")}: {(state.Phase == TuningScanPhase.Baseline ? $"stock, held {result.HeldClockMHz:N0} MHz" : state.Testing.Describe())}{(result.Passed ? "" : $" ({result.Problem ?? "unstable"})")}");
+                RunLogChanged();
                 if (result.Inconclusive)
                 {
                     throw new OperationCanceledException();
@@ -1778,7 +1966,11 @@ public sealed partial class TuningViewModel : ObservableObject
             if (proof is not null && !after.IsStock)
             {
                 // At least as stable as the proven tuning it came from: it keeps coming back after a restart.
-                s.Tuning.AddProof(new ProvenTuning { Tune = after, Card = proof.Card, At = at, SteppedBack = true, Target = proof.Target });
+                s.Tuning.AddProof(new ProvenTuning { Tune = after, Card = proof.Card, At = at, SteppedBack = true, Target = proof.Target, Goal = proof.Goal });
+                foreach (var found in s.Tuning.Found.Where(f => f.Tune == before && SameCard(f.Card)).ToList())
+                {
+                    s.Tuning.KeepFound(found with { Tune = after, SteppedBack = true }); // the preset gives the steadier settings from now on
+                }
             }
         });
 
@@ -1821,6 +2013,11 @@ public sealed partial class TuningViewModel : ObservableObject
                 }
 
                 s.Tuning.StepsBack = Math.Max(0, s.Tuning.StepsBack - 1);
+                foreach (var found in s.Tuning.Found.Where(f => f.SteppedBack && f.Tune == step.After && SameCard(f.Card)).ToList())
+                {
+                    bool measured = s.Tuning.ProofOf(before, _status.Card) is { SteppedBack: false };
+                    s.Tuning.KeepFound(found with { Tune = before, SteppedBack = !measured });
+                }
             });
             await ApplyCoreAsync(before, Options.AppliedName, keepCounts: true);
             Log(_now(), $"You put back {before.Describe()} after the stabilizer's step back. If the card fails with it again, the stabilizer steps back again.", TuningEventKind.Undo);
@@ -1879,32 +2076,41 @@ public sealed partial class TuningViewModel : ObservableObject
 
     private void RebuildPresets()
     {
-        Presets.Clear();
-        foreach (var p in TuningPresets.For(_status.Card))
-        {
-            var tune = _status.Available ? Limits.Clamp(p.Tune) : p.Tune with { PowerPercent = Math.Min(p.Tune.PowerPercent, 100) };
-            Presets.Add(new TuningPresetViewModel(p.Id, p.Name, p.Kind, p.Summary, tune, this));
-        }
-
         CustomPresets.Clear();
         foreach (var p in Options.CustomPresets)
         {
-            CustomPresets.Add(new TuningPresetViewModel(p.Id, p.Name, TuningPresetKind.Custom, p.Note ?? "Your own values.", p.Tune, this));
+            CustomPresets.Add(new TuningPresetViewModel(p.Id, p.Name, p.Note ?? "Your own values.", p.Tune, this));
         }
 
         MarkApplied();
-        OnPropertyChanged(nameof(HasPresets));
         OnPropertyChanged(nameof(HasCustomPresets));
-        OnPropertyChanged(nameof(PresetsTitle));
-        OnPropertyChanged(nameof(PresetsNote));
     }
 
     private void MarkApplied()
     {
-        foreach (var p in Presets.Concat(CustomPresets))
+        foreach (var p in CustomPresets)
         {
-            p.IsApplied = p.Tune == Options.Applied && (p.Kind == TuningPresetKind.Stock || p.Name == Options.AppliedName);
+            p.IsApplied = p.Tune == Options.Applied && p.Name == Options.AppliedName;
             p.IsProven = !p.Tune.IsStock && Options.ProofOf(p.Tune, _status.Card) is not null;
+        }
+
+        GoalsChanged();
+    }
+
+    private void GoalsChanged()
+    {
+        foreach (var goal in Goals ?? [])
+        {
+            goal.Changed();
+        }
+    }
+
+    /// <summary>The banner's headline, its lines and the dial.</summary>
+    private void HeroChanged()
+    {
+        foreach (string name in new[] { nameof(HeroTitle), nameof(HeroDetail), nameof(DialValue), nameof(DialTarget), nameof(DialStock), nameof(DialStart), nameof(DialEnd), nameof(DialText), nameof(DialCaption) })
+        {
+            OnPropertyChanged(name);
         }
     }
 
@@ -1935,6 +2141,7 @@ public sealed partial class TuningViewModel : ObservableObject
             OnPropertyChanged(nameof(AppliedName));
             OnPropertyChanged(nameof(AppliedDetail));
             OnPropertyChanged(nameof(ShowProof));
+            HeroChanged();
         }
     }
 
@@ -1958,6 +2165,7 @@ public sealed partial class TuningViewModel : ObservableObject
         OnPropertyChanged(nameof(ProofText));
         OnPropertyChanged(nameof(GameTimeText));
         OnPropertyChanged(nameof(CanStepUp));
+        HeroChanged();
         ProveCommand.NotifyCanExecuteChanged();
         StepUpCommand.NotifyCanExecuteChanged();
     }
@@ -2020,12 +2228,16 @@ public sealed partial class TuningViewModel : ObservableObject
     private void NotifyCommands()
     {
         ResetCommand.NotifyCanExecuteChanged();
-        FindCommand.NotifyCanExecuteChanged();
         ProveCommand.NotifyCanExecuteChanged();
         StepUpCommand.NotifyCanExecuteChanged();
         StartUndervoltCommand.NotifyCanExecuteChanged();
         ApplyDraftCommand.NotifyCanExecuteChanged();
-        foreach (var p in Presets.Concat(CustomPresets))
+        foreach (var goal in Goals)
+        {
+            goal.NotifyCommands();
+        }
+
+        foreach (var p in CustomPresets)
         {
             p.ApplyCommand.NotifyCanExecuteChanged();
         }

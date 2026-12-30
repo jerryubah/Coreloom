@@ -10,7 +10,10 @@ public enum GamingTweak
     /// <summary>Hardware-accelerated GPU scheduling (HAGS).</summary>
     GpuScheduling,
 
-    /// <summary>The Ultimate Performance power plan.</summary>
+    /// <summary>
+    /// Windows, until 2.0.1: the Ultimate Performance power plan. Removed from the Gaming page in 2.1.0 (the plan that was
+    /// active before comes back once, see <see cref="PowerBoosts"/>); kept so the values after it keep their numbers.
+    /// </summary>
     UltimatePower,
 
     /// <summary>Windows Game Mode.</summary>
@@ -23,8 +26,8 @@ public enum GamingTweak
     NoBackgroundRecording,
 
     /// <summary>
-    /// Windows, NVIDIA: power management mode "Prefer maximum performance". Off the Gaming page in 1.9.5 only (Reflex
-    /// had its place), back since 1.9.6.
+    /// Windows, NVIDIA, until 2.0.1: power management mode "Prefer maximum performance". Removed from the Gaming page in
+    /// 2.1.0 (the driver's default comes back once); kept so the values after it keep their numbers.
     /// </summary>
     MaxGpuPerformance,
 
@@ -488,6 +491,42 @@ public static class GSyncSetup
             : frameCap > 0
                 ? $"Recommended: on for fullscreen and windowed games, with your {frameCap} FPS limit for your {refreshHz} Hz display."
                 : $"Recommended: on for fullscreen and windowed games, with Max Frame Rate in NVIDIA's settings at about {FrameCap.AutoTarget(refreshHz)} FPS for your {refreshHz} Hz display.";
+
+    /// <summary>The same in a line, for the boost's card.</summary>
+    public static string Short(int frameCap, int refreshHz) =>
+        refreshHz <= 0 ? "Best with a limit just under your refresh rate."
+        : frameCap > 0 ? $"With your {frameCap} FPS limit at {refreshHz} Hz."
+        : $"Best with a {FrameCap.AutoTarget(refreshHz)} FPS limit at {refreshHz} Hz.";
+}
+
+/// <summary>
+/// The two power boosts 2.1.0 took off the Gaming page (the Ultimate Performance power plan and the driver's "Prefer
+/// maximum performance"). A setting with no switch left for it isn't left on: whoever had one on gets back what was
+/// there before, once.
+/// </summary>
+public static class PowerBoosts
+{
+    /// <summary>
+    /// The power plan to go back to, or null to leave the plan alone: only when Coreloom's switch turned Ultimate
+    /// Performance on (it remembered the plan before it, or made the plan) and that plan is still the active one.
+    /// </summary>
+    public static PowerPlan? PlanToRestore(IReadOnlyList<PowerPlan> plans, string? previousPlan, string? ultimatePlan)
+    {
+        ArgumentNullException.ThrowIfNull(plans);
+        var made = Guid.TryParse(ultimatePlan, out var m) ? m : (Guid?)null;
+        var before = Guid.TryParse(previousPlan, out var b) ? b : (Guid?)null;
+        if (made is null && before is null)
+        {
+            return null; // never switched here: Ultimate Performance, if it's on, is the user's own choice
+        }
+
+        if (PowerPlans.FindUltimate(plans, made) is not { IsActive: true } ultimate)
+        {
+            return null;
+        }
+
+        return plans.FirstOrDefault(p => p.Id == before && p.Id != ultimate.Id) ?? plans.FirstOrDefault(p => p.Id == PowerPlans.Balanced);
+    }
 }
 
 /// <summary>
