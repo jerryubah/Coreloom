@@ -1225,6 +1225,17 @@ target, undervolts too, without the full 600 W; the Overclocking & Undervolting 
   watts in the pictures are the simulated card's.
 - The one-time restore of the power plan and the driver's power mode on a PC where a removed boost was on.
 
+### Published
+
+- main 27770f7; `git diff 708a9e0` on src, tests, tools and native is empty. Release run 52815937376 ✅ on the first
+  attempt; CI on main (run 52815937120) ✅ on Windows, Linux, macOS arm64 and x64.
+- **Coreloom 2.0.2** published 2026-12-30 19:04 UTC (14:04 local) as Latest, tag v2.0.2 → 27770f7, 10 assets. All nine
+  downloads match SHA256SUMS.txt, and the portable zip's Coreloom.exe says 2.0.2.
+- Website run 52815937062 ✅; the live page shows *New in 2.0.2*, the new badge, ten boosts and the new pictures.
+- Mac update test (macupdatetest-202, run 52819558082): 0.9.0 and the published 2.0.1, each → 2.0.2, on Intel ✅ first
+  time and on Apple silicon ✅ on the second attempt (GitHub had no arm64 machine for the first).
+- Not tried: updating from 2.0.1 on Windows.
+
 ## 2.0.1: the overlay's Compact and Expanded views
 
 Jerry's request (2026-12-23, 11:59): the features of another overlay's compact and expanded views in Coreloom's, in its
