@@ -93,10 +93,9 @@ Each button downloads the newest version. Once installed, Coreloom keeps itself 
   Riot) as cards or a grid of covers (a game without a picture on your PC gets one from its store or Steam
   automatically), with search, sorting and *Play*; **games added by hand** (*Add game*: pick the .exe, give it a name,
   a picture or the program's icon, and change or remove it later), which are recognised and monitored like the
-  rest; twelve boosts (1.8.4): switches for hardware-accelerated GPU
-  scheduling, the Ultimate Performance power plan, Game Mode, windowed-game optimizations, Game Bar background
-  recording, **maximum graphics card performance** (the NVIDIA driver's *Prefer maximum performance* power mode; back
-  in 1.9.6 after 1.9.5's *Reflex low latency*), G-SYNC for fullscreen and windowed games, a 10 GB / 100 GB /
+  rest; ten boosts in even tiles (2.1.0; the Ultimate Performance power plan and the driver's maximum performance mode
+  are gone, and what they changed is put back once): switches for hardware-accelerated GPU scheduling, Game Mode,
+  windowed-game optimizations, Game Bar background recording, G-SYNC for fullscreen and windowed games, a 10 GB / 100 GB /
   unlimited NVIDIA shader cache, **keeping shader caches** (Windows' automatic maintenance stops deleting the DirectX
   shader cache; the boost shows how much is cached and when a new driver resets it), **CPU cache optimization**
   (1.8.5: on a processor with more than one L3 cache, such as a two-CCD Ryzen, it keeps background apps like browsers,
@@ -109,22 +108,25 @@ Each button downloads the newest version. Once installed, Coreloom keeps itself 
   an A/B test in that game shows a clear gain and you keep it, never against AMD's own scheduling. (The frame limiter
   and adaptive frame pacing were removed in 1.8.4; a limit already in the NVIDIA driver shows there as Max Frame Rate.
   1.8.4's DirectStorage check made way for CPU cache optimization in 1.8.5.)
-- **Overclocking & Undervolting** (2.0.0, Windows, NVIDIA). On the Gaming page: a **score target** — type the GPU
-  benchmark score you want, choose *Find settings*, and Coreloom warms the card up, then raises the core and memory
-  clocks in turns (30 and 250 MHz a step), checking each step with its stress test and measuring it with the
-  Benchmarking page's own benchmark, and stops at the **smallest overclock that reaches the target**; a step that
-  doesn't make the card faster isn't kept. The result gets a **long stability test** (an hour by default, or 30 minutes
-  or 2 hours) with every answer checked and the driver watched, then three runs with the card hot: a tuning that passes
-  is **Proven**, and only a proven tuning comes back after Windows restarts. The **stabilizer** steps the tuning back
-  one notch only when the card itself fails (a driver reset, a game crashing inside NVIDIA's graphics driver or losing
-  its graphics device, the PC stopping with a graphics error or in the middle of a game); other crashes are logged as
-  *not the overclock* and change nothing, and every step is in the activity log with *Undo*. The **presets** for your
-  card, **your own presets**, an **automatic undervolt** and **Curves & fans** (the voltage/frequency curve, offsets,
-  power limit, clock cap and a **fan curve**) are there too, each checked on your card for 20 seconds first. Coreloom
-  never sets a voltage: the card's firmware keeps choosing it from its curve, and the power limit stays inside the
-  range the firmware allows. No card is guaranteed a score: how far a card overclocks differs from one chip to the
-  next. AMD and Intel cards aren't supported, most laptops' drivers don't allow tuning, and the Mac has no tuning
-  (macOS doesn't allow it). (A tuning left by 1.9.6–1.9.8 is kept as a preset; it never passed a stability test.)
+- **Overclocking & Undervolting** (2.0.0, Windows, NVIDIA). On the Gaming page: a **score target**, the GPU benchmark
+  score you want, and **four presets that each reach for it their own way** (2.1.0). *Quiet undervolt* looks for the
+  least power that does it, *Efficient undervolt* saves less power with gentler settings, *Balanced overclock* is the
+  smallest overclock at your card's own power limit, and *Performance overclock* goes on to the most your card holds.
+  Coreloom warms the card up, then raises the core and memory clocks in turns (30 and 250 MHz a step), checking each
+  step with its stress test and measuring it with the Benchmarking page's own benchmark; a step that doesn't make the
+  card faster isn't kept, and an undervolt gets 5 % more power only when its offsets have nothing left to give. The
+  result gets a **long stability test** (an hour by default, or 30 minutes or 2 hours) with every answer checked and the
+  driver watched, then three runs with the card hot. What passes is **Proven**: the preset shows its score and its
+  watts under full load, applies at once from then on, and comes back after Windows restarts. The **stabilizer** steps
+  back one notch only when the card itself fails (a driver reset, a game crashing inside NVIDIA's graphics driver or
+  losing its graphics device, the PC stopping with a graphics error or in the middle of a game); other crashes are
+  logged as *not the overclock* and change nothing, and every step is in the activity log with *Undo*. **Curves & fans**
+  has the voltage/frequency curve, your own offsets, power limit and clock cap (saved as **your own presets**, checked
+  for 20 seconds when applied) and a **fan curve**. Coreloom never sets a voltage: the card's firmware keeps choosing it
+  from its curve, and the power limit stays inside the range the firmware allows. No card is guaranteed a score: how far
+  one overclocks or undervolts differs from chip to chip, and a preset that can't reach the target says how close it
+  got. AMD and Intel cards aren't supported, most laptops' drivers don't allow tuning, and the Mac has no tuning (macOS
+  doesn't allow it).
 
   <img src="assets/readme/coreloom-tuning.webp" width="100%" alt="Overclocking and Undervolting on Windows for an RTX 5090: a score target of 400,000 proven at 403,623 with the card hot against 370,240 at stock, the search's steps, the presets and the stabilizer">
 
