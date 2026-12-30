@@ -45,7 +45,7 @@ public class Release210ViewModelTests
         tuning.TestMinutes = 30;
         Assert.Equal(TuningGoalState.NotFound, quiet.State);
         Assert.Equal(("Aims for", "400,000", "your score target"), (quiet.ScoreLabel, quiet.ScoreText, quiet.ScoreCaption));
-        Assert.Equal(("Power limit", "420–540 W", "of your card's 600 W"), (quiet.PowerLabel, quiet.PowerText, quiet.PowerCaption));
+        Assert.Equal(("Power limit", "540 W", "at most"), (quiet.PowerLabel, quiet.PowerText, quiet.PowerCaption));
         Assert.Equal(("Up to +210", "Up to +2,000", "70–90 %", "Your card's peak"), (quiet.CoreText, quiet.MemoryText, quiet.LimitText, quiet.CapText));
         var balanced = Goal(tuning, TuningGoal.Balanced);
         Assert.Equal(("600 W", "your card's own", "100 %", "None"), (balanced.PowerText, balanced.PowerCaption, balanced.LimitText, balanced.CapText));
@@ -138,7 +138,7 @@ public class Release210ViewModelTests
         }
 
         Assert.Equal(TuningGoalState.Finding, efficient.State);
-        Assert.Equal("Finding Efficient undervolt for 400,000", tuning.HeroTitle);
+        Assert.Equal("Finding your efficient undervolt for 400,000", tuning.HeroTitle);
         Assert.Equal(tuning.RunStep, tuning.HeroDetail);
         Assert.Equal(tuning.RunProgress, tuning.DialValue);
         Assert.EndsWith(" %", tuning.DialText);

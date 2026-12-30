@@ -403,7 +403,7 @@ public sealed partial class TuningViewModel : ObservableObject
 
     public string DialCaption => IsRunning ? "done"
         : ShownScore is null ? IsTuned ? "not measured" : "no score yet"
-        : !IsTuned ? "stock score"
+        : !IsTuned ? StockScore is null ? "latest score" : "stock score"
         : Proof is { Scores.Count: > 0 } ? "proven score" : "about, in the search";
 
     private static string Short(double score) => score >= 10_000 ? $"{score / 1000:0}k" : ScoreSearch.Number(score);
@@ -1520,7 +1520,7 @@ public sealed partial class TuningViewModel : ObservableObject
         var avoid = Options.CrashPoint is { } crash && SameCard(crash.Card) ? crash.Tune : null;
         bool startProven = !Options.Applied.IsStock && Options.ProofOf(Options.Applied, _status.Card) is not null;
         var state = ScoreSearch.Start(PlanFor(goal.Goal), target, Limits, Options.Applied, Options.TestMinutes, avoid, startProven, SeedFor(goal.Goal));
-        string title = goal.Goal == TuningGoal.Performance ? "Finding the most your card holds" : $"Finding {goal.Name} for {ScoreSearch.Number(target)}";
+        string title = goal.Goal == TuningGoal.Performance ? "Finding the most your card holds" : $"Finding your {goal.Name.ToLowerInvariant()} for {ScoreSearch.Number(target)}";
         return RunAsync(state, title, goal.Name);
     }
 
@@ -1678,12 +1678,12 @@ public sealed partial class TuningViewModel : ObservableObject
                     var parts = new List<string> { $"minute {Math.Min(minutes, (int)(p.Fraction * minutes) + 1)} of {minutes}" };
                     if (p.ClockMHz is int mhz)
                     {
-                        parts.Add($"{mhz.ToString("N0", CultureInfo.InvariantCulture)} MHz");
+                        parts.Add($"{mhz.ToString("N0", CultureInfo.InvariantCulture)}\u00A0MHz"); // a number stays on its unit's line
                     }
 
                     if (p.Temperature is double c)
                     {
-                        parts.Add($"{c:0} °C");
+                        parts.Add($"{c:0}\u00A0°C");
                     }
 
                     RunStep = $"Stability test of {what}: {string.Join(", ", parts)}";

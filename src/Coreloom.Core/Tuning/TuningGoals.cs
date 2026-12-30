@@ -46,13 +46,13 @@ public static class TuningGoals
     /// <summary>And this much more clock.</summary>
     public const int CapStep = 45;
 
-    public static TuningGoalInfo Quiet { get; } = new(TuningGoal.Quiet, "quiet", "Quiet undervolt", "Your target score on as little power as your card needs for it.");
+    public static TuningGoalInfo Quiet { get; } = new(TuningGoal.Quiet, "quiet", "Quiet undervolt", "Your target on as little power as your card needs: the coolest and quietest.");
 
-    public static TuningGoalInfo Efficient { get; } = new(TuningGoal.Efficient, "undervolt", "Efficient undervolt", "Your target score with less power and heat, at gentler settings.");
+    public static TuningGoalInfo Efficient { get; } = new(TuningGoal.Efficient, "undervolt", "Efficient undervolt", "Your target with less power and heat, further from your card's limits.");
 
-    public static TuningGoalInfo Balanced { get; } = new(TuningGoal.Balanced, "overclock", "Balanced overclock", "Your target score with the smallest overclock, at full power.");
+    public static TuningGoalInfo Balanced { get; } = new(TuningGoal.Balanced, "overclock", "Balanced overclock", "Your target with the smallest overclock, at your card's own power limit.");
 
-    public static TuningGoalInfo Performance { get; } = new(TuningGoal.Performance, "performance", "Performance overclock", "The highest score your card holds through a long test.");
+    public static TuningGoalInfo Performance { get; } = new(TuningGoal.Performance, "performance", "Performance overclock", "Past your target, to the highest score your card holds in a long test.");
 
     public static IReadOnlyList<TuningGoalInfo> All { get; } = [Quiet, Efficient, Balanced, Performance];
 

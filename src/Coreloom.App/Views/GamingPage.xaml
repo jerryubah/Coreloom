@@ -969,7 +969,7 @@
                   </Border>
                   <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
                     <TextBlock Text="Stabilizer" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource Brush.Text}" />
-                    <TextBlock Text="Steps back one notch, only when the card itself fails." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" TextTrimming="None" Margin="0,2,0,0" />
+                    <TextBlock Text="Steps back only when the card itself fails." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" TextTrimming="None" Margin="0,2,0,0" />
                   </StackPanel>
                   <CheckBox Grid.Column="2" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding StabilizerEnabled}" AutomationProperties.Name="Stabilizer" />
                 </Grid>
@@ -987,7 +987,7 @@
                   </Border>
                   <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
                     <TextBlock Text="Back after a restart" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource Brush.Text}" />
-                    <TextBlock Text="Applies the settings in use again, if they're proven." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" TextTrimming="None" Margin="0,2,0,0" />
+                    <TextBlock Text="Applies your proven settings again." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" TextTrimming="None" Margin="0,2,0,0" />
                   </StackPanel>
                   <CheckBox Grid.Column="2" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ApplyAtStartup}" AutomationProperties.Name="Bring proven settings back after a restart" />
                 </Grid>

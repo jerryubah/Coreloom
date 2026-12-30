@@ -16,7 +16,7 @@ Overclocking & Undervolting on Windows gets presets that all aim for your score 
   - **Efficient undervolt** does the same from 85 to 95 % with gentler settings, further from your card's limits.
   - **Balanced overclock** is the smallest overclock at your card's own power limit. It's what *Find settings* did in 2.0.0.
   - **Performance overclock** doesn't stop at the target. It finds the most your card holds.
-- **You see what each one costs in power.** Coreloom measures the watts under full load during the long test, so a preset says *452 W, 139 W less than stock* beside its score.
+- **You see what each one costs in power.** Coreloom measures the watts under full load during the long test, so a preset shows them beside its score, with the difference to stock.
 - **Found once, applied at once.** A preset that has found its settings goes on your card with one press, without another test. Raise the target and it offers to find new ones.
 - **A new layout for the section.** One banner with your score on a dial, the target and your stock score marked on it, the target box and how your card runs now. Under it four equal preset tiles, then the stabilizer, the restart setting and the latest activity in one strip.
 - **Ten boosts in even tiles.** *Ultimate Performance power plan* and *Maximum graphics card performance* are gone from the Gaming page. The other ten are the same size, five in a row or two in a smaller window, and each has one line that tells you what it found.

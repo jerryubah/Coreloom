@@ -155,14 +155,7 @@ public sealed class TuningGoalViewModel : ObservableObject
                 return $"{Whole(f.Watts)} W";
             }
 
-            if (Limit(Found?.Tune.PowerPercent ?? Plan.PowerCeiling) is not { } most)
-            {
-                return "—";
-            }
-
-            return Found is null && Plan.PowerStart < Plan.PowerCeiling && Info.IsUndervolt
-                ? $"{Whole(Limit(Plan.PowerStart)!.Value)}–{Whole(most)} W"
-                : $"{Whole(most)} W";
+            return Limit(Found?.Tune.PowerPercent ?? Plan.PowerCeiling) is { } most ? $"{Whole(most)} W" : "—";
         }
     }
 
@@ -184,7 +177,7 @@ public sealed class TuningGoalViewModel : ObservableObject
             }
 
             double percent = Found?.Tune.PowerPercent ?? Plan.PowerCeiling;
-            return percent == 100 ? "your card's own" : $"of your card's {Whole(own)} W";
+            return percent == 100 ? "your card's own" : Found is null ? percent < 100 ? "at most" : "your card's highest" : $"of {Whole(own)} W";
         }
     }
 
