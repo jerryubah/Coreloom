@@ -129,7 +129,7 @@ internal static class TuningPictures
             var proof = new ProvenTuning { Tune = Memory750, Card = Card, At = proven, Minutes = 30, Scores = [404_102, 403_476, 405_759], Target = 400_000 };
             s.Tuning.AddProof(proof);
             s.Tuning.KeepFound(FoundTuning.From(TuningGoal.Balanced, proof, 400_000));
-            s.Tuning.AddEvent(proven, "Balanced overclock: Proven: 30 minutes of load with every answer checked, then 403,476–405,759 with the card hot, all above 400,000.", TuningEventKind.Proven);
+            s.Tuning.AddEvent(proven, "Balanced overclock proven: 30 minutes of load with every answer checked, then 403,476–405,759 with the card hot, all above 400,000.", TuningEventKind.Proven);
         });
         await data.Tuning.ApplyAsync(Memory750);
         tuning.Reload();

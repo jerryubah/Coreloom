@@ -294,7 +294,11 @@ public sealed class HeroDial : FrameworkElement
         var text = new FormattedText(label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, 12, ChartColors.Solid(color), VisualTreeHelper.GetDpi(this).PixelsPerDip);
         var p = PointAt(center, radius + half + 9, degrees);
         double angle = degrees * Math.PI / 180;
-        dc.DrawText(text, new Point(p.X + ((Math.Cos(angle) - 1) / 2 * text.Width), p.Y + ((Math.Sin(angle) - 1) / 2 * text.Height)));
+        double x = p.X + ((Math.Cos(angle) - 1) / 2 * text.Width);
+        if (x >= 6 && x + text.Width <= ActualWidth - 6)
+        {
+            dc.DrawText(text, new Point(x, p.Y + ((Math.Sin(angle) - 1) / 2 * text.Height))); // in a narrow tile the line stands alone
+        }
     }
 
     /// <summary>The deeper shade the arc starts in, the color itself, and the lighter shade it ends in.</summary>

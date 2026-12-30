@@ -126,7 +126,7 @@ public sealed class TuningGoalViewModel : ObservableObject
         {
             if (Found is not { Score: > 0 } f)
             {
-                return Goal == TuningGoal.Performance ? "or more" : "at least";
+                return _owner.TargetScore <= 0 ? "set one above" : Goal == TuningGoal.Performance ? "or more" : "your score target";
             }
 
             double stock = f.StockScore > 0 ? f.StockScore : _owner.StockScore ?? 0;
@@ -175,7 +175,7 @@ public sealed class TuningGoalViewModel : ObservableObject
             if (Found is { Watts: > 0, StockWatts: > 0 } f)
             {
                 double less = f.StockWatts - f.Watts;
-                return Math.Abs(less) < 5 ? "same as stock" : less > 0 ? $"{Whole(less)} W less than stock" : $"{Whole(-less)} W more than stock";
+                return Math.Abs(less) < 5 ? "same as stock" : $"{(less > 0 ? "−" : "+")}{Whole(Math.Abs(less))} W on stock";
             }
 
             if (Limit(100) is not { } own)
@@ -249,6 +249,9 @@ public sealed class TuningGoalViewModel : ObservableObject
 
     /// <summary>The small button beside Apply: search again (a new driver, a cooler card, a new target).</summary>
     public bool CanFindAgain => Found is not null && Blocked is null && State is TuningGoalState.Ready or TuningGoalState.InUse;
+
+    /// <summary>Under the target set now, the small button puts the settings found before on the card all the same.</summary>
+    public bool CanApplyAnyway => State is TuningGoalState.UnderTarget;
 
     public string FindAgainHint => $"Find it again (about {_owner.FindMinutes(Goal)} minutes)";
 

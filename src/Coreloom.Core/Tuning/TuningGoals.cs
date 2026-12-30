@@ -46,11 +46,11 @@ public static class TuningGoals
     /// <summary>And this much more clock.</summary>
     public const int CapStep = 45;
 
-    public static TuningGoalInfo Quiet { get; } = new(TuningGoal.Quiet, "quiet", "Quiet undervolt", "Your target score on the least power your card can do it with.");
+    public static TuningGoalInfo Quiet { get; } = new(TuningGoal.Quiet, "quiet", "Quiet undervolt", "Your target score on as little power as your card needs for it.");
 
-    public static TuningGoalInfo Efficient { get; } = new(TuningGoal.Efficient, "undervolt", "Efficient undervolt", "Your target score with less power and heat, and gentle offsets.");
+    public static TuningGoalInfo Efficient { get; } = new(TuningGoal.Efficient, "undervolt", "Efficient undervolt", "Your target score with less power and heat, at gentler settings.");
 
-    public static TuningGoalInfo Balanced { get; } = new(TuningGoal.Balanced, "overclock", "Balanced overclock", "Your target score with the smallest overclock, at your card's own power limit.");
+    public static TuningGoalInfo Balanced { get; } = new(TuningGoal.Balanced, "overclock", "Balanced overclock", "Your target score with the smallest overclock, at full power.");
 
     public static TuningGoalInfo Performance { get; } = new(TuningGoal.Performance, "performance", "Performance overclock", "The highest score your card holds through a long test.");
 

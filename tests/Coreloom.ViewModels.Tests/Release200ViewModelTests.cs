@@ -270,7 +270,8 @@ public class Release200ViewModelTests
         Assert.False(tuning.IsProven);
         Assert.Equal("Not proven yet", tuning.ProofBadge);
         Assert.True(tuning.CanProve);
-        Assert.Contains("Run the stability test", tuning.Message);
+        Assert.Equal("Balanced overclock is on your card and passed its 20-second check.", tuning.Message);
+        Assert.Contains("Run the 60-minute stability test", tuning.ProofText);
 
         tuning.OnExit();
         var (again, card2, _, _) = Create(settings: settings);
@@ -308,7 +309,7 @@ public class Release200ViewModelTests
 
         Assert.Equal(performance, card.Applied);
         Assert.Equal(3, settings.Current.Tuning.History.Count(e => e.Kind == TuningEventKind.NotTheCard));
-        Assert.Equal("SOTTR.exe crashed in dxgi.dll, with +300 MHz core · +2,000 MHz memory applied: not the overclock (outside NVIDIA's graphics driver, with no driver reset). Nothing changed.", tuning.LatestEvent!.Text);
+        Assert.Equal("SOTTR.exe crashed in dxgi.dll, with +300 MHz core and +2,000 MHz memory applied: not the overclock (outside NVIDIA's graphics driver, with no driver reset). Nothing changed.", tuning.LatestEvent!.Text);
         Assert.Equal("Not the overclock", tuning.LatestEvent.Tag);
 
         // A driver reset: one notch, once for all of its events, and the game crash that went with it adds nothing.
@@ -472,7 +473,7 @@ public class Release200ViewModelTests
         }
 
         Assert.True(tuning.IsRunning);
-        Assert.StartsWith("Stability test of +270 MHz core", tuning.RunStep);
+        Assert.StartsWith("Stability test of +270 core", tuning.RunStep);
         Assert.NotNull(settings.Current.Tuning.Search);
         tuning.StopCommand.Execute(null);
         await running;
@@ -622,7 +623,7 @@ public class Release200ViewModelTests
             Assert.False(before.IsStock);
             tuning.TargetText = "400000";
             running = Balanced(tuning).FindCommand.ExecuteAsync(null);
-            Assert.StartsWith("Stability test of +270 MHz core", tuning.RunStep);
+            Assert.StartsWith("Stability test of +270 core", tuning.RunStep);
             Assert.Equal("370,000", tuning.StockScoreText); // measured at the start of this search
             Assert.Equal(270, card.Applied.CoreOffsetMHz); // the step under test is on the card
             Assert.Equal(270, settings.Current.Tuning.UnderTest!.Tune.CoreOffsetMHz);
@@ -714,8 +715,8 @@ public class Release200ViewModelTests
         Assert.Equal(0, settings.Current.Tuning.StepsBack);
         Assert.Null(settings.Current.Tuning.UnderTest);
         Assert.Equal(pcStopped
-                ? "Windows stopped with a graphics error (VIDEO_TDR_FAILURE) during the automatic undervolt (+150 MHz core · capped at 2,600 MHz). Nothing from it was kept."
-                : "Coreloom stopped during the automatic undervolt (+150 MHz core · capped at 2,600 MHz), before it finished. Nothing from it was kept.",
+                ? "Windows stopped with a graphics error (VIDEO_TDR_FAILURE) during the automatic undervolt (+150 MHz core and a 2,600 MHz cap). Nothing from it was kept."
+                : "Coreloom stopped during the automatic undervolt (+150 MHz core and a 2,600 MHz cap), before it finished. Nothing from it was kept.",
             settings.Current.Tuning.History[0].Text);
         settings.Dispose();
     }
@@ -727,7 +728,7 @@ public class Release200ViewModelTests
             c => c.Restart = new FaultEvent { Source = FaultSource.UnexpectedRestart, At = Start.AddMinutes(-1), StopCode = 0 },
             t => t.UnderTest = new TuningUnderTest { Tune = new GpuTune { CoreOffsetMHz = 300, MemoryOffsetMHz = 2000 }, At = Start.AddMinutes(-2), What = "the 20-second check of Performance overclock" });
         await tuning.InitializeAsync();
-        Assert.Equal("The PC restarted unexpectedly during the 20-second check of Performance overclock (+300 MHz core · +2,000 MHz memory). Nothing from it was kept.", settings.Current.Tuning.History[0].Text);
+        Assert.Equal("The PC restarted unexpectedly during the 20-second check of Performance overclock (+300 MHz core and +2,000 MHz memory). Nothing from it was kept.", settings.Current.Tuning.History[0].Text);
         settings.Dispose();
     }
 

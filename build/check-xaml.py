@@ -48,7 +48,7 @@ EVENT_ATTRS = {
 # WPF / framework properties that legitimately appear in binding paths (RelativeSource/ElementName/TemplatedParent
 # bindings, or collection helpers).
 WPF_PROPERTIES = {
-    "Text", "IsChecked", "SelectedItem", "SelectedValue", "SelectedIndex", "DataContext", "ActualWidth", "ActualHeight",
+    "Text", "IsChecked", "SelectedItem", "SelectedValue", "SelectedIndex", "DataContext", "PlacementTarget", "ActualWidth", "ActualHeight",
     "IsMouseOver", "IsEnabled", "Visibility", "Count", "Content", "Tag", "Value", "Maximum", "Minimum", "Width", "Height",
     "IsKeyboardFocused", "IsSelected", "Items", "HasItems", "IsCompactSidebar", "Foreground", "Background", "IsDropDownOpen",
     "VerticalOffset",

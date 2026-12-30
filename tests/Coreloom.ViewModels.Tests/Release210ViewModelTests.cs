@@ -44,7 +44,7 @@ public class Release210ViewModelTests
         tuning.TargetText = "400,000";
         tuning.TestMinutes = 30;
         Assert.Equal(TuningGoalState.NotFound, quiet.State);
-        Assert.Equal(("Aims for", "400,000", "at least"), (quiet.ScoreLabel, quiet.ScoreText, quiet.ScoreCaption));
+        Assert.Equal(("Aims for", "400,000", "your score target"), (quiet.ScoreLabel, quiet.ScoreText, quiet.ScoreCaption));
         Assert.Equal(("Power limit", "420–540 W", "of your card's 600 W"), (quiet.PowerLabel, quiet.PowerText, quiet.PowerCaption));
         Assert.Equal(("Up to +210", "Up to +2,000", "70–90 %", "Your card's peak"), (quiet.CoreText, quiet.MemoryText, quiet.LimitText, quiet.CapText));
         var balanced = Goal(tuning, TuningGoal.Balanced);
@@ -74,11 +74,11 @@ public class Release210ViewModelTests
         Assert.Equal("Score", quiet.ScoreLabel);
         Assert.EndsWith("% on stock", quiet.ScoreCaption);
         Assert.Equal("Power, full load", quiet.PowerLabel);
-        Assert.EndsWith("W less than stock", quiet.PowerCaption);
+        Assert.Matches(@"^−\d+ W on stock$", quiet.PowerCaption);
         Assert.Equal(found.Watts / 600, quiet.PowerFraction, 3);
         Assert.Matches(@"^\d+\.\d % faster than stock, on \d+ W less$", tuning.HeroTitle);
         Assert.Contains("Quiet undervolt is found, proven and on your card", tuning.Message);
-        Assert.StartsWith("Quiet undervolt: Proven:", settings.Current.Tuning.History[0].Text);
+        Assert.StartsWith("Quiet undervolt proven: ", settings.Current.Tuning.History[0].Text);
         Assert.False(quiet.ActionCommand.CanExecute(null));
         Assert.True(quiet.CanFindAgain && quiet.FindCommand.CanExecute(null));
 
@@ -182,7 +182,7 @@ public class Release210ViewModelTests
         Assert.Equal("Passed a 30-minute stability test on Dec 29, then scored 403,476–405,759 with the card hot. 5 h 38 min of games since, no faults of the card.", tuning.HeroDetail);
         Assert.Equal(("403,476", "proven score"), (tuning.DialText, tuning.DialCaption));
         Assert.True(tuning.DialStock < tuning.DialTarget && tuning.DialTarget < tuning.DialValue, $"{tuning.DialStock} {tuning.DialTarget} {tuning.DialValue}");
-        Assert.Equal(("330k", "420k"), (tuning.DialStart, tuning.DialEnd));
+        Assert.Equal(("330k", "440k"), (tuning.DialStart, tuning.DialEnd)); // up to a little over the best preset
         var performance = Goal(tuning, TuningGoal.Performance);
         Assert.Equal(TuningGoalState.Ready, performance.State);
         Assert.Equal("417,500", performance.ScoreText);
@@ -260,12 +260,12 @@ public class Release210ViewModelTests
         Assert.All(page.Boosts, b =>
         {
             Assert.False(string.IsNullOrEmpty(b.Line), b.Title);
-            Assert.InRange(b.Description.Length, 55, 95); // two or three lines on every card, so none is emptier than the next
+            Assert.InRange(b.Description.Length, 53, 66); // two lines on every card at the usual sizes, so none is emptier than the next
             Assert.InRange(b.Title.Length, 9, 31);
             Assert.True(b.HasTag, b.Title);
             Assert.StartsWith(b.Description, b.Explanation);
         });
-        Assert.All(page.Boosts.Where(b => b.IsSupported), b => Assert.InRange(b.Line!.Length, 10, 48));
+        Assert.All(page.Boosts.Where(b => b.IsSupported), b => Assert.InRange(b.Line!.Length, 10, 42));
         Assert.True(settings.Current.Gaming.PowerBoostsRetired); // the one-time restore is remembered
         settings.Dispose();
     }

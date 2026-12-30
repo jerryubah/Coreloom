@@ -33,7 +33,7 @@ public sealed class TuningPresetViewModel : ObservableObject
     public GpuTune Tune { get; }
 
     /// <summary>The values in words, the same way as in the activity log.</summary>
-    public string Values => Tune.IsStock ? "Your card's own settings" : string.Join(", ", Tune.Describe().Split(" · "));
+    public string Values => Tune.IsStock ? "Your card's own settings" : Tune.Describe();
 
     public bool IsApplied
     {
@@ -410,13 +410,14 @@ public sealed partial class TuningViewModel : ObservableObject
 
     // ---- The card now ------------------------------------------------------------------------------------------------
 
-    public string ClockText => _status.CoreClock is int mhz ? $"{mhz.ToString("N0", CultureInfo.InvariantCulture)} MHz" : "—";
+    /// <summary>The numbers without their units, which the tiles set smaller beside them.</summary>
+    public string ClockText => _status.CoreClock is int mhz ? mhz.ToString("N0", CultureInfo.InvariantCulture) : "—";
 
-    public string VoltageText => _status.MilliVolts is double mv && mv > 0 ? $"{(mv / 1000).ToString("0.000", CultureInfo.InvariantCulture)} V" : "—";
+    public string VoltageText => _status.MilliVolts is double mv && mv > 0 ? (mv / 1000).ToString("0.000", CultureInfo.InvariantCulture) : "—";
 
-    public string TemperatureText => _status.Temperature is double c ? $"{c:0} °C" : "—";
+    public string TemperatureText => _status.Temperature is double c ? $"{c:0}" : "—";
 
-    public string PowerText => _status.PowerWatts is double w ? $"{w:0} W" : "—";
+    public string PowerText => _status.PowerWatts is double w ? $"{w:0}" : "—";
 
     public string FansCaption => _status.FanPercent is int fan ? fan == 0 ? "fans stopped" : $"fans at {fan} %" : "fans not reported";
 
@@ -1455,8 +1456,8 @@ public sealed partial class TuningViewModel : ObservableObject
 
             await ApplyCoreAsync(tune, name);
             Say(IsProven
-                ? $"{name} applied and checked: {tune.Describe()}. It's proven on your card."
-                : $"{name} applied and checked for {CheckSeconds} seconds: {tune.Describe()}. Run the stability test before long gaming sessions.");
+                ? $"{name} is on your card. It's proven there."
+                : $"{name} is on your card and passed its {CheckSeconds}-second check.");
         }
         finally
         {
@@ -1644,7 +1645,7 @@ public sealed partial class TuningViewModel : ObservableObject
     {
         var tune = state.Testing;
         UnderTest(tune, state.IsTestOnly ? "the stability test" : "the search");
-        string what = tune.IsStock ? "your card's own settings" : tune.Describe();
+        string what = tune.IsStock ? "your card's own settings" : tune.Brief();
         switch (state.Phase)
         {
             case ScoreSearchPhase.WarmUp:
@@ -1723,8 +1724,8 @@ public sealed partial class TuningViewModel : ObservableObject
     /// <summary>A line for the run's log from what a step found.</summary>
     private static string? Describe(ScoreSearchState before, ScoreSearchStep step, ScoreSearchState after)
     {
-        string what = before.Testing.IsStock ? "Your card's own settings" : before.Testing.Describe();
-        string Scores() => string.Join(", ", step.Runs.Select(r => r.Passed ? ScoreSearch.Number(r.Score) : "failed"))
+        string what = before.Testing.IsStock ? "Your card's own settings" : before.Testing.Brief();
+        string Scores() => (step.Runs.All(r => r.Passed) ? ScoreSearch.Range([.. step.Runs.Select(r => r.Score)]) : "a run failed")
             + (step.Runs.Where(r => r.Watts is > 0).Select(r => r.Watts!.Value).DefaultIfEmpty(0).Average() is > 0 and var w ? $" at {w:0} W" : "");
         switch (before.Phase)
         {
@@ -1742,7 +1743,7 @@ public sealed partial class TuningViewModel : ObservableObject
                     ? $"{what}: {Scores()}"
                     : $"{what}: {Scores()}, no faster, not kept";
             case ScoreSearchPhase.Confirm:
-                return $"{what} again: {Scores()}";
+                return $"{what}, measured again: {Scores()}";
             case ScoreSearchPhase.Prove:
                 return step.Passed ? $"{what}: passed the {before.ProveMinutes}-minute test" : $"{what}: failed the long test ({step.Problem})";
             case ScoreSearchPhase.Final:
@@ -1800,10 +1801,10 @@ public sealed partial class TuningViewModel : ObservableObject
         bool same = result == Options.Applied;
         await ApplyCoreAsync(result, result.IsStock ? null : same ? Options.AppliedName : resultName, keepCounts: same);
         RunOutcome = state.Outcome;
-        Log(now, $"{(isGoal ? $"{resultName}: " : "")}{state.Outcome ?? "Done."}", measured ? TuningEventKind.Proven : TuningEventKind.Info);
+        Log(now, LogLine(isGoal ? resultName : null, state.Outcome ?? "Done."), measured ? TuningEventKind.Proven : TuningEventKind.Info);
         if (state.End == ScoreSearchEnd.Proven)
         {
-            Say(isGoal ? $"{resultName} is found, proven and on your card: {result.Describe()}." : $"{AppliedName} is proven on your card.");
+            Say(isGoal ? $"{resultName} is found, proven and on your card." : $"{AppliedName} is proven on your card.");
         }
         else if (proven || state.End is ScoreSearchEnd.AlreadyThere or ScoreSearchEnd.OutOfReach)
         {
@@ -1814,6 +1815,11 @@ public sealed partial class TuningViewModel : ObservableObject
             Warn(state.Outcome ?? "");
         }
     }
+
+    /// <summary>"Quiet undervolt proven: 30 minutes of load…" for a preset's search, the outcome as it is for a test.</summary>
+    private static string LogLine(string? preset, string outcome) => preset is null ? outcome
+        : outcome.StartsWith("Proven: ", StringComparison.Ordinal) ? $"{preset} proven: {outcome[8..]}"
+        : $"{preset}: {outcome}";
 
     /// <summary>The automatic undervolt (1.9.6): the clock the card holds at stock, at a lower voltage.</summary>
     private async Task UndervoltAsync()

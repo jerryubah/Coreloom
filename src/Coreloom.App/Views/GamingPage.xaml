@@ -28,6 +28,12 @@
       <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
+    <!-- Its unit, smaller on the same line, so the number has the tile's width to itself. -->
+    <Style x:Key="StatUnit" TargetType="TextBlock" BasedOn="{StaticResource Text.Label}">
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+      <Setter Property="Margin" Value="4,0,0,3" />
+    </Style>
+
     <!-- A small button the size of the pills next to it ("Details"). -->
     <Style x:Key="PillButton" TargetType="Button">
       <Setter Property="Cursor" Value="Hand" />
@@ -62,7 +68,7 @@
     <DataTemplate x:Key="BoostCard" DataType="{x:Type pages:GamingTweakViewModel}">
       <c:SquircleBorder x:Name="Card" Style="{StaticResource Card}" Padding="16,16,16,13" ToolTipService.ShowDuration="30000" ToolTipService.InitialShowDelay="600">
         <c:SquircleBorder.ToolTip>
-          <ToolTip MaxWidth="340">
+          <ToolTip MaxWidth="340" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
             <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap" />
           </ToolTip>
         </c:SquircleBorder.ToolTip>
@@ -92,7 +98,7 @@
 
           <TextBlock Grid.Row="1" Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}" TextWrapping="Wrap" Margin="0,13,0,0" />
           <TextBlock Grid.Row="2" Text="{Binding Description}" Style="{StaticResource Text.Secondary}" FontSize="12" LineHeight="17" TextWrapping="Wrap" TextTrimming="None" Margin="0,5,0,0" />
-          <TextBlock Grid.Row="3" x:Name="Line" Text="{Binding Line}" Style="{StaticResource Text.Caption}" LineHeight="16" TextWrapping="Wrap" TextTrimming="None" Margin="0,8,0,12" VerticalAlignment="Top" />
+          <TextBlock Grid.Row="3" x:Name="Line" Text="{Binding Line}" Style="{StaticResource Text.Caption}" LineHeight="16" MaxHeight="32" Margin="0,8,0,12" VerticalAlignment="Top" />
 
           <!-- the state, and the boost's tag, its Details or the size it sets (the NVIDIA shader cache's: applied at once while on) -->
           <Border Grid.Row="4" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,1,0,0">
@@ -122,6 +128,10 @@
           <Setter TargetName="Glyph" Property="Stroke" Value="{DynamicResource Brush.Success}" />
           <Setter TargetName="StateDot" Property="Fill" Value="{DynamicResource Brush.Success}" />
           <Setter TargetName="StatusText" Property="Foreground" Value="{DynamicResource Brush.Success}" />
+        </DataTrigger>
+        <!-- a message (why it can't be used, a restart to come) may take two lines; what the boost found stays on one -->
+        <DataTrigger Binding="{Binding HasMessage}" Value="True">
+          <Setter TargetName="Line" Property="TextWrapping" Value="Wrap" />
         </DataTrigger>
         <DataTrigger Binding="{Binding HasChoices}" Value="True">
           <Setter TargetName="TagText" Property="Visibility" Value="Collapsed" />
@@ -441,6 +451,10 @@
                     AutomationProperties.Name="{Binding Name, StringFormat='Find {0} again'}" Visibility="{Binding CanFindAgain, Converter={StaticResource BoolToVisibility}}">
               <Path Style="{StaticResource IconPath}" Width="14" Height="14" Data="{StaticResource Icon.Refresh}" />
             </Button>
+            <Button Grid.Column="1" Style="{StaticResource Button.Glass}" Width="36" Height="36" Padding="0" Margin="8,0,0,0" Command="{Binding ApplyCommand}" ToolTip="Put the settings it found before on your card"
+                    AutomationProperties.Name="{Binding Name, StringFormat='Apply {0}'}" Visibility="{Binding CanApplyAnyway, Converter={StaticResource BoolToVisibility}}">
+              <Path Style="{StaticResource IconPath}" Width="15" Height="15" Data="{StaticResource Icon.Check}" />
+            </Button>
           </Grid>
         </Grid>
       </c:SquircleBorder>
@@ -457,11 +471,10 @@
           <Setter TargetName="IconTile" Property="Background" Value="{DynamicResource Brush.AccentSoft}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding State}" Value="Ready">
-          <Setter TargetName="Act" Property="Style" Value="{StaticResource Button.Primary}" />
           <Setter TargetName="ActGlyph" Property="Data" Value="{StaticResource Icon.Check}" />
-          <Setter TargetName="ActGlyph" Property="Stroke" Value="{DynamicResource Brush.OnAccent}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding State}" Value="UnderTarget">
+          <Setter TargetName="ActGlyph" Property="Data" Value="{StaticResource Icon.Refresh}" />
           <Setter TargetName="StateDot" Property="Fill" Value="{DynamicResource Brush.Elevated}" />
           <Setter TargetName="StatusText" Property="Foreground" Value="{DynamicResource Brush.Elevated}" />
         </DataTrigger>
@@ -469,7 +482,7 @@
           <Setter TargetName="Card" Property="Opacity" Value="0.62" />
         </DataTrigger>
         <DataTrigger Binding="{Binding IsInUse}" Value="True">
-          <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Brush.AccentEdge}" />
+          <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
           <Setter TargetName="Glyph" Property="Stroke" Value="{DynamicResource Brush.OnAccent}" />
           <Setter TargetName="IconTile" Property="Background" Value="{DynamicResource Brush.Accent}" />
           <Setter TargetName="StateDot" Property="Fill" Value="{DynamicResource Brush.Accent}" />
@@ -478,7 +491,7 @@
           <Setter TargetName="Now" Property="Visibility" Value="Visible" />
         </DataTrigger>
         <DataTrigger Binding="{Binding IsFinding}" Value="True">
-          <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Brush.AccentEdge}" />
+          <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
           <Setter TargetName="Glyph" Property="Stroke" Value="{DynamicResource Brush.Accent}" />
           <Setter TargetName="IconTile" Property="Background" Value="{DynamicResource Brush.AccentSoft}" />
           <Setter TargetName="StateDot" Property="Fill" Value="{DynamicResource Brush.Accent}" />
@@ -608,7 +621,7 @@
                 </StackPanel>
               </c:SquircleBorder>
 
-              <c:AdaptiveGrid MinColumnWidth="104" MaxColumns="4" Spacing="10" UniformRowHeight="True" Margin="0,10,0,0">
+              <c:AdaptiveGrid MinColumnWidth="104" MaxColumns="4" Spacing="10" EvenRows="True" UniformRowHeight="True" Margin="0,10,0,0">
                 <c:SquircleBorder Style="{StaticResource Card.Inset}" Padding="13,11">
                   <StackPanel>
                     <StackPanel Orientation="Horizontal">
@@ -712,7 +725,7 @@
       <StackPanel DataContext="{Binding Tuning}" Visibility="{Binding IsShown, Converter={StaticResource BoolToVisibility}}">
         <StackPanel Margin="2,28,0,14">
           <TextBlock Text="Overclocking &amp; Undervolting" Style="{StaticResource Text.SectionTitle}" />
-          <TextBlock Text="Every preset aims for your score target, each its own way, with settings found and proven on your card. Coreloom never sets a voltage or goes past the power limit your card's firmware allows."
+          <TextBlock Text="Every preset reaches for your score target in its own way, with settings found and proven on your card."
                      Style="{StaticResource Text.Secondary}" TextWrapping="Wrap" TextTrimming="None" Margin="0,3,0,0" />
         </StackPanel>
 
@@ -857,14 +870,17 @@
                   </StackPanel>
 
                   <!-- The card now, in the same tiles as Game Boost's -->
-                  <c:AdaptiveGrid MinColumnWidth="104" MaxColumns="4" Spacing="10" UniformRowHeight="True" Margin="0,12,0,0">
+                  <c:AdaptiveGrid MinColumnWidth="104" MaxColumns="4" Spacing="10" EvenRows="True" UniformRowHeight="True" Margin="0,12,0,0">
                     <c:SquircleBorder Style="{StaticResource Card.Inset}" Padding="13,11">
                       <StackPanel>
                         <StackPanel Orientation="Horizontal">
                           <Ellipse Width="7" Height="7" Fill="{DynamicResource Brush.Accent}" VerticalAlignment="Center" />
                           <TextBlock Text="Clock" Style="{StaticResource Text.Label}" Margin="7,0,0,0" />
                         </StackPanel>
-                        <TextBlock Text="{Binding ClockText}" Style="{StaticResource StatValue}" />
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="{Binding ClockText}" Style="{StaticResource StatValue}" />
+                          <TextBlock Text="MHz" Style="{StaticResource StatUnit}" />
+                        </StackPanel>
                         <TextBlock Text="core now" Style="{StaticResource Text.Caption}" />
                       </StackPanel>
                     </c:SquircleBorder>
@@ -874,7 +890,10 @@
                           <Ellipse Width="7" Height="7" Fill="{DynamicResource Brush.Info}" VerticalAlignment="Center" />
                           <TextBlock Text="Voltage" Style="{StaticResource Text.Label}" Margin="7,0,0,0" />
                         </StackPanel>
-                        <TextBlock Text="{Binding VoltageText}" Style="{StaticResource StatValue}" />
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="{Binding VoltageText}" Style="{StaticResource StatValue}" />
+                          <TextBlock Text="V" Style="{StaticResource StatUnit}" />
+                        </StackPanel>
                         <TextBlock Text="set by the card" Style="{StaticResource Text.Caption}" />
                       </StackPanel>
                     </c:SquircleBorder>
@@ -884,7 +903,10 @@
                           <Ellipse Width="7" Height="7" Fill="{DynamicResource Brush.Success}" VerticalAlignment="Center" />
                           <TextBlock Text="Temperature" Style="{StaticResource Text.Label}" Margin="7,0,0,0" />
                         </StackPanel>
-                        <TextBlock Text="{Binding TemperatureText}" Style="{StaticResource StatValue}" />
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="{Binding TemperatureText}" Style="{StaticResource StatValue}" />
+                          <TextBlock Text="°C" Style="{StaticResource StatUnit}" />
+                        </StackPanel>
                         <TextBlock Text="{Binding FansCaption}" Style="{StaticResource Text.Caption}" />
                       </StackPanel>
                     </c:SquircleBorder>
@@ -894,7 +916,10 @@
                           <Ellipse Width="7" Height="7" Fill="{DynamicResource Brush.Elevated}" VerticalAlignment="Center" />
                           <TextBlock Text="Power" Style="{StaticResource Text.Label}" Margin="7,0,0,0" />
                         </StackPanel>
-                        <TextBlock Text="{Binding PowerText}" Style="{StaticResource StatValue}" />
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="{Binding PowerText}" Style="{StaticResource StatValue}" />
+                          <TextBlock Text="W" Style="{StaticResource StatUnit}" />
+                        </StackPanel>
                         <TextBlock Text="{Binding PowerCaption}" Style="{StaticResource Text.Caption}" />
                       </StackPanel>
                     </c:SquircleBorder>
