@@ -60,7 +60,7 @@ internal static class Program
 
     private static async Task RunAsync(string output)
     {
-        Coreloom.ViewModels.Overlay.OverlayPanelViewModel.RunningVersion = "2.0.1"; // on the overlay's panel
+        Coreloom.ViewModels.Overlay.OverlayPanelViewModel.RunningVersion = "2.0.2"; // on the overlay's panel
 
         // PAGESHOTS_ONLY=overlay (the shots-overlay-* branches): only the in-game overlay check, for quicker rounds.
         // PAGESHOTS_ONLY=overlay-pictures (shots-pictures-*): only the overlay's pictures.

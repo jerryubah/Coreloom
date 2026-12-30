@@ -1,6 +1,6 @@
 namespace Coreloom.Core.Tuning;
 
-/// <summary>What a search aims for besides the score (since 2.1.0): the four presets, each reaching the same target its own way.</summary>
+/// <summary>What a search aims for besides the score (since 2.0.2): the four presets, each reaching the same target its own way.</summary>
 public enum TuningGoal
 {
     /// <summary>Only the long stability test of a tuning already chosen.</summary>
@@ -32,7 +32,7 @@ public sealed record TuningGoalInfo(TuningGoal Goal, string Id, string Name, str
 public sealed record TuningGoalPlan(TuningGoal Goal, int PowerStart, int PowerCeiling, int CoreCeiling, int MemoryCeiling, bool CapsClock);
 
 /// <summary>
-/// The presets (since 2.1.0). Up to 2.0.1 they were fixed values commonly reported for each card, which said nothing
+/// The presets (since 2.0.2). Up to 2.0.1 they were fixed values commonly reported for each card, which said nothing
 /// about the score. Now every preset is found on the user's own card with the score target as its goal: the undervolts
 /// start from a lower power limit with the clock capped at the highest one the card used at stock, raise the offsets
 /// (the same clocks at a lower voltage) until the score is back up to the target, and allow a little more power only

@@ -267,7 +267,7 @@ public sealed class GamingTweakViewModel : ObservableObject
     public bool CountsAsBoost => _countsAsBoost;
 
     /// <summary>
-    /// The one line under the description on Windows' boost cards (since 2.1.0): short, so the ten cards read alike and
+    /// The one line under the description on Windows' boost cards (since 2.0.2): short, so the ten cards read alike and
     /// stay the same height. What the boost found ("God of War: fits, 13.8 of 31.8 GB at most."), or what to know about it.
     /// A message (why it can't be used, a restart to come) takes its place while there is one.
     /// </summary>
@@ -533,7 +533,7 @@ public sealed class BoostDetailsViewModel : ObservableObject
 }
 
 /// <summary>
-/// The Gaming page: boosts for Windows, the processor and the graphics card (on Windows ten since 2.1.0: the two power
+/// The Gaming page: boosts for Windows, the processor and the graphics card (on Windows ten since 2.0.2: the two power
 /// boosts made way), the banner's readiness dial and the
 /// installed games (as cards or a grid of covers). Every change happens only when the user flips a switch or presses a
 /// button.
@@ -736,7 +736,7 @@ public sealed class GamingViewModel : PageViewModel
     public string UnsupportedText => "Gaming tools read and change Windows and graphics-driver settings, which aren't available here.";
 
     /// <summary>
-    /// On Windows (ten since 2.1.0): hardware-accelerated GPU scheduling, Game Mode, windowed optimizations, background
+    /// On Windows (ten since 2.0.2): hardware-accelerated GPU scheduling, Game Mode, windowed optimizations, background
     /// recording, G-SYNC, the NVIDIA shader cache (with its size), keeping shader caches, CPU cache optimization,
     /// intelligent VRAM management and intelligent CPU core scheduling. On a Mac, the ones macOS leaves to the user.
     /// </summary>

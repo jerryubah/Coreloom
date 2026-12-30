@@ -11,7 +11,7 @@ public enum GamingTweak
     GpuScheduling,
 
     /// <summary>
-    /// Windows, until 2.0.1: the Ultimate Performance power plan. Removed from the Gaming page in 2.1.0 (the plan that was
+    /// Windows, until 2.0.1: the Ultimate Performance power plan. Removed from the Gaming page in 2.0.2 (the plan that was
     /// active before comes back once, see <see cref="PowerBoosts"/>); kept so the values after it keep their numbers.
     /// </summary>
     UltimatePower,
@@ -27,7 +27,7 @@ public enum GamingTweak
 
     /// <summary>
     /// Windows, NVIDIA, until 2.0.1: power management mode "Prefer maximum performance". Removed from the Gaming page in
-    /// 2.1.0 (the driver's default comes back once); kept so the values after it keep their numbers.
+    /// 2.0.2 (the driver's default comes back once); kept so the values after it keep their numbers.
     /// </summary>
     MaxGpuPerformance,
 
@@ -500,7 +500,7 @@ public static class GSyncSetup
 }
 
 /// <summary>
-/// The two power boosts 2.1.0 took off the Gaming page (the Ultimate Performance power plan and the driver's "Prefer
+/// The two power boosts 2.0.2 took off the Gaming page (the Ultimate Performance power plan and the driver's "Prefer
 /// maximum performance"). A setting with no switch left for it isn't left on: whoever had one on gets back what was
 /// there before, once.
 /// </summary>

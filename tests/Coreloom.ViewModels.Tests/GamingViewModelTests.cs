@@ -85,7 +85,7 @@ internal sealed class FakeGaming : IGamingService
         }
 
         settings.ReflexRetired = true;
-        settings.PowerBoostsRetired = true; // 2.1.0's one-time clean-up of the two power boosts
+        settings.PowerBoostsRetired = true; // 2.0.2's one-time clean-up of the two power boosts
         return Task.FromResult(StatusNow());
     }
 

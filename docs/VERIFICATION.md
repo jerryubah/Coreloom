@@ -1203,16 +1203,16 @@ release built, signed and opened the Apple silicon app); started again, it passe
 - Updating from 1.9.4 to 1.9.5 inside the Windows app (*Settings › Updates*); the release carries the versioned installer and portable zip the Windows updater looks for, as every release since 1.2.0 has.
 - The 1.9.0–1.9.4 items still open.
 
-## Unreleased (working number 2.1.0): presets that reach the score target, the new tuning section, ten boosts
+## 2.0.2: presets that reach the score target, the new tuning section, ten boosts
 
 Jerry's request (2026-12-30, 10:48): two boosts out and the other ten laid out evenly; every preset to aim for the score
-target, undervolts too, without the full 600 W; the Overclocking & Undervolting section redesigned.
+target, undervolts too, without the full 600 W; the Overclocking & Undervolting section redesigned. At 13:09: release it to the public as 2.0.2. (Until then its branch called it 2.1.0.)
 
 ### Verified
 
 | What | How | Result |
 |---|---|---|
-| Tests | Core (`Release210Tests`, with a simulated card): the four presets reach the same target, the undervolts on less power; an undervolt starts low and gets more power only once its offsets are spent; a target out of reach says how close it got; a long test or a new power limit that fails steps back and measures the score again; how far each undervolt goes on each card family; proofs from 2.0.x become the presets' results; a search left from 2.0.1 reads as Balanced; the power plan put back only when Coreloom switched it; the grids' columns. View models (`Release210ViewModelTests`): found, then applied without a test; a raised and a lowered target; what the page shows while another preset is tested; a step back and its undo; a card whose power limit is fixed; the ten boosts. A stopped or interrupted search says how it ended (`Release200ViewModelTests`) | ✅ Core 969, view models 302 |
+| Tests | Core (`Release202Tests`, with a simulated card): the four presets reach the same target, the undervolts on less power; an undervolt starts low and gets more power only once its offsets are spent; a target out of reach says how close it got; a long test or a new power limit that fails steps back and measures the score again; how far each undervolt goes on each card family; proofs from 2.0.0 and 2.0.1 become the presets' results; a search left from 2.0.1 reads as Balanced; the power plan put back only when Coreloom switched it; the grids' columns. View models (`Release202ViewModelTests`): found, then applied without a test; a raised and a lowered target; what the page shows while another preset is tested; a step back and its undo; a card whose power limit is fixed; the ten boosts. A stopped or interrupted search says how it ended (`Release200ViewModelTests`) | ✅ Core 969, view models 302 |
 | The page on Windows | Page shots run 52805780738 (c85b9ef) on GitHub's Windows machines with a simulated RTX 5090: ten boosts, and the section at stock, after 2.0.1, during a search, with all four found, with a raised target, with an own preset in the light theme, and with the activity log, at 1709×1166, 1440×960 and 1080×860; each viewed. The first run (52802422517) showed the target's number cut off, a dial panel half the banner wide, a button alone on a second line, and *In use* still on a preset while another was tested; all fixed | ✅ |
 | Windows app, Mac app | CI run 52802422214 (69f1a2d, before the last layout fixes): Windows build, tests and publish, macOS x64 and arm64, Linux. Run 52805781318 on the final code (c85b9ef): Windows and Linux; its Mac jobs were still waiting for a machine when this was written | ✅ |
 

@@ -8,7 +8,7 @@ namespace Coreloom.ViewModels.Tests;
 
 /// <summary>
 /// 1.9.6's Gaming page: Reflex gone and the overlay's status line. (Maximum graphics card performance, back in 1.9.6,
-/// left with the Ultimate Performance plan in 2.1.0.)
+/// left with the Ultimate Performance plan in 2.0.2.)
 /// </summary>
 public class Release196ViewModelTests
 {

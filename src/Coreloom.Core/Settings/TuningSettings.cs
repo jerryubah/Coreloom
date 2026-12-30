@@ -83,7 +83,7 @@ public sealed class TuningSettings
     /// <summary>Tunings that passed the long stability test on this card (newest first).</summary>
     public List<ProvenTuning> Proven { get; set; } = [];
 
-    /// <summary>What each preset's search found on this card (since 2.1.0): one a goal and card, newest first.</summary>
+    /// <summary>What each preset's search found on this card (since 2.0.2): one a goal and card, newest first.</summary>
     public List<FoundTuning> Found { get; set; } = [];
 
     /// <summary>Where the PC stopped during a search: the next search on that card doesn't go that high.</summary>
@@ -185,7 +185,7 @@ public sealed class TuningSettings
     }
 
     /// <summary>
-    /// 2.0.x's proven tunings become the presets' results (since 2.1.0), so nobody has to search again for what their
+    /// The proven tunings of 2.0.0 and 2.0.1 become the presets' results (since 2.0.2), so nobody has to search again for what their
     /// card has already proven: the search for a score target is Balanced's, and a proven overclock above it that also
     /// reaches the target is Performance's. A preset that has a result keeps it.
     /// </summary>
@@ -201,7 +201,7 @@ public sealed class TuningSettings
                 KeepFound(FoundTuning.From(TuningGoal.Balanced, searched, searched.Target));
                 if (Applied == searched.Tune && AppliedName == "Score target")
                 {
-                    AppliedName = TuningGoals.Balanced.Name; // what 2.0.x called it
+                    AppliedName = TuningGoals.Balanced.Name; // what 2.0.0 and 2.0.1 called it
                 }
             }
 
@@ -294,7 +294,7 @@ public sealed record ProvenTuning
     /// <summary>Stepped back from a proven tuning by the stabilizer (not tested itself).</summary>
     public bool SteppedBack { get; init; }
 
-    /// <summary>The preset it was found for (null: a stability test of other settings, or proven by 2.0.x).</summary>
+    /// <summary>The preset it was found for (null: a stability test of other settings, or proven by 2.0.0 or 2.0.1).</summary>
     public TuningGoal? Goal { get; init; }
 
     /// <summary>The card's average power during the long test, and at stock in the same search (0 = not read).</summary>
@@ -306,7 +306,7 @@ public sealed record ProvenTuning
     public double StockScore { get; init; }
 }
 
-/// <summary>What a preset's search found on a card (since 2.1.0): applied from the preset without searching again.</summary>
+/// <summary>What a preset's search found on a card (since 2.0.2): applied from the preset without searching again.</summary>
 public sealed record FoundTuning
 {
     public TuningGoal Goal { get; init; }

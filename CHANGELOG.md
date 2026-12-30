@@ -5,7 +5,7 @@ All notable changes to Coreloom (formerly Vigil) are documented here. The format
 [Semantic Versioning](https://semver.org/). The release workflow copies the section that matches the tag
 into the GitHub release notes, so keep each version's heading in the form `## [x.y.z]`.
 
-## [Unreleased]
+## [2.0.2] - 2026-12-30
 
 Overclocking & Undervolting on Windows gets presets that all aim for your score target, undervolts included, and a new layout. The Gaming page has ten boosts now.
 
@@ -23,6 +23,7 @@ Overclocking & Undervolting on Windows gets presets that all aim for your score 
 
 ### In detail
 
+- The searches have been tested with a simulated card so far. On your card nothing counts as proven until it has passed the long test there, and *Reset to stock* undoes it all.
 - Settings you've already proven are kept. Your score target's result becomes *Balanced overclock*, and a proven overclock above it that also reaches the target becomes *Performance overclock*.
 - If one of the two removed boosts was on, Coreloom puts back what you had, once: the power plan that was active before *Ultimate Performance*, and the NVIDIA driver's default power mode.
 - An undervolt never lets the clock go higher than your card's own highest at stock, plus 45 MHz for each step of extra power it needed. Coreloom still never sets a voltage, and the power limit stays inside the range your card's firmware allows.
@@ -30,6 +31,7 @@ Overclocking & Undervolting on Windows gets presets that all aim for your score 
 - A preset takes the length of the stability test plus about 15 to 20 minutes to find.
 - *Automatic undervolt* and *Stock* are gone from the presets: the undervolt presets do the first one's work with your score in mind, and *Reset to stock* is in the banner. On a card whose power limit can't be changed, the automatic undervolt is in *Curves & fans*.
 - The activity log has the last search step by step, with the score and the watts of each one.
+- The dial's panel in the Game Boost banner is narrower, in line with the new section's.
 
 ## [2.0.1] - 2026-12-23
 

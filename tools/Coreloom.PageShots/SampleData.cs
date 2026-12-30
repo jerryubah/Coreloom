@@ -827,7 +827,7 @@ internal sealed class SampleInsights : IFrameInsightSource
 
 /// <summary>
 /// 2.0.0: an RTX 5090 for the Overclocking &amp; Undervolting section, as the PNY card reports it (600 W default and
-/// maximum, three fans), a curve shaped like its stock one, and since 2.1.0 a power model: a clock costs its voltage
+/// maximum, three fans), a curve shaped like its stock one, and since 2.0.2 a power model: a clock costs its voltage
 /// squared, a core offset gives the same clock at a lower voltage, and a lower power limit costs clocks. It scores
 /// 372,501 at stock and about 405,000 with +750 MHz on the memory. Tests pass at once unless <see cref="HoldLongTests"/>
 /// holds the long one (for the picture of a test under way).

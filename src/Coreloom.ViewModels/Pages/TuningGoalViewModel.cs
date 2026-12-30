@@ -29,7 +29,7 @@ public enum TuningGoalState
 }
 
 /// <summary>
-/// One of the four presets (since 2.1.0). Each aims for the same score target in its own way (<see cref="TuningGoals"/>);
+/// One of the four presets (since 2.0.2). Each aims for the same score target in its own way (<see cref="TuningGoals"/>);
 /// before it's found the tile shows what it will look for, after that what it found on this card: the score with the
 /// card hot, the power under full load, and the settings.
 /// </summary>

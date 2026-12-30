@@ -1054,7 +1054,7 @@ management learned; `DownloadArtwork` and the frame limiter's fields are only ke
   `GraphicsDrivers\HwSchMode` (2 on, 1 off; a restart is pending while the two differ). Game Mode: `GameBar\AutoGameModeEnabled`.
   Windowed optimizations: `SwapEffectUpgradeEnable` in `DirectX\UserGpuPreferences\DirectXUserGlobalSettings`, keeping
   the other entries (Windows 11). Background recording: `GameDVR\HistoricalCaptureEnabled`. **The two power boosts left
-  in 2.1.0**: the *Ultimate Performance* power plan (`powercfg /list` by GUID, `-duplicatescheme e9a42b02-…` once,
+  in 2.0.2**: the *Ultimate Performance* power plan (`powercfg /list` by GUID, `-duplicatescheme e9a42b02-…` once,
   `/setactive`) and *Maximum graphics card performance* (the global profile's power management mode, 0x1057EB71, set to
   *Prefer maximum performance*). The first status read puts back what was there, once
   (`GamingService.RetirePowerBoostsAsync`, `GamingSettings.PowerBoostsRetired`): the plan Coreloom remembered, only if it
@@ -1062,7 +1062,7 @@ management learned; `DownloadArtwork` and the frame limiter's fields are only ke
   only where an earlier Coreloom has run (`LastDriverVersion`), since the driver doesn't say who set it. The two
   `GamingTweak` values stay in the enum so the ones after them keep their numbers. **Reflex low latency** (1.9.5 only):
   1.9.6's first status read puts the driver's defaults back once if it left Coreloom's exact Ultra settings
-  (`Reflex.IsCoreloomsUltra`, `GamingSettings.ReflexRetired`). **The cards** (2.1.0) are ten tiles of one size
+  (`Reflex.IsCoreloomsUltra`, `GamingSettings.ReflexRetired`). **The cards** (2.0.2) are ten tiles of one size
   (`AdaptiveGrid` with `EvenRows`: only column counts that fill every row, `CardColumns.Even`, and `UniformRowHeight`):
   `GamingTweakViewModel.Line` is the one line under the description (a message, or the boost's short line), and the
   recommendation and caveat are in `Explanation`, the card's tooltip.
@@ -1226,7 +1226,7 @@ rows that are worth a look are blue (`Tone.Normal`), red only for critical memor
   they quit, and their bundles go to `AppsToReopen`, reopened with `open -g -j` ten seconds after the game is gone, or
   when the governor is turned off.
 
-## Overclocking & Undervolting (1.9.6–1.9.8; rebuilt in 2.0.0, presets that aim for the target in 2.1.0)
+## Overclocking & Undervolting (1.9.6–1.9.8; rebuilt in 2.0.0, presets that aim for the target in 2.0.2)
 
 The Gaming page's tuning section (Windows, NVIDIA cards) over NVML (`NvmlControl`: clock offsets, locked clocks for
 an undervolt's cap, the power limit inside the firmware's range, fans) and NVAPI's curve read (`NvApi.Curve`). 1.9.9
@@ -1258,7 +1258,7 @@ step back only for faults of the card.
   still applied. A step back from a proven tuning is proven too (`ProvenTuning.SteppedBack`: at least as stable). The
   score the search measured at the stepped-back tuning (`ScoreSearch.ScoreAt` over the last search's points) says
   whether it's still at the target.
-- **The presets** (`TuningGoals`, `TuningGoalViewModel`; 2.1.0): four goals for the same target instead of fixed values.
+- **The presets** (`TuningGoals`, `TuningGoalViewModel`; 2.0.2): four goals for the same target instead of fixed values.
   `TuningGoals.Plan` gives each its power range and offset ceilings: *Quiet* 70–90 % of the default power limit and the
   core offset and memory commonly reported for the card's undervolts (`TuningPresets.CardFamily`; +150/+1,500 MHz for a
   card Coreloom doesn't know), *Efficient* 85–95 % and two thirds of that, *Balanced* 100 % (more only when the offsets
@@ -1273,10 +1273,10 @@ step back only for faults of the card.
   the climb and 0.75 % in the confirming runs (a hot chip leaks more, which leaves less of a lower limit for clocks).
 - **What a preset found** (`TuningSettings.Found`, `FoundTuning`: tune, target, hot score, watts, the stock score and
   watts of the same search): applied at once from its tile, because it passed the long test here. `AdoptProven` fills it
-  from 2.0.x's proven tunings (the score target's is Balanced, a proven overclock above it at the target is
+  from the proven tunings of 2.0.0 and 2.0.1 (the score target's is Balanced, a proven overclock above it at the target is
   Performance). A step back goes into the preset it came from, and *Undo* takes it out again.
 - **Watts**: `GpuTuningService` averages NVML's power reading over a stress test once it's warm (the last two thirds) and
-  over a benchmark run. The warm-up at stock gives the stock figure, the long test the preset's. A 2.0.x result has none,
+  over a benchmark run. The warm-up at stock gives the stock figure, the long test the preset's. A result from 2.0.0 or 2.0.1 has none,
   so its tile shows the power limit instead, which the firmware holds the card under.
 - **The score search** (`ScoreSearch`, a state machine saved in `TuningSettings.Search` after every step): a 90 s
   warm-up at stock, three benchmark runs (`IGpuTuningService.ScoreAsync`:

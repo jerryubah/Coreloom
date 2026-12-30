@@ -903,7 +903,7 @@ internal sealed class WindowsGamingService : IGamingService
     }
 
     /// <summary>
-    /// 2.1.0 took the Ultimate Performance power plan and "Maximum graphics card performance" off the Gaming page. Whoever
+    /// 2.0.2 took the Ultimate Performance power plan and "Maximum graphics card performance" off the Gaming page. Whoever
     /// had them on gets back what was there before, once: the power plan Coreloom remembered (never when it hadn't switched
     /// it), and the driver's default power mode where an earlier Coreloom has run here. Returns whether the plan changed.
     /// </summary>

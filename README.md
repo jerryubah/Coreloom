@@ -10,12 +10,14 @@ clean-up, threshold alerts, a tray or menu bar icon and verified in-app updates.
 
 Coreloom **reads** your sensors and changes nothing on its own: your graphics card's clocks, power limit and fans
 change only when you choose a tuning, it never sets a voltage or touches firmware, never installs drivers or services,
-and never sends your data to the internet. New in 2.0.1: the in-game overlay on Windows has a **Compact** and an
+and never sends your data to the internet. New in 2.0.2: on Windows with an NVIDIA card, **four tuning
+presets that all aim for your score target**, two of them **undervolts** that look for it on less power, each found and
+**proven on your own card** with the watts it draws beside its score, in a new layout; and ten Game Boost switches in even
+tiles. Since 2.0.1: the in-game overlay on Windows has a **Compact** and an
 **Expanded** view, with your **real FPS** under frame generation, the resolution the game renders at, what the game takes
 of your processor and memory, and what fills its graphics memory. Since 2.0.0: **Overclocking & Undervolting** is back on Windows (NVIDIA),
-rebuilt around a **score target**: type the benchmark score you want and Coreloom finds the smallest overclock that
-reaches it, **proves it** with an hour of load before you play, and its stabilizer steps back one notch only when the
-card itself fails. Since 1.9.9: **go back to an earlier version** from *Settings › Updates › Other versions* (checked
+rebuilt around a **score target**, a long stability test before you play, and a stabilizer that steps back one notch
+only when the card itself fails. Since 1.9.9: **go back to an earlier version** from *Settings › Updates › Other versions* (checked
 like any update, with your settings kept), and the Processor page's health card speaks of **your cooler** (a liquid
 cooler's pump and radiator fans, not a "CPU fan"). Since 1.9.8: FPS counts each frame once (test presents and presents made inside another present are left
 out) and the in-game overlay sits in the Game Boost banner. Since 1.9.7: the in-game overlay back in its own window
@@ -93,7 +95,7 @@ Each button downloads the newest version. Once installed, Coreloom keeps itself 
   Riot) as cards or a grid of covers (a game without a picture on your PC gets one from its store or Steam
   automatically), with search, sorting and *Play*; **games added by hand** (*Add game*: pick the .exe, give it a name,
   a picture or the program's icon, and change or remove it later), which are recognised and monitored like the
-  rest; ten boosts in even tiles (2.1.0; the Ultimate Performance power plan and the driver's maximum performance mode
+  rest; ten boosts in even tiles (2.0.2; the Ultimate Performance power plan and the driver's maximum performance mode
   are gone, and what they changed is put back once): switches for hardware-accelerated GPU scheduling, Game Mode,
   windowed-game optimizations, Game Bar background recording, G-SYNC for fullscreen and windowed games, a 10 GB / 100 GB /
   unlimited NVIDIA shader cache, **keeping shader caches** (Windows' automatic maintenance stops deleting the DirectX
@@ -109,7 +111,7 @@ Each button downloads the newest version. Once installed, Coreloom keeps itself 
   and adaptive frame pacing were removed in 1.8.4; a limit already in the NVIDIA driver shows there as Max Frame Rate.
   1.8.4's DirectStorage check made way for CPU cache optimization in 1.8.5.)
 - **Overclocking & Undervolting** (2.0.0, Windows, NVIDIA). On the Gaming page: a **score target**, the GPU benchmark
-  score you want, and **four presets that each reach for it their own way** (2.1.0). *Quiet undervolt* looks for the
+  score you want, and **four presets that each reach for it their own way** (2.0.2). *Quiet undervolt* looks for the
   least power that does it, *Efficient undervolt* saves less power with gentler settings, *Balanced overclock* is the
   smallest overclock at your card's own power limit, and *Performance overclock* goes on to the most your card holds.
   Coreloom warms the card up, then raises the core and memory clocks in turns (30 and 250 MHz a step), checking each
@@ -128,7 +130,9 @@ Each button downloads the newest version. Once installed, Coreloom keeps itself 
   got. AMD and Intel cards aren't supported, most laptops' drivers don't allow tuning, and the Mac has no tuning (macOS
   doesn't allow it).
 
-  <img src="assets/readme/coreloom-tuning.webp" width="100%" alt="Overclocking and Undervolting on Windows for an RTX 5090: a score target of 400,000 proven at 403,623 with the card hot against 370,240 at stock, the search's steps, the presets and the stabilizer">
+  <img src="assets/readme/coreloom-tuning.webp" width="100%" alt="Overclocking and Undervolting on Windows for an RTX 5090: the banner with the score on a dial, the target and the stock score marked on it, then four presets found for a target of 400,000 with their scores and watts, and the stabilizer (sample values)">
+
+  <sub>The picture shows sample values. What your card reaches, and on how much power, is its own.</sub>
 
 - **Benchmarking.** A CPU benchmark (eight tests of everyday and demanding work — compression, text processing,
   cryptography, navigation, ray tracing, machine learning, a photo filter and physics — on one core and on every

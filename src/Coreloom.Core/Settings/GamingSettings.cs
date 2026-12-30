@@ -16,7 +16,7 @@ public sealed class GamingSettings
     /// <summary>The frame limiter's limit (0 = automatic, a little under the refresh rate).</summary>
     public int FramePacerTarget { get; set; }
 
-    /// <summary>Until 2.0.1: the power plan that was active before Ultimate Performance was turned on (restored once by 2.1.0).</summary>
+    /// <summary>Until 2.0.1: the power plan that was active before Ultimate Performance was turned on (restored once by 2.0.2).</summary>
     public string? PreviousPowerPlan { get; set; }
 
     /// <summary>The Ultimate Performance plan Coreloom created.</summary>
@@ -68,7 +68,7 @@ public sealed class GamingSettings
     public bool MetalHudRetired { get; set; }
 
     /// <summary>
-    /// Windows (since 2.1.0): the two power boosts taken off the Gaming page have been put back to what was there before,
+    /// Windows (since 2.0.2): the two power boosts taken off the Gaming page have been put back to what was there before,
     /// once (see <see cref="Coreloom.Core.Gaming.PowerBoosts"/>).
     /// </summary>
     public bool PowerBoostsRetired { get; set; }

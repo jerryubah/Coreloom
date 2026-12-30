@@ -206,7 +206,7 @@ public class Release200ViewModelTests
         return tuning.CustomPresets.First(p => p.Id == id);
     }
 
-    /// <summary>The preset 2.0.x's Find settings became.</summary>
+    /// <summary>The preset that Find settings of 2.0.0 and 2.0.1 became.</summary>
     private static TuningGoalViewModel Balanced(TuningViewModel tuning) => tuning.Goals.First(g => g.Goal == TuningGoal.Balanced);
 
     private static FaultEvent Crash(DateTimeOffset at, string? module) => new()

@@ -177,17 +177,17 @@ Work through each area and tick what works.
 - [ ] (2.0.0) **Getting the test version.** *Settings › Updates › Include pre-release versions* on, then *Check for
       updates*: it offers 2.0.0-beta.1. Close MSI Afterburner first (or at least don't apply its overclock): two tools
       setting the same offsets fight over them.
-- [ ] (2.1.0) **What you had proven is there.** Gaming › Overclocking & Undervolting: *Balanced overclock* is *In use* with
+- [ ] (2.0.2) **What you had proven is there.** Gaming › Overclocking & Undervolting: *Balanced overclock* is *In use* with
       the score your target was proven at, and *Performance overclock* reads *Proven* if you ran the stability test on it.
-- [ ] (2.1.0) **An undervolt at your target.** With *400,000* set and the 30-minute test, choose *Find settings* on *Quiet
+- [ ] (2.0.2) **An undervolt at your target.** With *400,000* set and the 30-minute test, choose *Find settings* on *Quiet
       undervolt* and leave the PC alone, about 50 minutes. The banner shows each step with its score and watts. At the
       end the tile has a score at or above 400,000 and the watts under full load, or says how close it got and why.
       Compare the watts with GPU-Z's *Board Power Draw* while a heavy game runs: it stays at or under the preset's power
       limit. Please send *Settings › Logs* (Tuning) either way: it's what shows how your chip behaves.
-- [ ] (2.1.0) **Switching presets.** With two or more found, *Apply* changes over in a moment, without a test, and GPU-Z
+- [ ] (2.0.2) **Switching presets.** With two or more found, *Apply* changes over in a moment, without a test, and GPU-Z
       shows the new offsets and power limit. The benchmark on the Benchmarking page scores at or above the target with
       each one.
-- [ ] (2.1.0) **Raising the target.** Type a target above a preset's score: its tile says *Under your target* and offers
+- [ ] (2.0.2) **Raising the target.** Type a target above a preset's score: its tile says *Under your target* and offers
       *Find again*. Type the old one: it's *Proven* again.
 - [ ] (2.0.0) **The driver takes Coreloom's offsets.** Gaming › Overclocking & Undervolting: apply *Balanced overclock*.
       GPU-Z (Advanced, or the sensors' GPU Clock) or Afterburner shows the core and memory offsets, and *Settings › Logs*
@@ -748,7 +748,7 @@ Work through each area and tick what works.
 
 **Gaming**
 
-- [ ] (2.1.0) Ten boosts, all the same size: two rows of five in a large window, five rows of two in a smaller one, never
+- [ ] (2.0.2) Ten boosts, all the same size: two rows of five in a large window, five rows of two in a smaller one, never
       a row that isn't full. No *Ultimate Performance power plan* and no *Maximum graphics card performance*. If one was
       on, your earlier power plan is active again (Control Panel › Power Options) and the NVIDIA Control Panel's *Power
       management mode* is back at its default; *Settings › Logs* (Gaming) says so once.

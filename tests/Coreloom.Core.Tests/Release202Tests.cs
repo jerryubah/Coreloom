@@ -6,11 +6,11 @@ using Coreloom.Core.Tuning;
 namespace Coreloom.Core.Tests;
 
 /// <summary>
-/// 2.1.0: every preset finds settings that reach the score target on the user's own card (two undervolts, the smallest
+/// 2.0.2: every preset finds settings that reach the score target on the user's own card (two undervolts, the smallest
 /// overclock, the most the card holds), the two power boosts gone from the Gaming page, and card grids whose rows are
 /// all full.
 /// </summary>
-public class Release210Tests
+public class Release202Tests
 {
     private static readonly DateTimeOffset Dec29 = new(2026, 12, 29, 17, 50, 0, TimeSpan.Zero);
     private const string Card5090 = "NVIDIA GeForce RTX 5090";

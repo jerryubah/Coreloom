@@ -4,7 +4,7 @@ using System.Windows.Media;
 namespace Coreloom.App.Controls;
 
 /// <summary>
-/// A thin meter under a number (the tuning presets' score and power, since 2.1.0): a rounded track, filled up to
+/// A thin meter under a number (the tuning presets' score and power, since 2.0.2): a rounded track, filled up to
 /// <see cref="Value"/> in one color, with a small mark across it at <see cref="Mark"/> (the score target).
 /// </summary>
 public sealed class MeterBar : FrameworkElement

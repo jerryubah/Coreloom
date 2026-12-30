@@ -15,7 +15,7 @@ public sealed record CustomTuningPreset
 
 /// <summary>
 /// What's commonly reported for each NVIDIA card (since 1.9.6): the undervolt (clock cap and core offset) and the
-/// overclocks most samples hold, a little on the careful side. Up to 2.0.1 these were the page's presets; since 2.1.0
+/// overclocks most samples hold, a little on the careful side. Up to 2.0.1 these were the page's presets; since 2.0.2
 /// the presets are found on the user's own card (<see cref="TuningGoals"/>), and these say how far each one goes.
 /// </summary>
 public static class TuningPresets

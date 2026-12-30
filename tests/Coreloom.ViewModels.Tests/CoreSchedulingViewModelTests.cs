@@ -118,7 +118,7 @@ public class CoreSchedulingViewModelTests
         Assert.Equal("Off", scheduling.StatusText);
         Assert.False(scheduling.CanTest);
 
-        Assert.Equal(10, page.BoostsAvailable); // since 2.1.0, without the two power boosts
+        Assert.Equal(10, page.BoostsAvailable); // since 2.0.2, without the two power boosts
         Assert.Equal(page.Boosts.Count, page.BoostsAvailable);
 
         // The details open from the boost's Details, over the page.

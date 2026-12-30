@@ -61,7 +61,7 @@
       </Setter>
     </Style>
 
-    <!-- A boost (since 2.1.0 ten tiles of one size): the icon (green when on) and the switch at the top, the name and what
+    <!-- A boost (since 2.0.2 ten tiles of one size): the icon (green when on) and the switch at the top, the name and what
          it helps with, what it does, one line of what it found or needs, and a last row with its state on the left and its
          tag, Details or size on the right, so every corner of every tile is used the same way. The whole story is on the
          tooltip. Nothing on a boost is yellow (1.8.5): notes and a restart still to come are said in the card's colors. -->
@@ -347,7 +347,7 @@
       <Setter Property="Margin" Value="0,0,0,7" />
     </Style>
 
-    <!-- A tuning preset (since 2.1.0): four tiles of one size, each aiming for the score target its own way. The name and
+    <!-- A tuning preset (since 2.0.2): four tiles of one size, each aiming for the score target its own way. The name and
          where it stands; what it does; the score and the power, each with its meter; the settings; and one button. Before
          it's found the same places say what it aims for and how far it goes, so the tile never has a hole in it. -->
     <DataTemplate x:Key="GoalCard" DataType="{x:Type pages:TuningGoalViewModel}">
@@ -720,7 +720,7 @@
       </ItemsControl>
 
       <!-- ============================================================ -->
-      <!-- Overclocking & Undervolting (1.9.6; rebuilt in 2.0.0 and laid out anew in 2.1.0, Windows) -->
+      <!-- Overclocking & Undervolting (1.9.6; rebuilt in 2.0.0 and laid out anew in 2.0.2, Windows) -->
       <!-- ============================================================ -->
       <StackPanel DataContext="{Binding Tuning}" Visibility="{Binding IsShown, Converter={StaticResource BoolToVisibility}}">
         <StackPanel Margin="2,28,0,14">

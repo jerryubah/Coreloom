@@ -112,7 +112,7 @@ public sealed class TuningEventViewModel
 /// <summary>
 /// The Gaming page's Overclocking &amp; Undervolting section (1.9.6–1.9.8, rebuilt in 2.0.0; Windows, NVIDIA cards):
 /// a score target, four presets that each find settings reaching it on the user's own card (two undervolts, the smallest
-/// overclock and the most the card holds; since 2.1.0) and prove them with a long stability test, the user's own
+/// overclock and the most the card holds; since 2.0.2) and prove them with a long stability test, the user's own
 /// presets, the voltage/frequency curve and manual values, a fan curve, and the stabilizer, which steps a tuning back
 /// one notch only when the card itself fails with it
 /// (see <see cref="CardFaults"/>). Only a tuning that passed the long test comes back after a restart. Nothing sets a
@@ -321,7 +321,7 @@ public sealed partial class TuningViewModel : ObservableObject
         }
     }
 
-    // ---- The section's banner (since 2.1.0) ----------------------------------------------------------------------
+    // ---- The section's banner (since 2.0.2) ----------------------------------------------------------------------
 
     /// <summary>What the card does now, in a line: "8.3 % faster than stock, on 146 W less".</summary>
     public string HeroTitle
@@ -568,7 +568,7 @@ public sealed partial class TuningViewModel : ObservableObject
 
     // ---- Presets ---------------------------------------------------------------------------------------------
 
-    /// <summary>The four presets, each aiming for the score target its own way (since 2.1.0).</summary>
+    /// <summary>The four presets, each aiming for the score target its own way (since 2.0.2).</summary>
     public IReadOnlyList<TuningGoalViewModel> Goals { get; }
 
     /// <summary>The preset being searched for now.</summary>

@@ -72,12 +72,12 @@ public sealed record ScoreRun
 
     public int HeldClockMHz { get; init; }
 
-    /// <summary>The highest clock during the run (0 when not read): an undervolt is capped at the card's own (since 2.1.0).</summary>
+    /// <summary>The highest clock during the run (0 when not read): an undervolt is capped at the card's own (since 2.0.2).</summary>
     public int PeakClockMHz { get; init; }
 
     public double? PeakCelsius { get; init; }
 
-    /// <summary>The card's average power during the run (null when not read; since 2.1.0).</summary>
+    /// <summary>The card's average power during the run (null when not read; since 2.0.2).</summary>
     public double? Watts { get; init; }
 }
 
@@ -98,7 +98,7 @@ public sealed record ScoreSearchStep
 
     public int HeldClockMHz { get; init; }
 
-    /// <summary>The card's average power under the stress test (null when not read; since 2.1.0).</summary>
+    /// <summary>The card's average power under the stress test (null when not read; since 2.0.2).</summary>
     public double? Watts { get; init; }
 }
 
@@ -108,7 +108,7 @@ public sealed record ScoreSearchState
     /// <summary>The score to reach (0 = none: only prove the tuning).</summary>
     public int Target { get; init; }
 
-    /// <summary>Which preset the search is for (since 2.1.0; 2.0.x's searches were all what Balanced is now).</summary>
+    /// <summary>Which preset the search is for (since 2.0.2; before, every search was what Balanced is now).</summary>
     public TuningGoal Goal { get; init; } = TuningGoal.Balanced;
 
     /// <summary>The power limit an undervolt starts at, and the most the search may use (percent of the card's default).</summary>
@@ -228,7 +228,7 @@ public sealed record ScoreSearchState
 
     public bool IsUndervolt => TuningGoals.IsUndervolt(Goal);
 
-    /// <summary>Only the long test of settings already chosen (2.0.x saved those without a goal and without a target).</summary>
+    /// <summary>Only the long test of settings already chosen (2.0.0 and 2.0.1 saved those without a goal and without a target).</summary>
     public bool IsTestOnly => Goal == TuningGoal.None || (Goal == TuningGoal.Balanced && Target <= 0);
 }
 
@@ -243,7 +243,7 @@ public sealed record ScoreSearchState
 /// with the card at its hottest. A long test that fails steps the tuning back one notch and tries again, at most
 /// <see cref="MaxProveTries"/> times.
 ///
-/// Since 2.1.0 the search has a goal (<see cref="TuningGoal"/>). Balanced is the above: the least overclock the target
+/// Since 2.0.2 the search has a goal (<see cref="TuningGoal"/>). Balanced is the above: the least overclock the target
 /// needs. The undervolts climb at a lower power limit, and get <see cref="TuningGoals.PowerStep"/> more of it only when
 /// the offsets have nothing left to give, so what reaches the target is the least power that does. Performance doesn't
 /// stop at the target: it goes on to the most the card holds.

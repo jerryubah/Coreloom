@@ -37,7 +37,7 @@ public sealed record GpuTuningStatus
 /// <summary>
 /// How a stress test went. <paramref name="Inconclusive"/>: it stopped for a reason that says nothing about the tuning
 /// (the card got too hot, it couldn't be found); the problem says which. <paramref name="Watts"/>: the card's average
-/// power once it was warm (since 2.1.0).
+/// power once it was warm (since 2.0.2).
 /// </summary>
 public sealed record TuningTestResult(bool Passed, double WorkPerSecond, int HeldClockMHz, string? Problem, bool Inconclusive = false, double? PeakCelsius = null, double? Watts = null);
 

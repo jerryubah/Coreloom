@@ -7,8 +7,8 @@ using Coreloom.ViewModels.Services;
 
 namespace Coreloom.ViewModels.Tests;
 
-/// <summary>2.1.0: the four presets that each reach the score target, the section's banner, and the ten boosts.</summary>
-public class Release210ViewModelTests
+/// <summary>2.0.2: the four presets that each reach the score target, the section's banner, and the ten boosts.</summary>
+public class Release202ViewModelTests
 {
     private static readonly DateTimeOffset Start = new(2026, 12, 30, 16, 0, 0, TimeSpan.Zero);
     private const string Card5090 = "NVIDIA GeForce RTX 5090";

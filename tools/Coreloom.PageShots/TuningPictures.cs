@@ -11,7 +11,7 @@ using Coreloom.ViewModels.Pages;
 namespace Coreloom.PageShots;
 
 /// <summary>
-/// 2.1.0: the Gaming page in the whole window on a sample RTX 5090: the ten boosts, and Overclocking &amp; Undervolting as
+/// 2.0.2: the Gaming page in the whole window on a sample RTX 5090: the ten boosts, and Overclocking &amp; Undervolting as
 /// it is after 2.0.1 (one overclock proven), with nothing found yet, during a search, with all four presets found, with
 /// the target raised, and its activity log; at a large, a usual and a small window. The texts are in tuning-check.txt.
 /// </summary>
@@ -38,7 +38,7 @@ internal static class TuningPictures
             data.Poll();
         }
 
-        var shell = SampleSettings.Shell(data, new SampleReleases(), "2.1.0");
+        var shell = SampleSettings.Shell(data, new SampleReleases(), "2.0.2");
         var window = new MainWindow(shell)
         {
             Width = width,
@@ -103,7 +103,7 @@ internal static class TuningPictures
         shell.Navigate(shell.Gaming);
         window.NavList.SelectedItem = shell.Gaming;
         await Settle(16);
-        await Shoot("windows-gaming", null);
+        await Shoot("windows-gaming-top", null); // the whole run has a windows-gaming.png of its own, for the website
         await Shoot("windows-boosts", "Performance boosts");
         check.AddRange(["", "BOOSTS" + suffix, .. shell.Gaming.Boosts.Select(b => $"{b.Title}: {b.StatusText} | {b.Description} | {b.Line}")]);
 
